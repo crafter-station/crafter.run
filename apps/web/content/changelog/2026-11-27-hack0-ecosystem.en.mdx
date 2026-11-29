@@ -1,0 +1,69 @@
+---
+title: "hack0 adds the LATAM tech ecosystem map, badges and 2027 calendar"
+summary: "Explore 310 startups, funds, incubators, universities and coworkings on a live map, generate SVG badges for your site and browse 2026-2027 LATAM flagship conferences."
+date: 2026-11-27
+area: station
+kind: update
+crafters:
+  - railly
+repos:
+  - crafter-station/hack0
+links:
+  - label: "Explore the ecosystem"
+    url: "https://hack0.dev/ecosistema"
+  - label: "2026-2027 LATAM calendar"
+    url: "https://hack0.dev/calendario-2027"
+  - label: "Open badge builder"
+    url: "https://hack0.dev/comunidades/ia-labs-sessions/badge"
+image: /changelog/hack0-ecosystem/cover.webp
+evidence:
+  - "https://hack0.dev/ecosistema"
+  - "https://hack0.dev/ecosistema/peru"
+  - "https://hack0.dev/ecosistema/peru/lima"
+  - "https://hack0.dev/org/comunal"
+  - "https://hack0.dev/comunidades/ia-labs-sessions/badge"
+  - "https://hack0.dev/calendario-2027"
+  - "https://github.com/crafter-station/hack0/pull/192"
+  - "https://github.com/crafter-station/hack0/pull/193"
+  - "https://github.com/crafter-station/hack0/pull/194"
+  - "https://github.com/crafter-station/hack0/pull/195"
+  - "https://github.com/crafter-station/hack0/pull/207"
+  - "https://github.com/crafter-station/hack0/pull/208"
+  - "https://github.com/crafter-station/hack0/pull/209"
+---
+
+hack0 now maps the organizations behind the LATAM tech scene alongside its event calendar. Open [hack0.dev/ecosistema](https://hack0.dev/ecosistema) to browse 310 startups, investors, incubators, universities and coworkings, create an embeddable SVG badge for your site, or check the 2026-2027 regional conference schedule.
+
+<Clip src="/changelog/hack0-ecosystem/demo.mp4" poster="/changelog/hack0-ecosystem/demo.webp" size="1280x800" alt="Zooming into the Lima cluster on hack0.dev/ecosistema, filtering to incubators and accelerators, and opening the Emprende UP card on the map" caption="Clusters fan out as you zoom, filters narrow the map and list together, and any pin opens its card." />
+
+## An ecosystem map and directory
+
+The directory opens with 310 organizations across four countries, led by 307 in Peru and 232 in Lima: 197 startups, 48 incubators and accelerators, 38 coworkings, 19 investors and 8 universities. Each organization has a profile at `/org/[slug]` with its description, website, city map pin and the hack0 events where it appears. Coworking chains group their branches under one brand page.
+
+<Figure src="/changelog/hack0-ecosystem/profile.webp" alt="Comunal organization profile on hack0.dev with its logo, description, links to its site, jobs and badge builder, and a map pin in Miraflores" size="1280x800" caption="Organization profiles link to the site, jobs, badge builder and matching hack0 events." />
+
+## Embeddable badges for communities and orgs
+
+Every community and organization page now links to a badge builder at `/comunidades/[slug]/badge` and `/org/[slug]/badge`. Pick a light, dark, orange or custom-brand background, switch between icon and bare mark, pick normal or compact size, and copy the HTML or Markdown snippet. The SVG draws JetBrains Mono text as vector paths so nothing loads on the host site, and community badges update automatically with the event count or next event date.
+
+<Figure src="/changelog/hack0-ecosystem/badges.webp" alt="Badge builder for IA Labs Sessions on hack0.dev showing a live preview of the 46 events SVG badge, style controls and copyable HTML snippet" size="1280x800" caption="24 built-in style combinations plus custom brand hex colors, ready to paste in HTML or Markdown." />
+
+## 2026-2027 LATAM flagship calendar
+
+Alongside the weekly meetup and hackathon feed, `/calendario-2027` gathers major regional tech, AI and startup conferences in one chronological table. It starts with 10 flagship events across Argentina, Uruguay, Brazil, Mexico and Costa Rica, from DevConverge LATAM and Punta Tech Meetup to GITEX AI LATAM, Talent Land México, Web Summit Rio and ICML 2027.
+
+<Figure src="/changelog/hack0-ecosystem/calendario-2027.webp" alt="2026-2027 LATAM flagship tech conferences table on hack0.dev/calendario-2027 listing DevConverge LATAM, Punta Tech Meetup, GITEX AI LATAM and GISEC LATAM" size="1280x800" caption="Major regional conferences in chronological order, linked to the live weekly calendar." />
+
+## Try it
+
+Explore the map at [hack0.dev/ecosistema](https://hack0.dev/ecosistema), open any community or organization page and select "Badge para tu web" to build a badge, or check upcoming regional conferences at [hack0.dev/calendario-2027](https://hack0.dev/calendario-2027).
+
+## What changed
+
+- Added the ecosystem database tables, country, city and type hubs, `/org/[slug]` profiles, cached PNG logo routes and the full-screen MapLibre explorer with fanned logo clusters ([#192](https://github.com/crafter-station/hack0/pull/192)).
+- Shared the responsive header across the landing page and inner routes, added an ecosystem section on the home page and shipped hub search titles with breadcrumb structured data ([#193](https://github.com/crafter-station/hack0/pull/193)).
+- Linked matching hack0 events to org profiles, grouped coworking branches under their brand canonicals, added generated hub summaries and shipped per-hub and per-org share images ([#194](https://github.com/crafter-station/hack0/pull/194)).
+- Fixed logo aspect measurement and luminance detection so square colored marks and dark logos on white backgrounds keep their proportions and contrast ([#195](https://github.com/crafter-station/hack0/pull/195)).
+- Consolidated city metro aliases with canonical redirects and added full `Event`, `FAQPage` and `SearchAction` structured data across `/eventos` and ecosystem hubs ([#207](https://github.com/crafter-station/hack0/pull/207)).
+- Shipped dynamic SVG badges at `/badge/comunidades/<slug>.svg` and `/badge/org/<slug>.svg` with vector JetBrains Mono text and a single-screen badge builder with custom color pickers ([#208](https://github.com/crafter-station/hack0/pull/208)).
+- Added `/calendario-2027` for 2026-2027 LATAM flagship conferences with structured data, sitemap and `llms.txt` links, and a discovery scraper ([#209](https://github.com/crafter-station/hack0/pull/209)).
