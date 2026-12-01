@@ -11,7 +11,8 @@
     "generate:brand-assets": "bun scripts/generate-brand-assets.ts",
     "generate:social-art": "bun scripts/generate-social-art.tsx",
     "generate:social-fallbacks": "bun scripts/generate-social-fallbacks.ts",
-    "generate:project-timeline": "bun scripts/generate-project-timeline.ts"
+    "generate:project-timeline": "bun scripts/generate-project-timeline.ts",
+    "generate:gallery-depth": "bun scripts/generate-gallery-depth.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^3.0.73",
@@ -41,6 +42,7 @@
     "fumadocs-ui": "^16.14.0",
     "gray-matter": "^4.0.3",
     "hast-util-to-jsx-runtime": "^2.3.6",
+    "img-auto-parallax": "^0.2.0",
     "lucide-react": "^0.544.0",
     "next": "16.2.6",
     "next-intl": "^4.13.0",
@@ -72,6 +74,7 @@
     "@types/react-dom": "^19",
     "@vgpu/wgsl": "^0.3.1",
     "drizzle-kit": "^0.31.10",
+    "img-auto-parallax-build": "^0.2.0",
     "opentype.js": "^2.0.0",
     "postcss": "^8.5",
     "sharp": "^0.34.5",

@@ -45,6 +45,7 @@ export function RecapBento({
 					>
 						<RecapImage
 							src={index === 0 ? item.src : item.thumb}
+							depth={item.depth}
 							blur={item.blur}
 							alt={item.alt}
 							width={item.width}

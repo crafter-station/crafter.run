@@ -258,6 +258,7 @@ export function eventGalleryItems(
 		key: photo.id,
 		src: `/events/${slug}/recap/${photo.id}.webp`,
 		thumb: `/events/${slug}/recap/${photo.id}-sm.webp`,
+		depth: `/events/${slug}/recap/${photo.id}.depth.png`,
 		blur: photo.blur,
 		width: photo.width,
 		height: photo.height,

@@ -3,6 +3,7 @@ export type GalleryItem = {
 	key: string;
 	src: string;
 	thumb: string;
+	depth?: string;
 	blur: string;
 	width: number;
 	height: number;
