@@ -22,7 +22,7 @@
 .ev-album:hover { border-color: hsl(var(--foreground) / .3); background: hsl(var(--foreground) / .04); }
 .ev-album:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset: 3px; }
 .ev-album .ev-album-cover { aspect-ratio: 16 / 10; height: auto; }
-.ev-album:hover .ev-album-cover img { transform: scale(1.03); }
+.ev-album:hover .ev-album-cover :is(img, img-auto-parallax:not([data-state="ready"])) { transform: scale(1.03); }
 .ev-album-body { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; }
 .ev-album-series { color: hsl(var(--muted-foreground)); }
 .ev-album-title { font-family: var(--font-crafter), sans-serif; font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }

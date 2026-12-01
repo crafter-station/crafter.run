@@ -67,7 +67,10 @@ export function PhotoGallery({
 		if (index === null) return;
 		for (const offset of [1, -1]) {
 			const neighbour = items[(index + offset + items.length) % items.length];
-			if (neighbour) new window.Image().src = neighbour.src;
+			if (neighbour) {
+				new window.Image().src = neighbour.src;
+				if (neighbour.depth) new window.Image().src = neighbour.depth;
+			}
 		}
 	}, [index, items]);
 
@@ -114,6 +117,7 @@ export function PhotoGallery({
 							>
 								<RecapImage
 									src={item.src}
+									depth={item.depth}
 									blur={item.blur}
 									alt={item.alt}
 									width={item.width}
@@ -150,12 +154,16 @@ export function PhotoGallery({
 						<RecapImage
 							key={current.key}
 							src={current.src}
+							depth={current.depth}
 							blur={current.blur}
 							alt={current.alt}
 							width={current.width}
 							height={current.height}
 							sizes="100vw"
 							priority
+							strength={0.04}
+							defocus={0.4}
+							smoothing={280}
 							className="hr-lightbox-image"
 						/>
 						<figcaption className="hot-reload-caps">

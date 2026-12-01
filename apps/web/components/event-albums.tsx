@@ -36,6 +36,7 @@ export function AlbumCards({
 							{cover ? (
 								<RecapImage
 									src={cover.thumb}
+									depth={cover.depth}
 									blur={cover.blur}
 									alt={cover.alt}
 									width={cover.width}

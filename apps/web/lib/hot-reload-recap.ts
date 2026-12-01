@@ -234,6 +234,10 @@ export function recapSrc(
 	return `/events/hot-reload/${String(edition).padStart(2, "0")}/recap/${id}${size === "sm" ? "-sm" : ""}.webp`;
 }
 
+export function recapDepthSrc(edition: number, id: string) {
+	return `/events/hot-reload/${String(edition).padStart(2, "0")}/recap/${id}.depth.png`;
+}
+
 export function recapAlt(photo: RecapPhoto, locale: Locale) {
 	return locale === "es" ? photo.alt.es : photo.alt.en;
 }
@@ -330,6 +334,7 @@ export function toGalleryItems(
 		key: photoKey(item),
 		src: recapSrc(item.edition, item.photo.id),
 		thumb: recapSrc(item.edition, item.photo.id, "sm"),
+		depth: recapDepthSrc(item.edition, item.photo.id),
 		blur: item.photo.blur,
 		width: item.photo.width,
 		height: item.photo.height,
