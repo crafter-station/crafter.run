@@ -64,6 +64,14 @@ ${toolLines.join("\n")}
 
 Call \`tools/list\` for the full input schemas. \`resources/list\` exposes this page, both llms files, and the OpenAPI document as MCP resources.
 
+## WebMCP (browser tools)
+
+In WebMCP-enabled browsers (\`document.modelContext\`), pages on ${siteConfig.domain} register live in-page tools automatically and unregister them on navigation via \`AbortSignal\`.
+
+- Global tools on every localized page: \`get_page_context\`, \`search_site\`, \`navigate_site\`, \`set_theme\`, \`whats_new\`.
+- Contextual tools on \`/{locale}/events/gallery\`: \`filter_gallery_event\`, \`list_gallery_photos\`, \`open_gallery_photo\`, \`close_gallery_photo\`, \`set_gallery_parallax_view\`.
+- Contextual tools on \`/{locale}/oss\`: \`filter_oss_repos\`, \`reset_oss_filters\`.
+
 ## Acting on a user's behalf
 
 Reading is open. Writing is not, and you should never try to reach a write path directly.

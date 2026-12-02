@@ -1,12 +1,13 @@
 "use client"
 
-import { type CSSProperties, useMemo, useState } from "react"
+import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { ChevronDown, Code2, Search, Star, X } from "lucide-react"
 import type { Locale } from "@/lib/i18n"
 import type { OssRepo } from "@/lib/oss"
 import { filterOssRepos } from "@/lib/oss-filter"
 import { stationCopy } from "@/lib/station-copy"
+import { useWebMcpTools } from "@/lib/use-webmcp"
 import { HomeHead } from "@/components/home-head"
 import { RepoLogo } from "@/components/oss-logo"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -26,8 +27,100 @@ export function OssRepoGrid({ repos, eyebrow, title, intro, starsLabel, allLabel
   }, [repos])
   const languages = useMemo(() => [...new Set(repos.flatMap(repo => repo.language ? [repo.language] : []))].sort(), [repos])
   const visible = useMemo(() => filterOssRepos(repos, { query, owner, language }), [repos, query, owner, language])
-  const reset = () => { setQuery(""); setOwner("all"); setLanguage("all") }
+  const reset = useCallback(() => { setQuery(""); setOwner("all"); setLanguage("all") }, [])
   const filtered = query.trim() !== "" || owner !== "all" || language !== "all"
+
+  const latest = useRef({ repos, owners, languages, query, owner, language, reset })
+  latest.current = { repos, owners, languages, query, owner, language, reset }
+
+  useWebMcpTools(
+    () => [
+      {
+        name: "filter_oss_repos",
+        description:
+          "Filter Crafter Station's live open source catalog on /oss by search query, GitHub owner, or programming language and return the matching repositories.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            query: {
+              type: "string",
+              description: "Text filter matched against repo name, description, and language.",
+            },
+            owner: {
+              type: "string",
+              enum: ["all", ...owners.map(([name]) => name)],
+              description: "GitHub organization or owner, or 'all'.",
+            },
+            language: {
+              type: "string",
+              enum: ["all", ...languages],
+              description: "Programming language filter, or 'all'.",
+            },
+          },
+          additionalProperties: false,
+        },
+        annotations: { readOnlyHint: false },
+        execute(input) {
+          const state = latest.current
+          const nextQuery = typeof input.query === "string" ? input.query.slice(0, 120) : state.query
+          const validOwners = new Set(["all", ...state.owners.map(([name]) => name)])
+          const validLanguages = new Set(["all", ...state.languages])
+
+          let nextOwner = state.owner
+          if (input.owner !== undefined) {
+            if (typeof input.owner !== "string" || !validOwners.has(input.owner)) {
+              return { ok: false, error: `Unknown owner "${String(input.owner)}". Valid values: ${[...validOwners].join(", ")}.` }
+            }
+            nextOwner = input.owner
+          }
+
+          let nextLanguage = state.language
+          if (input.language !== undefined) {
+            if (typeof input.language !== "string" || !validLanguages.has(input.language)) {
+              return { ok: false, error: `Unknown language "${String(input.language)}". Valid values: ${[...validLanguages].join(", ")}.` }
+            }
+            nextLanguage = input.language
+          }
+
+          setQuery(nextQuery)
+          setOwner(nextOwner)
+          setLanguage(nextLanguage)
+
+          const matched = filterOssRepos(state.repos, { query: nextQuery, owner: nextOwner, language: nextLanguage })
+          return {
+            ok: true,
+            total: state.repos.length,
+            matched: matched.length,
+            filters: { query: nextQuery, owner: nextOwner, language: nextLanguage },
+            repos: matched.slice(0, 25).map(repo => ({
+              repo: repo.repo,
+              name: repo.name,
+              description: repo.description,
+              language: repo.language,
+              stars: repo.stars,
+              openIssues: repo.openIssues,
+              url: repo.url,
+            })),
+          }
+        },
+      },
+      {
+        name: "reset_oss_filters",
+        description: "Clear all active search, owner, and language filters on the /oss catalog.",
+        inputSchema: {
+          type: "object",
+          properties: {},
+          additionalProperties: false,
+        },
+        annotations: { readOnlyHint: false },
+        execute() {
+          latest.current.reset()
+          return { ok: true, total: latest.current.repos.length }
+        },
+      },
+    ],
+    [owners, languages],
+  )
 
   const lastSpan = (columns: number) => 1 + ((columns - (visible.length % columns)) % columns)
 
