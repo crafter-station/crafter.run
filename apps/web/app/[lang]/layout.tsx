@@ -12,6 +12,7 @@ import { JsonLd } from "@/components/json-ld"
 import { SiteShell } from "@/components/site-shell"
 import { SiteFooter } from "@/components/site-footer"
 import { StationEventTeaser } from "@/components/station-event-teaser"
+import { WebMcpProvider } from "@/components/webmcp-provider"
 import { stationFonts } from "@/lib/fonts"
 import { ThemeProvider } from "@/components/theme-provider"
 
@@ -90,6 +91,7 @@ export default async function LocaleLayout({
             <SiteShell locale={lang} footer={<SiteFooter locale={lang} />}
               event={<StationEventTeaser locale={lang} />}>{children}</SiteShell>
             <CommandPalette locale={lang} />
+            <WebMcpProvider locale={lang} />
             <Analytics />
           </ThemeProvider>
         </ClerkProvider>
