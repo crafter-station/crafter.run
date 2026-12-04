@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { CoreLocked } from "@/components/core/core-parts"
+import { CoreLocked, CoreNav } from "@/components/core/core-parts"
 import { InventoryTable } from "@/components/core/inventory-table"
 import { Container } from "@/components/grid-container"
 import { getCoreViewer } from "@/lib/core"
@@ -47,6 +47,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             </span>
           ) : null}
         </div>
+        <CoreNav locale={lang} active="inventory" />
       </Container>
       <Container innerClassName="ci-list">
         {assets === null ? <p className="cm-empty">{t.unavailable}</p> : <InventoryTable assets={assets} members={members} locale={lang} />}

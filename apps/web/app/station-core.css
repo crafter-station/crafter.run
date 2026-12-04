@@ -83,7 +83,8 @@
 .cm-facts dd { margin: 4px 0 0; font: 500 22px/1.2 var(--font-display); }
 
 /* Tabs */
-.cm-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--page-surface); }
+.cm-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--page-surface); }
+.cm-core-nav { margin-top: 24px; }
 .cm-tabs a { padding: 9px 20px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--cm-soft); transition: color 160ms, background-color 160ms; }
 .cm-tabs a:hover { color: hsl(var(--foreground)); }
 .cm-tabs a[aria-current="page"] { color: hsl(var(--background)); background: hsl(var(--foreground)); }

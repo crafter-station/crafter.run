@@ -31,6 +31,23 @@ export function Attendees({ usernames, viewer, youLabel, size = "md" }: { userna
   )
 }
 
+export function CoreNav({ locale, active }: { locale: Locale; active: "meetings" | "inventory" }) {
+  const t = coreCopy[locale]
+  return (
+    <nav className="cm-tabs cm-core-nav" aria-label={t.core}>
+      <Link href={`/${locale}/core/meetings`} aria-current={active === "meetings" ? "page" : undefined}>
+        {t.meetings}
+      </Link>
+      <Link href={`/${locale}/core/inventory`} aria-current={active === "inventory" ? "page" : undefined}>
+        {t.inventory}
+      </Link>
+      <a href="https://studio.crafter.run/crafter" target="_blank" rel="noopener noreferrer">
+        {t.brandStudio} <span aria-hidden="true">↗</span>
+      </a>
+    </nav>
+  )
+}
+
 export function CoreLocked({ locale, path }: { locale: Locale; path: string }) {
   const t = coreCopy[locale]
   return (

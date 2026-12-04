@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { Attendees, CoreLocked, formatMeetingDate } from "@/components/core/core-parts"
+import { Attendees, CoreLocked, CoreNav, formatMeetingDate } from "@/components/core/core-parts"
 import { InlineStrong } from "@/components/core/meeting-markdown"
 import { Container } from "@/components/grid-container"
 import { getCoreViewer } from "@/lib/core"
@@ -49,6 +49,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             {meetings?.length ? <span className="station-label">{t.count(meetings.length)}</span> : null}
           </span>
         </div>
+        <CoreNav locale={lang} active="meetings" />
       </Container>
 
       <Container innerClassName="cm-index-list">
