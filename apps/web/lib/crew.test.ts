@@ -32,4 +32,21 @@ describe("crew", () => {
     expect(usernames).not.toContain("core")
     expect(usernames).not.toContain("crew")
   })
+
+  test("lists valid https project links on Diego Jesus and Antony Alvarez", () => {
+    for (const member of crewMembers) {
+      for (const project of member.projects ?? []) {
+        expect(project.name.trim().length).toBeGreaterThan(0)
+        expect(project.url.startsWith("https://")).toBe(true)
+      }
+    }
+
+    for (const username of ["dieego_jesus", "antony-alvarez"]) {
+      const member = crewMembers.find((entry) => entry.username === username)
+      expect(member?.projects).toEqual([
+        { name: "Visor Niño 360", url: "https://visornino360.irisanalytics.org" },
+        { name: "Observatorio del Estado", url: "https://ode.irisanalytics.org" },
+      ])
+    }
+  })
 })

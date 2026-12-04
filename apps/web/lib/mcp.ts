@@ -235,7 +235,7 @@ const listCrew = defineTool({
   name: "list_crew",
   title: "List the Crew",
   description:
-    "People who collaborate with Crafter Station in one area (hack0, Crafter Research) alongside a Core lead, without being Core: name, role, organization, public link, and the area's lead.",
+    "People who collaborate with Crafter Station in one area (hack0, Crafter Research) alongside a Core lead, without being Core: name, role, organization, public link, projects, and the area's lead.",
   schema: z.object({ locale: localeInput }),
   async run({ locale }) {
     const language = resolveLocale(locale)
@@ -247,12 +247,21 @@ const listCrew = defineTool({
         role: member.role[language],
         org: member.org ? crewOrgs[member.org] : null,
         link: member.link,
+        projects: member.projects ?? [],
       })),
     }))
 
     return {
       text: areas
-        .map(({ area, lead, members }) => [`${area} (lead: ${lead.name})`, ...members.map((member) => `- ${member.name}, ${member.role}${member.org ? `, ${member.org.name}` : ""} ${member.link}`)].join("\n"))
+        .map(({ area, lead, members }) => [
+          `${area} (lead: ${lead.name})`,
+          ...members.map((member) => {
+            const projects = member.projects.length
+              ? ` · ${member.projects.map((project) => `${project.name} (${project.url})`).join(", ")}`
+              : ""
+            return `- ${member.name}, ${member.role}${member.org ? `, ${member.org.name}` : ""} ${member.link}${projects}`
+          }),
+        ].join("\n"))
         .join("\n\n"),
       data: { locale: language, url: `${baseUrl}/${language}/team/crew`, areas },
     }
