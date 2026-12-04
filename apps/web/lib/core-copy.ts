@@ -3,6 +3,8 @@ import type { Locale } from "@/lib/i18n"
 const es = {
   core: "Core",
   meetings: "Reuniones",
+  inventory: "Inventario",
+  brandStudio: "Brand Studio",
   indexTitle: "Lo que hablamos como core.",
   indexDescription: "Resúmenes y transcripts de cada reunión del core, con dueños y pendientes. Solo lo ven los 10 de crafter.run/team.",
   count: (n: number) => (n === 1 ? "1 reunión" : `${n} reuniones`),
@@ -33,6 +35,8 @@ const es = {
 const en: typeof es = {
   core: "Core",
   meetings: "Meetings",
+  inventory: "Inventory",
+  brandStudio: "Brand Studio",
   indexTitle: "What we talked about as the core.",
   indexDescription: "Summaries and transcripts of every core meeting, with owners and open items. Only the 10 people on crafter.run/team can see them.",
   count: (n) => (n === 1 ? "1 meeting" : `${n} meetings`),
