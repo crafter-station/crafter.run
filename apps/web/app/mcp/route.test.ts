@@ -142,9 +142,17 @@ describe("MCP endpoint", () => {
     })
     const { areas } = body.result.structuredContent
     expect(areas.map((group: { area: string }) => group.area)).toEqual(["hack0", "research"])
-    const names = areas.flatMap((group: { members: { name: string }[] }) => group.members.map((member) => member.name))
+    const members = areas.flatMap((group: { members: { name: string; projects: { name: string; url: string }[] }[] }) => group.members)
+    const names = members.map((member: { name: string }) => member.name)
     expect(names).toContain("Bruno Díaz")
     expect(names).not.toContain("Railly Hugo")
+    for (const name of ["Diego Jesus", "Antony Alvarez"]) {
+      const entry = members.find((member: { name: string }) => member.name === name)
+      expect(entry?.projects).toEqual([
+        { name: "Visor Niño 360", url: "https://visornino360.irisanalytics.org" },
+        { name: "Observatorio del Estado", url: "https://ode.irisanalytics.org" },
+      ])
+    }
   })
 
   test("reports what shipped, newest first, filtered by area, day and language", async () => {

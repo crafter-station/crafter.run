@@ -20,6 +20,13 @@ export const crewOrgs = {
 
 export type CrewOrgId = keyof typeof crewOrgs
 
+export type CrewProject = { name: string; url: string }
+
+const irisProjects: CrewProject[] = [
+  { name: "Visor Niño 360", url: "https://visornino360.irisanalytics.org" },
+  { name: "Observatorio del Estado", url: "https://ode.irisanalytics.org" },
+]
+
 /**
  * People who collaborate in one area of Crafter without being Core. Kept apart from
  * `teamMembers` on purpose: that list grants access to the private /core pages.
@@ -31,6 +38,7 @@ export type CrewMember = {
   role: Record<Locale, string>
   org?: CrewOrgId
   link: string
+  projects?: CrewProject[]
   image?: string
 }
 
@@ -78,6 +86,7 @@ export const crewMembers: CrewMember[] = [
     },
     org: "datadaf",
     link: "https://x.com/dieego_jesus",
+    projects: irisProjects,
     image: "/team/crew/diego-v1.webp",
   },
   {
@@ -93,6 +102,7 @@ export const crewMembers: CrewMember[] = [
     },
     org: "datadaf",
     link: "https://datadaf.com",
+    projects: irisProjects,
     image: "/team/crew/antony-v1.webp",
   },
   {

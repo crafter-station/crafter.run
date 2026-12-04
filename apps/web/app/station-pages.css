@@ -244,14 +244,19 @@
 .station-crew-area-head h3 { font-family: var(--font-crafter), sans-serif; font-weight: 500; font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
 .station-crew-list { --tiles: 5; border-left: 0; border-top: 1px solid var(--home-line); }
 .station-crew-list > li { display: flex; }
-.station-crew-person { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-width: 0; padding: 24px; }
+.station-crew-person { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: 24px; }
+.station-crew-identity { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; }
 .station-crew-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; background: hsl(var(--foreground) / .07); }
 .station-crew-portrait img { object-fit: cover; object-position: center 30%; }
 .station-crew-mono { font-family: var(--font-crafter), sans-serif; font-weight: 500; font-size: clamp(36px,4vw,56px); color: var(--gold); }
 .station-crew-name { margin-top: 14px; font-family: var(--font-crafter), sans-serif; font-weight: 500; font-size: 19px; line-height: 1.2; letter-spacing: -.02em; }
-.station-crew-person:hover .station-crew-name { text-decoration: underline; text-underline-offset: 4px; }
+.station-crew-identity:where(:hover, :focus-visible) .station-crew-name { text-decoration: underline; text-underline-offset: 4px; }
 .station-crew-role { margin-top: 4px; font-size: 15px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
 .station-crew-org { margin-top: 10px; }
+.station-crew-projects { list-style: none; margin: 16px 0 0; padding: 10px 0 0; border-top: 1px solid var(--home-line); display: grid; gap: 2px; }
+.station-crew-project { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 14px; line-height: 1.35; color: hsl(var(--muted-foreground)); transition: color 160ms ease-out; }
+.station-crew-project:where(:hover, :focus-visible) { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 3px; }
+.station-crew-project > span:last-child { flex-shrink: 0; }
 
 /* Member page: framed identity, hairline link rows, services-style stats. */
 .station-profile-identity { position: relative; }
