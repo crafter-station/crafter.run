@@ -49,12 +49,47 @@ describe("Hot Reload lifecycle", () => {
 
   test("live catalog dates, menu references and order keys are valid and preserve edition 1", () => {
     expect(eventOrderSlug(hotReloadEditions.find(e => e.number === 1)!)).toBe("hot-reload-1")
+    const edition2 = hotReloadEditions.find(e => e.number === 2)!
+    expect(eventOrderSlug(edition2)).toBe("hot-reload-2")
+    expect(edition2.lumaEventId).toBe("evt-hDn28AX61a5H12y")
+    expect(getEventMenu(edition2)?.maxTotal).toBe(32)
     expect(new Set(hotReloadEditions.map(eventOrderSlug)).size).toBe(hotReloadEditions.length)
     for (const edition of hotReloadEditions) {
       for (const locale of locales) expect(() => hotReloadDate(edition, locale)).not.toThrow()
       if (edition.startsAt && edition.endsAt) expect(Date.parse(edition.endsAt)).toBeGreaterThan(Date.parse(edition.startsAt))
       if (edition.menu) expect(getEventMenu(edition)).toBeDefined()
     }
+  })
+
+  test("edition 2 enforces Clamore S/ 32 budget on boundary combinations", async () => {
+    const edition2 = hotReloadEditions.find(e => e.number === 2)!
+    const beforeStart = Date.parse(edition2.startsAt!) - 1
+    const services = {
+      now: () => beforeStart,
+      guest: async (eventId: string) => ({ userId: "fixture-user", approved: eventId === "evt-hDn28AX61a5H12y", email: "test@example.invalid" }),
+      save: async (_values: OrderValues) => true,
+    }
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "flat-white", foodId: "triple-clamore" }, services)).toEqual({
+      ok: true, drinkId: "flat-white", foodId: "triple-clamore", total: 32,
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "cappuccino", foodId: "quesito-cake" }, services)).toEqual({
+      ok: true, drinkId: "cappuccino", foodId: "quesito-cake", total: 32,
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "frappe-clasico", foodId: "empanada-cuatro-quesos" }, services)).toEqual({
+      ok: true, drinkId: "frappe-clasico", foodId: "empanada-cuatro-quesos", total: 32,
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "latte", foodId: "quesito-cake" }, services)).toEqual({
+      ok: false, error: "budget",
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "latte", foodId: "triple-clamore" }, services)).toEqual({
+      ok: false, error: "budget",
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "iced-matcha", foodId: "croissant-mantequilla" }, services)).toEqual({
+      ok: false, error: "items",
+    })
+    expect(await placeEventOrder("2", { name: "Test Person", drinkId: "cappuccino", foodId: "70-cacao" }, services)).toEqual({
+      ok: false, error: "items",
+    })
   })
 })
 
@@ -146,6 +181,10 @@ describe("Hot Reload localization", () => {
       expect(menu.maxTotal).toBeGreaterThan(0)
       const source = [...menu.drinks, ...menu.foods]
       expect(new Set(source.map(item => item.id)).size).toBe(source.length)
+      const minFood = Math.min(...menu.foods.map(item => item.price))
+      const minDrink = Math.min(...menu.drinks.map(item => item.price))
+      for (const drink of menu.drinks) expect(drink.price + minFood).toBeLessThanOrEqual(menu.maxTotal)
+      for (const food of menu.foods) expect(food.price + minDrink).toBeLessThanOrEqual(menu.maxTotal)
       for (const locale of locales) {
         const localized = localizedEventMenu(menu, locale)
         expect([...localized.drinks, ...localized.foods].map(item => [item.id, item.price])).toEqual(source.map(item => [item.id, item.price]))

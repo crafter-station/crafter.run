@@ -1,11 +1,11 @@
-/* Don Salazar's menu for the Hot Reload meetup. Each attendee picks one drink
+/* Venue menus for Hot Reload meetups. Each attendee picks one drink
    and one food item; the event covers up to `maxTotal` soles per person. Items
    that cannot pair with anything under that cap are left out. */
 
 import type { HotReloadEdition } from "@/lib/hot-reload"
 import { hotReloadCopy } from "@/lib/hot-reload-copy"
 import type { Locale } from "@/lib/i18n"
-import { donSalazarTranslations, type MenuTranslations } from "@/lib/event-menu-copy"
+import { clamoreTranslations, donSalazarTranslations, type MenuTranslations } from "@/lib/event-menu-copy"
 
 export type MenuItem = {
   id: string
@@ -86,8 +86,41 @@ const foods: MenuItem[] = [
   { id: "focaccia-capresse", name: "Focaccia capresse", description: "Tomate, mozzarella y albahaca.", price: 24, category: "Salados" },
 ]
 
+const clamoreDrinks: MenuItem[] = [
+  { id: "espresso", name: "Espresso", description: "Shot de espresso de especialidad.", price: 8, category: "Calientes" },
+  { id: "cortado", name: "Cortado", description: "Espresso con un toque de leche.", price: 9, category: "Calientes" },
+  { id: "americano", name: "Americano", description: "Espresso con agua caliente.", price: 9, category: "Calientes" },
+  { id: "flat-white", name: "Flat white", description: "Espresso con microespuma suave.", price: 10, category: "Calientes" },
+  { id: "cappuccino", name: "Cappuccino", description: "Espresso, leche y espuma cremosa.", price: 12, category: "Calientes" },
+  { id: "latte", name: "Latte", description: "Espresso suave con leche vaporizada.", price: 13, category: "Calientes" },
+  { id: "mochaccino", name: "Mochaccino", description: "Espresso, leche y chocolate.", price: 16, category: "Calientes" },
+  { id: "americano-on-the-rocks", name: "Americano on the rocks", description: "Espresso con agua fría y hielo.", price: 11, category: "Fríos" },
+  { id: "iced-latte", name: "Iced latte", description: "Espresso con leche fría y hielo.", price: 15, category: "Fríos" },
+  { id: "cold-brew-clasico", name: "Cold brew clásico", description: "Extracción al frío de café de especialidad.", price: 17, category: "Fríos" },
+  { id: "cold-brew-tomillo-maracuya", name: "Cold brew tomillo y maracuyá", description: "Extracción al frío con tomillo y maracuyá.", price: 19, category: "Fríos" },
+  { id: "frappe-clasico", name: "Frappé clásico", description: "Frappé clásico de café.", price: 19, category: "Fríos" },
+  { id: "agua-sin-gas", name: "Agua sin gas", description: "Botella de agua sin gas.", price: 7, category: "Sin café" },
+  { id: "te-negro-cuzco", name: "Té negro orgánico - Cuzco", description: "Infusión de té negro orgánico del Cusco.", price: 9, category: "Sin café" },
+  { id: "limonada-clasica", name: "Limonada clásica", description: "Limonada fresca tradicional.", price: 12, category: "Sin café" },
+  { id: "jugo-pina-naranja", name: "Jugo de piña y naranja", description: "Jugo natural de piña y naranja.", price: 15, category: "Sin café" },
+  { id: "chocolate-caliente", name: "Chocolate caliente", description: "Chocolate caliente con leche.", price: 16, category: "Sin café" },
+]
+
+const clamoreFoods: MenuItem[] = [
+  { id: "croissant-mantequilla", name: "Croissant de mantequilla", description: "Clásico croissant hojaldrado de mantequilla.", price: 10, category: "Dulces" },
+  { id: "cake-arandanos-limon", name: "Cake de arándanos y limón", description: "Porción de queque de arándanos y limón.", price: 13, category: "Dulces" },
+  { id: "croissant-pistacho", name: "Croissant de pistacho", description: "Croissant relleno de pistacho.", price: 16, category: "Dulces" },
+  { id: "quesito-cake", name: "Quesito-Cake", description: "Cheesecake estilo Nueva York, galleta crujiente y compota de frutos rojos.", price: 20, category: "Dulces" },
+  { id: "empanada-cuatro-quesos", name: "Empanada de cuatro quesos", description: "Empanada horneada rellena de cuatro quesos.", price: 13, category: "Salados" },
+  { id: "empanada-cuadril", name: "Empanada de cuadril", description: "Empanada horneada rellena de colita de cuadril.", price: 15, category: "Salados" },
+  { id: "quiche-espinaca-acelga", name: "Quiche de espinaca y acelga", description: "Huevo y pangrattato.", price: 18, category: "Salados" },
+  { id: "triple-clamore", name: "Triple Clamore", description: "Brioche de camote, huevo, tocino, palta y mayonesa.", price: 22, category: "Salados" },
+  { id: "butifarra", name: "Butifarra", description: "Pan francés, jamón del país, salsa criolla, lechuga y crema de ají.", price: 22, category: "Salados" },
+]
+
 export const eventMenus: Record<string, EventMenu> = {
   "don-salazar": { currency: "PEN", maxTotal: 32, drinks, foods, translations: donSalazarTranslations },
+  clamore: { currency: "PEN", maxTotal: 32, drinks: clamoreDrinks, foods: clamoreFoods, translations: clamoreTranslations },
 }
 
 export function getEventMenu(edition: HotReloadEdition) {

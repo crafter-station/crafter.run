@@ -84,6 +84,8 @@ export const hotReloadEditions: HotReloadEdition[] = [
     poster: "/events/hot-reload/02.webp",
     socialPoster: "/events/hot-reload/02-social.png",
     lumaUrl: "https://luma.com/hack0-5u0o",
+    lumaEventId: "evt-hDn28AX61a5H12y",
+    menu: "clamore",
   },
 ]
 

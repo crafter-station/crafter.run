@@ -115,7 +115,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
           <dl className="hot-reload-facts">
             <div>
               <dt>{id.where}</dt>
-              <dd><VenueLink edition={edition} /> · {edition.city}</dd>
+              <dd>{edition.venue ? <><VenueLink edition={edition} /> · </> : null}{edition.city}</dd>
             </div>
             <div>
               <dt>{id.treat}</dt>
