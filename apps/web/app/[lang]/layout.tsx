@@ -6,6 +6,7 @@ import type { Viewport } from "next"
 import { notFound } from "next/navigation"
 import { setRequestLocale } from "next-intl/server"
 import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 
 import { CommandPalette } from "@/components/command-palette"
 import { JsonLd } from "@/components/json-ld"
@@ -93,6 +94,7 @@ export default async function LocaleLayout({
             <CommandPalette locale={lang} />
             <WebMcpProvider locale={lang} />
             <Analytics />
+            <SpeedInsights sampleRate={0.1} softNavs={false} />
           </ThemeProvider>
         </ClerkProvider>
       </body>
