@@ -1,3 +1,5 @@
+import { startMcpMessageTelemetry } from "@crafter/telemetry/mcp"
+
 import {
   callTool,
   describeTools,
@@ -8,6 +10,7 @@ import {
   readResource,
   resources,
   SUPPORTED_PROTOCOL_VERSIONS,
+  tools,
   UnknownToolError,
 } from "@/lib/mcp"
 
@@ -25,6 +28,13 @@ import {
 export const dynamic = "force-dynamic"
 
 const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0]
+
+const REGISTERED_TOOLS = new Set(tools.map((tool) => tool.name))
+const MCP_TELEMETRY_OPTIONS = {
+  route: "mcp",
+  authOutcome: "anonymous" as const,
+  registeredTools: REGISTERED_TOOLS,
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -114,8 +124,8 @@ async function handleMethod(method: string, params: Record<string, unknown>) {
   }
 }
 
-async function handleMessage(message: unknown) {
-  if (typeof message !== "object" || message === null) {
+async function handleMessage(request: Request, message: unknown) {
+  if (typeof message !== "object" || message === null || Array.isArray(message)) {
     return rpcError(null, INVALID_REQUEST, "A JSON-RPC message must be an object.")
   }
 
@@ -125,6 +135,8 @@ async function handleMessage(message: unknown) {
     return rpcError(id, INVALID_REQUEST, "A JSON-RPC message must carry a string `method`.")
   }
 
+  const telemetry = startMcpMessageTelemetry(request, message as Record<string, unknown>, MCP_TELEMETRY_OPTIONS)
+
   // Notifications carry no id and expect no response body.
   const isNotification = !("id" in (message as object)) || id === null
 
@@ -132,14 +144,28 @@ async function handleMessage(message: unknown) {
     const result = await handleMethod(method, (params as Record<string, unknown>) ?? {})
 
     if (result === null) {
-      return isNotification ? null : rpcError(id, METHOD_NOT_FOUND, `Unknown method "${method}".`)
+      if (isNotification) {
+        telemetry.recordNotification()
+        return null
+      }
+      telemetry.recordJsonRpcError(METHOD_NOT_FOUND)
+      return rpcError(id, METHOD_NOT_FOUND, `Unknown method "${method}".`)
     }
 
-    return isNotification ? null : rpcResult(id, result)
+    if (isNotification) {
+      telemetry.recordNotification()
+      return null
+    }
+
+    telemetry.recordResult(result)
+    return rpcResult(id, result)
   } catch (error) {
+    if (error instanceof UnknownToolError || error instanceof InvalidToolInputError) {
+      telemetry.recordJsonRpcError(INVALID_PARAMS)
+      return isNotification ? null : rpcError(id, INVALID_PARAMS, error.message)
+    }
+    telemetry.recordJsonRpcError(INTERNAL_ERROR)
     if (isNotification) return null
-    if (error instanceof UnknownToolError) return rpcError(id, INVALID_PARAMS, error.message)
-    if (error instanceof InvalidToolInputError) return rpcError(id, INVALID_PARAMS, error.message)
     console.error(`MCP ${method} failed.`, error)
     return rpcError(id, INTERNAL_ERROR, error instanceof Error ? error.message : "The server could not handle that request.")
   }
@@ -154,11 +180,13 @@ export async function POST(request: Request) {
   }
 
   if (Array.isArray(payload)) {
-    const responses = (await Promise.all(payload.map(handleMessage))).filter((response) => response !== null)
+    const responses = (await Promise.all(payload.map((message) => handleMessage(request, message)))).filter(
+      (response) => response !== null,
+    )
     return responses.length === 0 ? new Response(null, { status: 202, headers: CORS_HEADERS }) : json(responses)
   }
 
-  const response = await handleMessage(payload)
+  const response = await handleMessage(request, payload)
   if (response === null) return new Response(null, { status: 202, headers: CORS_HEADERS })
 
   return json(response, "error" in response && response.error.code === PARSE_ERROR ? 400 : 200)

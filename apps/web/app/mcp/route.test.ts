@@ -223,4 +223,99 @@ describe("MCP endpoint", () => {
     expect(response.headers.get("Allow")).toBe("POST, OPTIONS")
     expect(await response.json()).toMatchObject({ transport: "streamable-http" })
   })
+
+  test("emits OpenTelemetry MCP spans for initialize, notifications, tool calls, and errors", async () => {
+    const otelKey = Symbol.for("opentelemetry.js.api.1")
+    const registry = globalThis as Record<symbol, unknown>
+    const previous = registry[otelKey]
+    const recorded: Array<{
+      name: string
+      options: { attributes?: Record<string, unknown>; kind?: number }
+      status?: { code: number }
+      ended: boolean
+    }> = []
+
+    registry[otelKey] = {
+      trace: {
+        getTracer: () => ({
+          startSpan: (name: string, options: { attributes?: Record<string, unknown>; kind?: number }) => {
+            const entry: (typeof recorded)[number] = { name, options, ended: false }
+            recorded.push(entry)
+            return {
+              setStatus(status: { code: number }) {
+                entry.status = status
+              },
+              end() {
+                entry.ended = true
+              },
+            }
+          },
+        }),
+      },
+      context: { active: () => ({}) },
+    }
+
+    const send = (body: unknown) =>
+      POST(
+        new Request(ENDPOINT, {
+          method: "POST",
+          headers: { "content-type": "application/json", "user-agent": "claude-code/1.0.0" },
+          body: JSON.stringify(body),
+        }),
+      )
+
+    try {
+      await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+      await send({ jsonrpc: "2.0", method: "notifications/initialized" })
+      await send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "search_docs", arguments: { query: "trx" } } })
+      await send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_doc", arguments: { slug: "missing" } } })
+      await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "unknown_tool", arguments: {} } })
+    } finally {
+      if (previous === undefined) {
+        delete registry[otelKey]
+      } else {
+        registry[otelKey] = previous
+      }
+    }
+
+    expect(recorded.map((span) => span.name)).toEqual([
+      "initialize",
+      "notifications/initialized",
+      "tools/call search_docs",
+      "tools/call get_doc",
+      "tools/call",
+    ])
+    expect(recorded.every((span) => span.ended)).toBe(true)
+    expect(recorded[0]!.options.attributes).toMatchObject({
+      "mcp.method.name": "initialize",
+      "mcp.protocol.version": "2025-06-18",
+      "vercel.rpc.route": "mcp",
+      "vercel.rpc.client.name": "claude-code",
+      "vercel.rpc.auth.outcome": "anonymous",
+      "vercel.rpc.outcome": "success",
+    })
+    expect(recorded[1]!.options.attributes).toMatchObject({
+      "mcp.method.name": "notifications/initialized",
+      "vercel.rpc.outcome": "success",
+    })
+    expect(recorded[2]!.options.attributes).toMatchObject({
+      "mcp.method.name": "tools/call",
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.tool.name": "search_docs",
+      "vercel.rpc.outcome": "success",
+    })
+    expect(recorded[3]!.options.attributes).toMatchObject({
+      "gen_ai.tool.name": "get_doc",
+      "vercel.rpc.outcome": "tool_error",
+      "error.type": "tool_error",
+    })
+    expect(recorded[3]!.status).toEqual({ code: 2 })
+    expect(recorded[4]!.options.attributes).toMatchObject({
+      "mcp.method.name": "tools/call",
+      "vercel.rpc.outcome": "request_error",
+      "error.type": "invalid_request",
+      "rpc.response.status_code": "-32602",
+    })
+    expect(recorded[4]!.options.attributes?.["gen_ai.tool.name"]).toBeUndefined()
+  })
 })
