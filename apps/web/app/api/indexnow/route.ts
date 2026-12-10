@@ -1,5 +1,5 @@
-import sitemap from "@/app/sitemap"
 import { baseUrl } from "@/lib/seo"
+import { sitemapEntries } from "@/lib/sitemap-entries"
 
 // IndexNow submitter, hit daily by the Vercel cron. Bing's index feeds
 // ChatGPT and Copilot retrieval. Submits only recently-modified URLs:
@@ -23,7 +23,8 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const cutoff = Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000
-  const recent = sitemap()
+  const entries = await sitemapEntries()
+  const recent = entries
     .filter((entry) => {
       const lastmod = entry.lastModified
         ? new Date(entry.lastModified).getTime()
