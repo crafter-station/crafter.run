@@ -115,7 +115,7 @@ export function ShipDraftEditor({ initialShip, locale, published = false }: { in
   const website = ship.links.find((link) => link.type === "website")?.url ?? ""
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_40%]">
       <form ref={formRef} onSubmit={save} onChange={() => { setDirty(true); setNotice(null) }} className="grid gap-6">
         <div className="grid gap-6 md:grid-cols-2">
           <Field label="Name" name="name" defaultValue={ship.name} required />
@@ -126,9 +126,9 @@ export function ShipDraftEditor({ initialShip, locale, published = false }: { in
         <Field label="Social post URL (LinkedIn, Instagram, X, YouTube, Substack, etc.)" name="socialPostUrl" type="url" defaultValue={ship.socialPostUrl ?? ""} />
         <label className="grid gap-2 text-sm">
           <span className="label">Description</span>
-          <textarea name="description" defaultValue={ship.description} required rows={10} className="input" />
+          <textarea name="description" defaultValue={ship.description} required rows={10} className="input min-w-0 w-full" />
         </label>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid items-end gap-6 md:grid-cols-2">
           <Field label="Repository URL" name="repository" type="url" defaultValue={repository} />
           <Field label="Website URL" name="website" type="url" defaultValue={website} />
         </div>
@@ -168,5 +168,5 @@ export function ShipDraftEditor({ initialShip, locale, published = false }: { in
 
 function Field(props: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   const { label, ...input } = props
-  return <label className="grid gap-2 text-sm"><span className="label">{label}</span><input {...input} className="input" /></label>
+  return <label className="grid gap-2 text-sm"><span className="label">{label}</span><input {...input} className="input min-w-0 w-full" /></label>
 }
