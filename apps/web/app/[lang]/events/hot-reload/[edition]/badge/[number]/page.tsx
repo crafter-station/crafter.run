@@ -60,6 +60,7 @@ export default async function Page({ params }: { params: Params }) {
       <section className="hot-reload-badge-page" data-editor="">
         <HotReloadBadgeView
           design={badgeDesign.design}
+          variants={badgeDesign.variants}
           prints={{ front: badgeImagePath(badge, "front"), back: badgeImagePath(badge, "back") }}
           variant={isBadgeVariant(badge.variant) ? badge.variant : "a"}
           name={badge.name}
