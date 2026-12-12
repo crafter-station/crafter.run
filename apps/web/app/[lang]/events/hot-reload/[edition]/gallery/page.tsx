@@ -85,13 +85,15 @@ export default async function Page({
 						<Link href={withLocale(`/blog/${recap.journalSlug}`, lang)}>
 							{r.journal} ↗
 						</Link>
-						<a
-							href={recap.personalUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							{r.personal} ↗
-						</a>
+						{recap.personalUrl ? (
+							<a
+								href={recap.personalUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{r.personal} ↗
+							</a>
+						) : null}
 						<Link href={withLocale("/events/gallery", lang)}>
 							{eventsGalleryCopy(lang).breadcrumb} ↗
 						</Link>

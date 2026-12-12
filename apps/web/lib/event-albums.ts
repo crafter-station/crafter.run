@@ -22,7 +22,7 @@ export type EventAlbum = {
 	eventPath: string;
 	galleryPath: string;
 	journalSlug: string;
-	personalUrl: string;
+	personalUrl?: string;
 	items: (locale: Locale) => GalleryItem[];
 	bento: (locale: Locale) => GalleryItem[];
 };

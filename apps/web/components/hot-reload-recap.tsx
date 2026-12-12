@@ -84,7 +84,7 @@ export function RecapBlock({
 	total: number;
 	galleryHref: string;
 	journalHref: string;
-	personalUrl: string;
+	personalUrl?: string;
 	locale: Locale;
 	allHref?: string;
 }) {
@@ -95,9 +95,11 @@ export function RecapBlock({
 				<h2 id="hr-recap-title">{t.recap}</h2>
 				<nav className="hr-recap-links hot-reload-caps" aria-label={t.recap}>
 					<Link href={journalHref}>{t.journal} ↗</Link>
-					<a href={personalUrl} target="_blank" rel="noopener noreferrer">
-						{t.personal} ↗
-					</a>
+					{personalUrl ? (
+						<a href={personalUrl} target="_blank" rel="noopener noreferrer">
+							{t.personal} ↗
+						</a>
+					) : null}
 				</nav>
 			</header>
 			<RecapBento
