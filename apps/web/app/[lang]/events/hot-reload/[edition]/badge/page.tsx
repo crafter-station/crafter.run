@@ -61,6 +61,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
     content = (
       <HotReloadBadgeEditor
         badge={badge}
+        variants={badge.variants}
         portrait={user.hasImage ? user.imageUrl : null}
         person={{
           name: saved?.name ?? check.name ?? [user.firstName, user.lastName].filter(Boolean).join(" "),

@@ -93,8 +93,8 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
           document, portraitUrl: photo, imageUrls: designImageUrls(document),
         }
         const sides = await Promise.all([
-          renderDesignFace(data, "front", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { photo: badge.photo })),
-          renderDesignFace(data, "back", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { protect: badge.protect })),
+          renderDesignFace(data, "front", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { photo: badge.photo, palette: badge.pressPalette })),
+          renderDesignFace(data, "back", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { protect: badge.protect, palette: badge.pressPalette })),
         ])
         if (controller.signal.aborted) return
         faces.current = { key, sides }
