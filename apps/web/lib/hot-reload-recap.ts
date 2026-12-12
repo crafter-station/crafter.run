@@ -11,13 +11,179 @@ export type RecapPhoto = {
 
 export type HotReloadRecap = {
 	journalSlug: string;
-	personalUrl: string;
+	personalUrl?: string;
 	/** Photo ids for the edition page bento, in layout order; the first one is the large tile. */
 	bento: string[];
 	photos: RecapPhoto[];
 };
 
 export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
+	2: {
+		journalSlug: "hot-reload-02-recap",
+		bento: ["01", "13", "05", "10", "14"],
+		photos: [
+			{
+				id: "01",
+				width: 1920,
+				height: 1402,
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoQAAwAA8BiJbACsAYvrkyLSp/xLcAA/vGl2eFJaFgewxe++JbJkhloyH0iNkA4k187tgVGSATagZW0qUJkGz1sYnBlQTt7FgcJa13+EHqLa+6twCrNV0KAAAA=",
+				alt: {
+					es: "Foto de grupo de Hot Reload 02 en Jesús María, Lima",
+					en: "Hot Reload 02 group photo in Jesús María, Lima",
+				},
+			},
+			{
+				id: "02",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoMABAAA8BiJYwCdADdD8QpB0WAAOHqLrN9dAw1lfVwYi6apeVj9B/KFPzC4C6SvOcqe3d7iadBqlPUPl8kBwc6hBR8/zkXISbJ1iDvAFla9zb95QssRAAA",
+				alt: {
+					es: "La sala antes de empezar, con el logo de Hot Reload añadido en edición",
+					en: "The room before the meetup, with the Hot Reload logo added in post",
+				},
+			},
+			{
+				id: "03",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoMABAAA8BiJQBOgMXcz6Y3jvGV6AAA/lhiSsBcB5OcpLgnFaR191GbyZPGDTIxPS8/6SfhaqXjbwrTfEEC7G3aUISt0KlmaYLZaTuEjJo42FAky1aQ7LhmAAA=",
+				alt: {
+					es: "Mesa puesta para el desayuno al pie de la escalera",
+					en: "Table set for breakfast at the foot of the stairs",
+				},
+			},
+			{
+				id: "04",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoMABAAA8BiJQBOgBwxONrIVo4AAM4sQwQPjMEPhhJE5WBp7gZ/Jmjn8T9n3VqugVgvlLxEKDEkdCp6y+1+2p/vs3jxzzCw5hyxwgfWq7eAHSPHqAHH0Rf6WbJABQAA",
+				alt: {
+					es: "Primeras laptops abiertas, con leyes-pe en primer plano",
+					en: "The first laptops open, with leyes-pe in the foreground",
+				},
+			},
+			{
+				id: "05",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAwAgCdASoMABAAA8BiJYwCdADcWxuWZ8PbwAD+2CG5xRTwy/2/ZIMiqbtBsipdMMjeLfRoE5yNxCfC4guIlqao7zFXKLN2FkDXLykuC9OymrPPhxcAAA==",
+				alt: {
+					es: "El badge naranja de Railly Hugo en la web de Hot Reload 02",
+					en: "Railly Hugo’s orange badge on the Hot Reload 02 website",
+				},
+			},
+			{
+				id: "06",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQAgCdASoMABAAA8BiJQBOgMYJtptkSWXpcAAA/cNcKEK5VY9T7X88fABrVYQoicpMfaePGVOFj51Xeh0xcC+br4AxIzh7S163QiKRfqvegVA5EWZyejpgEgQFMgAA",
+				alt: {
+					es: "Asistentes conversando alrededor de una laptop con el editor de badges abierto",
+					en: "Guests chatting around a laptop with the badge editor open",
+				},
+			},
+			{
+				id: "07",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAQCdASoMABAAA8BiJZgCdADZdleIRwAA/uc7N4k5rV3O+5rn9S7ikgkco90nVasySsTISkEPlk0DSvbGdmFGSCIMIFnfETKc/Nzqm+3UV6bZBTOpFXIijDADhpruddQwxUAA",
+				alt: {
+					es: "Mesas del café junto a una pared con cuadros de colores",
+					en: "Café tables against a wall of colorful prints",
+				},
+			},
+			{
+				id: "08",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoMABAAA8BiJQBOgMXItQpt6t6KQAD9+lG6SlKN6IKcm7gBqeXUX4rjMslxeAYsLEPjoQj7UHVmSns1whZ/RqM28C0W28t8/TYtIZWbTSYixJHzE5WLAAAA",
+				alt: {
+					es: "La carta de Hot Reload en la pantalla al extremo de la mesa",
+					en: "The Hot Reload breakfast menu on a screen at the end of the table",
+				},
+			},
+			{
+				id: "09",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAwAgCdASoMABAAA8BiJaACdAYv1VPqMWaaAAD+Mx8jGifppFXB9pLp6+4bZlSF1m3Xp9vCAcKWwg88X1v1y0mu7+hZ2qaQ3Txh8YZQuye1JA8TqCDUZjAEkx0RczMgcgPvW5x25L5oCTN0cAAAAA==",
+				alt: {
+					es: "Conversación durante el desayuno, con un vaso de jugo de naranja en primer plano",
+					en: "A conversation over breakfast with a glass of orange juice in the foreground",
+				},
+			},
+			{
+				id: "10",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABwAgCdASoMABAAA8BiJZACdAYtfwlWa+/MLqwAAP7hXky5bSWvPHVBueTSN5Z03D1o+L6V7WdjBeK/GgTcmkMhhgiapZ+vRLlaTGbWJn0sp0Huz1+sQHPl9Fwdl/gAAAA=",
+				alt: {
+					es: "Laptops y café junto a la ventana, con el logo de Hot Reload añadido en edición",
+					en: "Laptops and coffee by the window, with the Hot Reload logo added in post",
+				},
+			},
+			{
+				id: "11",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoMABAAA8BiJZgCdAD0uzJZCaEwAM4+U4YP41o60l+Zi9JflUIE4r3Xg7Hs26Ur2pCCzAcAE1Vxlwpw6gQcFW6qoCSmCWkppvMu+29ei17yy2Zdp6vjhaGXIl8AAA==",
+				alt: {
+					es: "Dos asistentes conversando en los sillones del café",
+					en: "Two guests chatting in the café armchairs",
+				},
+			},
+			{
+				id: "12",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoMABAAA8BiJYgCdAYwxqyZkVW/QAAA/eM2Sz4S9ooil2KD/i5FRiCINmm8h2XKjU7GJQMCSQbjB1MRWIvaHgLsua36Yk5yZtcFodVzFnpdQKzooZCbru+uSd8P2lt4xEwAAA==",
+				alt: {
+					es: "Vista de la mesa larga con varias laptops abiertas después del desayuno",
+					en: "The long table with laptops still open after breakfast",
+				},
+			},
+			{
+				id: "13",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABwAgCdASoMABAAA8BiJYgCdAYwTyfmVMNRDcnAAPuff2fDGwm42RAPPjdiZJNRI2fZAU3uhukrbr/kT3DVr8vqQ31zfMrlkiTeWFytVi/xuM5CgouTc1OBXw7BpUHplCj73DXd1yAAAA==",
+				alt: {
+					es: "Un asistente gira su laptop para mostrar la página Colores con Poder",
+					en: "A guest turns his laptop around to show the Colores con Poder page",
+				},
+			},
+			{
+				id: "14",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMABAAA8BiJYgCdAYu5R1A6nJm0AD85UVUD3NNXHv/8Ksz4kSuh5ZwfLaXExdXpjoUcRtywvu0jrJQMivUDRg5nHdr4iWlNWJ7P2iwVQrrI5DwMdJH9mRkMAA=",
+				alt: {
+					es: "Tres asistentes mirando una laptop junto a una hoja de stickers",
+					en: "Three attendees looking at a laptop next to a sheet of stickers",
+				},
+			},
+			{
+				id: "15",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwAgCdASoMABAAA8BiJYgCdAYvDR+sr9ewAADif6NiloL4B4CXVnnPb5S3KaXU4XnpOyPw4MxaSIi48bdLZM1/otIPzqKlMzkD5H0Rj8r68KEhOdVn/PBRr+QkQ42mD+eCRGlY+CAAAA==",
+				alt: {
+					es: "Dos asistentes se acercan para ver la misma pantalla",
+					en: "Two guests lean in to look at the same screen",
+				},
+			},
+			{
+				id: "16",
+				width: 1920,
+				height: 1402,
+				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoQAAwAA8BiJbACsAYtpv6eEkD0gAD+8aPLh1zQjJw5roEhgKww7A1kEtlHDL+leWrlFPBN/Dk0qPo9rfkJggZXo5KxnFlPnIBtcHkeUyTRMhO7MohaQhUmOi01mqrOAAA=",
+				alt: {
+					es: "El grupo de Hot Reload al cierre de la segunda edición",
+					en: "The Hot Reload group at the end of the second meetup",
+				},
+			},
+		],
+	},
 	1: {
 		journalSlug: "hot-reload-01-recap",
 		personalUrl: "https://www.railly.dev/blog/hot-reload-01",
