@@ -72,6 +72,7 @@ export const hotReloadEditions: HotReloadEdition[] = [
     city: "Jesús María, Lima",
     startsAt: "2026-12-12T15:00:00.000Z",
     endsAt: "2026-12-12T18:00:00.000Z",
+    ordersCloseAt: "2026-12-12T18:00:00.000Z",
     timeZone: "America/Lima",
     description: {
       en: "Bring your project: a short pitch and one question, \"how can we help?\". The goal is to leave with someone to build it with. Coffee is on us.",

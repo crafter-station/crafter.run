@@ -5,11 +5,12 @@ import { getDb } from "@/lib/db"
 import type { BadgeVariant } from "@/lib/hot-reload-badge"
 
 export type BadgeSide = "front" | "back"
+export type BadgeMediaSide = BadgeSide | "og"
 
 export const badgeImageKey = (edition: number, number: number, side: BadgeSide) => `hot-reload/${edition}/${number}-${side}.jpg`
 
-/** Public path of a badge face; `v` changes on every publish so caches pick up the new print. */
-export const badgeImagePath = (badge: { edition: number; number: number; updatedAt: string }, side: BadgeSide) =>
+/** Public path of a badge face or 1200x630 OG card; `v` changes on every publish so caches pick up the new print. */
+export const badgeImagePath = (badge: { edition: number; number: number; updatedAt: string }, side: BadgeMediaSide) =>
   `/api/hot-reload/badge/${badge.edition}/${badge.number}/${side}?v=${Date.parse(badge.updatedAt)}`
 
 const columns = {
