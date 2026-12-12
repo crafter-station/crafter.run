@@ -7,6 +7,7 @@ import { HotReloadBadgeShare } from "@/components/hot-reload-badge-share"
 import { HotReloadBadgeView } from "@/components/hot-reload-badge-view"
 import { MakeablesWall } from "@/components/hot-reload-badge-stage"
 import { HotReloadTheme } from "@/components/hot-reload-theme"
+import { BADGE_OG_HEIGHT, BADGE_OG_WIDTH } from "@/lib/badge-og"
 import { findEdition } from "@/lib/hot-reload"
 import { editionBadge, isBadgeVariant } from "@/lib/hot-reload-badge"
 import { hotReloadBadgeCopy } from "@/lib/hot-reload-badge-copy"
@@ -34,10 +35,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const values = { name: badge.name, number: String(badge.number).padStart(3, "0"), edition: edition.number, city: edition.city }
   const title = hotReloadText(b.shareTitle, values)
   const description = hotReloadText(b.shareDescription, values)
-  const image = { url: `https://crafter.run${badgeImagePath(badge, "front")}`, width: 1024, height: 1536, alt: title }
+  const url = `https://crafter.run/${lang}/events/hot-reload/${edition.number}/badge/${badge.number}`
+  const image = { url: `https://crafter.run${badgeImagePath(badge, "og")}`, width: BADGE_OG_WIDTH, height: BADGE_OG_HEIGHT, alt: title }
   return {
     title, description, robots: { index: false },
-    openGraph: { title, description, images: [image] },
+    openGraph: { title, description, url, type: "website", siteName: "Crafter Station", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   }
 }

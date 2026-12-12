@@ -13,6 +13,8 @@ const ALLOW = [
   "/api/search",
   "/api/next-projects",
   "/api/workshop-questions",
+  "/api/hot-reload/badge/",
+  "/api/events/badge/",
 ]
 
 // /_next/ stays crawlable: it holds the CSS, JS and fonts Google needs to

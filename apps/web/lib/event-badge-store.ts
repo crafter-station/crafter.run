@@ -2,13 +2,13 @@ import { and, desc, eq, sql } from "drizzle-orm"
 import { eventBadges } from "@crafter/db/schema"
 
 import { getDb } from "@/lib/db"
-import type { BadgeSide } from "@/lib/hot-reload-badge-store"
+import type { BadgeMediaSide, BadgeSide } from "@/lib/hot-reload-badge-store"
 import type { BadgeVariant } from "@/lib/hot-reload-badge"
 
 export const eventBadgeImageKey = (event: string, number: number, side: BadgeSide) => `events/${event}/${number}-${side}.jpg`
 
-/** Public path of a badge face; `v` changes on every publish so caches pick up the new print. */
-export const eventBadgeImagePath = (badge: { eventSlug: string; number: number; updatedAt: string }, side: BadgeSide) =>
+/** Public path of a badge face or 1200x630 OG card; `v` changes on every publish so caches pick up the new print. */
+export const eventBadgeImagePath = (badge: { eventSlug: string; number: number; updatedAt: string }, side: BadgeMediaSide) =>
   `/api/events/badge/${badge.eventSlug}/${badge.number}/${side}?v=${Date.parse(badge.updatedAt)}`
 
 const columns = {
