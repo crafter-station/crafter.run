@@ -166,17 +166,19 @@ export const collaborations = [
   { name: "Portal", logo: "/collaborations/portal.svg", href: "https://useportal.co" },
 ] as const
 
-export const events = [
-  {
-    title: { en: "Hot Reload", es: "Hot Reload", pt: "Hot Reload", zh: "Hot Reload", ja: "Hot Reload" },
-    body: {
-      en: "Coffee, code, and learning together. A new Crafter gathering in preparation; editions will be announced on the calendar.",
-      es: "Café, código y aprendizaje en comunidad. Un nuevo encuentro de Crafter en preparación; las convocatorias se publicarán en la agenda.",
-      pt: "Café, código e aprendizado em comunidade. Um novo encontro da Crafter em preparação; as edições serão anunciadas na agenda.",
-      zh: "咖啡、代码与共同学习。Crafter 的新聚会正在筹备，后续活动将在日历中公布。",
-      ja: "コーヒー、コード、仲間との学び。Crafter の新しい集まりを準備中です。開催案内はカレンダーでお知らせします。",
-    },
+export const hotReloadEvent = {
+  title: { en: "Hot Reload", es: "Hot Reload", pt: "Hot Reload", zh: "Hot Reload", ja: "Hot Reload" },
+  body: {
+    en: "Coffee, code and projects around one table. Which country and city should the 2027 tour visit?",
+    es: "Café, código y proyectos alrededor de una mesa. ¿Qué país y ciudad quieres que visitemos en la gira de 2027?",
+    pt: "Café, código e projetos em volta da mesa. Que país e cidade você quer que a gente visite na turnê de 2027?",
+    zh: "围坐一桌，喝咖啡、聊代码、分享项目。选出你希望 2027 年巡回活动到访的国家和城市。",
+    ja: "コーヒーを片手に、コードやプロジェクトについて語り合う集まりです。2027 年のツアーで訪れてほしい国と都市を選んでください。",
   },
+} as const
+
+export const events = [
+  hotReloadEvent,
   {
     title: { en: "Hackathons", es: "Hackathons", pt: "Hackathons", zh: "黑客松", ja: "ハッカソン" },
     body: {

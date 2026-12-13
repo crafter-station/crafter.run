@@ -13,6 +13,7 @@ import { ShipDemo, type WorkbenchShip } from "@/components/workbench/ship-demo"
 import { TinteDemo } from "@/components/workbench/tinte-demo"
 import { fetchHack0Calendar } from "@/lib/hack0-calendar"
 import { partitionHack0Events, teaserHack0Event } from "@/lib/hack0-calendar-data"
+import { hotReloadUrl } from "@/lib/hot-reload-links"
 import { isLocale, type Locale, withLocale } from "@/lib/i18n"
 import { pageMetadata } from "@/lib/seo"
 import { listShipsPage } from "@/lib/ships"
@@ -32,12 +33,12 @@ export function generateMetadata({ params }: { params: Promise<{ lang: string }>
 
 type Tone = "plain" | "green" | "blue" | "violet" | "espresso"
 
-const tiles: { id: WorkbenchTileId; tone: Tone; chips: readonly string[]; href: string; external?: boolean }[] = [
+const workbenchTiles = (locale: Locale): { id: WorkbenchTileId; tone: Tone; chips: readonly string[]; href: string; external?: boolean }[] => [
   { id: "tinte", tone: "plain", chips: ["tinte", "design tokens", "CSS variables"], href: "https://github.com/Railly/tinte", external: true },
   { id: "petdex", tone: "violet", chips: ["petdex", "pixel sprite", "pointer events"], href: "https://github.com/crafter-station/petdex", external: true },
   { id: "agentfiles", tone: "plain", chips: ["agentfiles", "AGENTS.md", "CLAUDE.md"], href: "https://github.com/Railly/agentfiles", external: true },
   { id: "ship", tone: "plain", chips: ["Ships API", "revalidate 300", "aria-pressed"], href: "/ships" },
-  { id: "badge", tone: "espresso", chips: ["Hot Reload", "hot-reload-mark", "requestAnimationFrame"], href: "/events/hot-reload" },
+  { id: "badge", tone: "espresso", chips: ["Hot Reload", "hot-reload-mark", "requestAnimationFrame"], href: hotReloadUrl(locale, "/1"), external: true },
   { id: "ticket", tone: "blue", chips: ["hack0", "iCal feed", "America/Lima"], href: "/events" },
   { id: "knot", tone: "plain", chips: ["vgpu", "WGSL", "WebGPU"], href: "/" },
   { id: "countdown", tone: "green", chips: ["Intl.DateTimeFormat", "hack0", "tabular-nums"], href: "/events" },
@@ -55,6 +56,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   if (!isLocale(lang)) notFound()
   const locale: Locale = lang
   const t = workbenchCopy[locale]
+  const tiles = workbenchTiles(locale)
   const [ship, calendar] = await Promise.all([
     pickShip(),
     fetchHack0Calendar().catch(() => null),

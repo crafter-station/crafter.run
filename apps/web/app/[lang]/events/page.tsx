@@ -12,7 +12,9 @@ import { hackathons, hackathonPath } from "@/lib/hackathons"
 import { fetchHack0Calendar, fetchHack0EventImage } from "@/lib/hack0-calendar"
 import { HACK0_CALENDAR_URL, HACK0_ICAL_URL, HACK0_LUMA_URL, HACK0_SITE_URL, hack0DateParts, partitionHack0Events, teaserHack0Event } from "@/lib/hack0-calendar-data"
 import { isLocale, type Locale, locales, withLocale } from "@/lib/i18n"
-import { participationCopy } from "@/lib/participation-copy"
+import { hotReloadArchive, hotReloadUrl, linkHotReloadEvent } from "@/lib/hot-reload-links"
+import { landingCopy } from "@/lib/landing-copy"
+import { hotReloadEvent } from "@/lib/site"
 import { buildMetadata } from "@/lib/seo"
 import { breadcrumbList } from "@/lib/structured-data"
 import { AlbumCards } from "@/components/event-albums"
@@ -38,11 +40,11 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = agendaCopy[lang]
-  const participation = participationCopy[lang]
   const calendar = await fetchHack0Calendar()
+  const events = calendar.events.map(event => linkHotReloadEvent(event, lang))
   const now = Date.now()
   // The featured event is the same one the sidebar ticket promotes.
-  const next = teaserHack0Event(partitionHack0Events(calendar.events, now).upcoming)
+  const next = teaserHack0Event(partitionHack0Events(events, now).upcoming)
   const nextCity = next ? agendaCity(next.location) : null
   const nextDate = next ? hack0DateParts(next, lang) : null
   const nextImage = next ? await fetchHack0EventImage(next.url) : null
@@ -56,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
     { label: "iCal", href: HACK0_ICAL_URL },
   ]
   const gatherings = [
-    { href: withLocale("/events/hot-reload", lang), label: "Hot Reload" },
+    { href: hotReloadUrl(lang), label: "Hot Reload" },
     ...accessEvents.filter(event => Date.parse(event.endsAt) > now)
       .map(event => ({ href: withLocale(`/events/${event.slug}`, lang), label: `${event.title} · ${accessEventDay(event, lang)}` })),
     ...hackathons.map(hackathon => ({ href: hackathonPath(lang, hackathon), label: hackathon.name })),
@@ -107,7 +109,23 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
         </article> : <p className="ev-empty-feature home-frame">{t.noUpcoming}</p>}
       </header>
 
-      <AgendaCalendar events={calendar.events} initialNow={now} available={calendar.status === "available"} locale={lang} t={t} />
+      <section className="home-head" aria-labelledby="ev-hot-reload-title">
+        <div className="home-head-copy">
+          <p className="home-label">{t.crafterLabel}</p>
+          <h2 id="ev-hot-reload-title"><a href={hotReloadUrl(lang)}>{hotReloadEvent.title[lang]} ↗</a></h2>
+          <p className="home-head-lede">{hotReloadEvent.body[lang]}</p>
+          <p className="ev-foot-more">
+            {hotReloadArchive.map(({ number, title }) => (
+              <a key={number} href={hotReloadUrl(lang, `/${number}`)}>{title}</a>
+            ))}
+          </p>
+        </div>
+        <div className="home-head-action">
+          <a className="hero-cta" href={hotReloadUrl(lang, "#tour")}>{landingCopy[lang].hotReloadVote} ↗</a>
+        </div>
+      </section>
+
+      <AgendaCalendar events={events} initialNow={now} available={calendar.status === "available"} locale={lang} t={t} />
 
       {/* Calendar subscriptions and hosting, as one framed panel; site-wide links live in the global footer. */}
       <AgendaAlbums locale={lang} />

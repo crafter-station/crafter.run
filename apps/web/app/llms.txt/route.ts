@@ -14,7 +14,7 @@ export function GET() {
     "## What we do",
     "",
     "- Hackathons: we co-organize AI hackathons in Peru and run the v0 x Crafter Station hackathon across Lima, Medellín, Bogotá and Arequipa.",
-    `- Meetups: [Hot Reload](${baseUrl}/en/events/hot-reload) and [DevDay Lima](${baseUrl}/en/events/devday-lima).`,
+    `- Meetups: [Hot Reload](https://hotreload.crafter.run/en) and [DevDay Lima](${baseUrl}/en/events/devday-lima).`,
     `- Bounties: numbered challenges where community members build something and win prizes, at [crafter.run/bounties](${baseUrl}/en/bounties).`,
     `- Ships: projects built by community members, published at [crafter.run/ships](${baseUrl}/en/ships).`,
     `- Open source: more than 200 public repositories at [github.com/crafter-station](https://github.com/crafter-station), listed at [crafter.run/oss](${baseUrl}/en/oss).`,

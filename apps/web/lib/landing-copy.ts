@@ -12,6 +12,7 @@ type LandingCopy = {
   tabStation: string
   stationSub: string
   communitySub: string
+  hotReloadVote: string
   backersLine: (count: number) => string
   shipsLabel: string
   shipsMeta: (crafters: number) => string
@@ -41,6 +42,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     shippedTitle: "Recently shipped",
     shippedLede: "What the community and the Station put out this month.",
     tabCommunity: "Community", tabStation: "Station", stationSub: "What the Station team launches, straight from the changelog.", communitySub: "Projects crafters publish as Ships.",
+    hotReloadVote: "Vote for your city",
     backersLine: (count) => `${count} backers across our hackathons. See every hackathon`,
     shipsLabel: "Ships", shipsMeta: (crafters) => `published by ${crafters} crafters`,
     meetTeam: "Meet the team",
@@ -72,6 +74,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     shippedTitle: "Lo último que shipeamos",
     shippedLede: "Lo que la comunidad y la Station publicaron este mes.",
     tabCommunity: "Comunidad", tabStation: "Station", stationSub: "Lo que lanza el equipo de la Station, directo del changelog.", communitySub: "Proyectos que los crafters publican como Ships.",
+    hotReloadVote: "Vota por tu ciudad",
     backersLine: (count) => `${count} aliados en nuestros hackathons. Ver todos los hackathons`,
     shipsLabel: "Ships", shipsMeta: (crafters) => `publicados por ${crafters} crafters`,
     meetTeam: "Conoce al equipo",
@@ -103,6 +106,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     shippedTitle: "O que lançamos por último",
     shippedLede: "O que a comunidade e a Station publicaram este mês.",
     tabCommunity: "Comunidade", tabStation: "Station", stationSub: "O que o time da Station lança, direto do changelog.", communitySub: "Projetos que os crafters publicam como Ships.",
+    hotReloadVote: "Vote na sua cidade",
     backersLine: (count) => `${count} apoiadores nos nossos hackathons. Ver todos os hackathons`,
     shipsLabel: "Ships", shipsMeta: (crafters) => `publicados por ${crafters} crafters`,
     meetTeam: "Conheça a equipe",
@@ -134,6 +138,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     shippedTitle: "最近发布",
     shippedLede: "社区与 Station 本月发布的作品。",
     tabCommunity: "社区", tabStation: "Station", stationSub: "Station 团队的最新发布，来自更新日志。", communitySub: "Crafter 们以 Ship 形式发布的项目。",
+    hotReloadVote: "为你的城市投票",
     backersLine: (count) => `${count} 家支持方参与过我们的黑客松，查看全部黑客松`,
     shipsLabel: "Ships", shipsMeta: (crafters) => `由 ${crafters} 位开发者发布`,
     meetTeam: "认识团队",
@@ -165,6 +170,7 @@ export const landingCopy: Record<Locale, LandingCopy> = {
     shippedTitle: "最近のリリース",
     shippedLede: "コミュニティと Station が今月公開したもの。",
     tabCommunity: "コミュニティ", tabStation: "Station", stationSub: "Station チームのリリース。チェンジログから。", communitySub: "クラフターが Ship として公開したプロジェクト。",
+    hotReloadVote: "開催都市に投票",
     backersLine: (count) => `${count} 社がハッカソンを支援。すべてのハッカソンを見る`,
     shipsLabel: "Ships", shipsMeta: (crafters) => `${crafters} 人のクラフターが公開`,
     meetTeam: "チームを見る",
