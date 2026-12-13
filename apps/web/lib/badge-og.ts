@@ -1,6 +1,6 @@
 import sharp from "sharp"
 
-import type { BadgeSide } from "@/lib/hot-reload-badge-store"
+import type { BadgeSide } from "@/lib/event-badge-store"
 
 export const BADGE_OG_WIDTH = 1200
 export const BADGE_OG_HEIGHT = 630

@@ -2,8 +2,10 @@ import { and, desc, eq, sql } from "drizzle-orm"
 import { eventBadges } from "@crafter/db/schema"
 
 import { getDb } from "@/lib/db"
-import type { BadgeMediaSide, BadgeSide } from "@/lib/hot-reload-badge-store"
 import type { BadgeVariant } from "@/lib/hot-reload-badge"
+
+export type BadgeSide = "front" | "back"
+export type BadgeMediaSide = BadgeSide | "og"
 
 export const eventBadgeImageKey = (event: string, number: number, side: BadgeSide) => `events/${event}/${number}-${side}.jpg`
 

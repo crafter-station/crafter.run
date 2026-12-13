@@ -1,15 +1,9 @@
 import { findAccessEvent } from "@/lib/access-events";
 import { eventGalleryItems, eventRecaps } from "@/lib/event-recap";
-import { findEdition } from "@/lib/hot-reload";
-import {
-	hotReloadRecaps,
-	recapItems,
-	toGalleryItems,
-} from "@/lib/hot-reload-recap";
 import type { Locale } from "@/lib/i18n";
 import type { GalleryItem } from "@/lib/photo-gallery";
 
-export type AlbumSeries = "hot-reload" | "devday";
+export type AlbumSeries = "devday";
 
 /** One event's photos, with everything the universal gallery needs to link back to it. */
 export type EventAlbum = {
@@ -28,47 +22,15 @@ export type EventAlbum = {
 };
 
 export const seriesLabel: Record<AlbumSeries, string> = {
-	"hot-reload": "Hot Reload",
 	devday: "DevDay Exchange",
 };
 
 export const seriesStamp: Record<AlbumSeries, string> = {
-	"hot-reload": "/events/stamps/hot-reload.webp",
 	devday: "/events/stamps/devday.webp",
 };
 
 function stamp(album: EventAlbum) {
 	return { src: seriesStamp[album.series], label: album.title };
-}
-
-function hotReloadAlbums(): EventAlbum[] {
-	return Object.entries(hotReloadRecaps).flatMap(([key, recap]) => {
-		const edition = findEdition(key);
-		if (!recap || !edition?.startsAt) return [];
-		const number = String(edition.number).padStart(2, "0");
-		return [
-			{
-				id: `hot-reload-${number}`,
-				series: "hot-reload",
-				title: `Hot Reload #${number}`,
-				startsAt: edition.startsAt,
-				timeZone: edition.timeZone,
-				city: edition.city,
-				eventPath: `/events/hot-reload/${edition.number}`,
-				galleryPath: `/events/hot-reload/${edition.number}/gallery`,
-				journalSlug: recap.journalSlug,
-				personalUrl: recap.personalUrl,
-				items: (locale) => toGalleryItems(recapItems(edition.number), locale),
-				bento: (locale) =>
-					toGalleryItems(
-						recap.bento.flatMap((id) =>
-							recapItems(edition.number).filter((item) => item.photo.id === id),
-						),
-						locale,
-					),
-			},
-		];
-	});
 }
 
 function accessEventAlbums(): EventAlbum[] {
@@ -96,7 +58,7 @@ function accessEventAlbums(): EventAlbum[] {
 
 /** Every album, newest event first. */
 export function eventAlbums(): EventAlbum[] {
-	return [...hotReloadAlbums(), ...accessEventAlbums()].sort(
+	return accessEventAlbums().sort(
 		(a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt),
 	);
 }
@@ -138,7 +100,6 @@ const galleryCopy: Record<
 		lede: string;
 		all: string;
 		albums: string;
-		events: string;
 		viewAll: string;
 		viewAlbum: string;
 		breadcrumb: string;
@@ -151,7 +112,6 @@ const galleryCopy: Record<
 		lede: "Las fotos de cada evento de Crafter Station: cafés, charlas y demos en vivo.",
 		all: "Todas",
 		albums: "Álbumes",
-		events: "{count} eventos",
 		viewAll: "Ver toda la galería",
 		viewAlbum: "Ver álbum",
 		breadcrumb: "Galería de eventos",
@@ -163,7 +123,6 @@ const galleryCopy: Record<
 		lede: "Photos from every Crafter Station event: coffees, talks and live demos.",
 		all: "All",
 		albums: "Albums",
-		events: "{count} events",
 		viewAll: "View the full gallery",
 		viewAlbum: "View album",
 		breadcrumb: "Events gallery",
@@ -175,7 +134,6 @@ const galleryCopy: Record<
 		lede: "As fotos de cada evento da Crafter Station: cafés, palestras e demos ao vivo.",
 		all: "Todas",
 		albums: "Álbuns",
-		events: "{count} eventos",
 		viewAll: "Ver toda a galeria",
 		viewAlbum: "Ver álbum",
 		breadcrumb: "Galeria de eventos",
@@ -187,7 +145,6 @@ const galleryCopy: Record<
 		lede: "Crafter Station 每场活动的照片：咖啡聚会、分享和现场演示。",
 		all: "全部",
 		albums: "相册集",
-		events: "{count} 场活动",
 		viewAll: "查看全部相册",
 		viewAlbum: "查看相册",
 		breadcrumb: "活动相册",
@@ -199,7 +156,6 @@ const galleryCopy: Record<
 		lede: "Crafter Stationの各イベントの写真。コーヒー、トーク、ライブデモ。",
 		all: "すべて",
 		albums: "アルバム",
-		events: "{count}件のイベント",
 		viewAll: "ギャラリーをすべて見る",
 		viewAlbum: "アルバムを見る",
 		breadcrumb: "イベントギャラリー",

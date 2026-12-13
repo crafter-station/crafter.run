@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AlbumCards } from "@/components/event-albums";
 import { EventsGalleryBrowser } from "@/components/events-gallery";
 import { JsonLd } from "@/components/json-ld";
+import { agendaCopy } from "@/lib/agenda-copy";
 import {
 	albumPhotos,
 	eventAlbums,
@@ -84,7 +85,9 @@ export default async function Page({
 				<p className="ev-gallery-lede">{t.lede}</p>
 				<p className="station-label ev-gallery-count">
 					{r.photos.replace("{count}", String(photos.length))} ·{" "}
-					{t.events.replace("{count}", String(albums.length))}
+					{albums.length === 1
+						? albums[0].title
+						: agendaCopy[lang].results.replace("{count}", String(albums.length))}
 				</p>
 			</header>
 			<section className="ev-gallery-section" aria-labelledby="ev-albums-title">

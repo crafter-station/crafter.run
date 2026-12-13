@@ -9,6 +9,7 @@ import {
 	seriesLabel,
 	seriesStamp,
 } from "@/lib/event-albums";
+import { hotReloadArchive, hotReloadUrl } from "@/lib/hot-reload-links";
 import { recapCopy } from "@/lib/hot-reload-recap";
 import { type Locale, withLocale } from "@/lib/i18n";
 
@@ -63,6 +64,36 @@ export function AlbumCards({
 					</li>
 				);
 			})}
+			<li className="ev-album">
+				<a href={hotReloadUrl(locale, "/gallery")}>
+					<div className="ev-album-cover grid place-items-center">
+						<img
+							className="home-poster-brew-mark"
+							src="/events/hot-reload/wordmark.webp"
+							alt=""
+							width={1024}
+							height={1024}
+							loading="lazy"
+						/>
+					</div>
+					<span className="ev-album-body">
+						<span className="ev-album-series station-label">Hot Reload</span>
+						<span className="ev-album-title">{r.viewGallery} ↗</span>
+					</span>
+				</a>
+				<div className="home-head-action px-4 pb-4">
+					{hotReloadArchive.map(({ number, title }) => (
+						<a
+							key={number}
+							href={hotReloadUrl(locale, `/${number}/gallery`)}
+							className="home-secondary-link"
+							aria-label={`${t.viewAlbum}: ${title}`}
+						>
+							{title} ↗
+						</a>
+					))}
+				</div>
+			</li>
 		</ul>
 	);
 }

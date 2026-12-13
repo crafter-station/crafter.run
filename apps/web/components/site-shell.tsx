@@ -21,9 +21,6 @@ export function SiteShell({ children, footer, event, locale }: { children: React
   const font = pathname === `/${locale}/font`
   const bounties = pathname === `/${locale}/bounties` || pathname.startsWith(`/${locale}/bounties/`)
   const pages = !docs && !agenda && !journal && !bounties && !font && pathname !== `/${locale}` && !/^\/(services|jobs|universe|oss|products|impact\/petdex)(\/|$)/.test(route)
-  // Hot Reload carries its own identity end to end, without the station header or footer.
-  if (/^\/events\/hot-reload(\/|$)/.test(route)) return <div id="site-content">{children}</div>
-  // So do one-off events with their own identity (their pages wrap themselves in EventBadgeTheme).
   const eventSlug = /^\/events\/([^/]+)/.exec(route)?.[1]
   if (eventSlug && findEventBadge(eventSlug)) return <div id="site-content">{children}</div>
   return (

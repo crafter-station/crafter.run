@@ -2,7 +2,7 @@
 
 import { type CSSProperties, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
-import { type BadgeMaterial, type BadgeVariant, type BadgeVariants, badgeVariants } from "@/lib/hot-reload-badge"
+import type { BadgeMaterial, BadgeVariant, BadgeVariants } from "@/lib/hot-reload-badge"
 
 const renderer = () => import("@/vendor/makeables-renderer/index.js")
 const PrismBadge = lazy(() => renderer().then((module) => ({ default: module.PrismBadge })))
@@ -192,8 +192,8 @@ function Stamper({ onImpact, onDone, at }: { onImpact: () => void; onDone: () =>
   )
 }
 
-export function HotReloadBadgeStage({ design, prints, variant, variants = badgeVariants, stamp, name, labels, view, stamping, onImpact, onStamped }: {
-  design: Design | null; prints: BadgePrints | null; variant: BadgeVariant; variants?: BadgeVariants; stamp?: StampRing; name: string
+export function HotReloadBadgeStage({ design, prints, variant, variants, stamp, name, labels, view, stamping, onImpact, onStamped }: {
+  design: Design | null; prints: BadgePrints | null; variant: BadgeVariant; variants: BadgeVariants; stamp?: StampRing; name: string
   labels: Record<"front" | "back" | "flip" | "printing", string>
   view: BadgeView; stamping?: boolean; onImpact?: () => void; onStamped?: () => void
 }) {

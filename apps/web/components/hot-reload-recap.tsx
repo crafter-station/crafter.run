@@ -3,13 +3,8 @@ import Link from "next/link";
 import { EventStamp } from "@/components/event-stamp";
 import { RecapImage } from "@/components/hot-reload-recap-image";
 import { eventsGalleryCopy } from "@/lib/event-albums";
-import {
-	type HotReloadRecap,
-	recapCopy,
-	recapItems,
-	toGalleryItems,
-} from "@/lib/hot-reload-recap";
-import { type Locale, withLocale } from "@/lib/i18n";
+import { recapCopy } from "@/lib/hot-reload-recap";
+import type { Locale } from "@/lib/i18n";
 import type { GalleryItem } from "@/lib/photo-gallery";
 
 /** Five tiles: one large, four around it; the last one carries the count of photos not shown. */
@@ -119,31 +114,5 @@ export function RecapBlock({
 				) : null}
 			</div>
 		</section>
-	);
-}
-
-export function HotReloadRecapSection({
-	edition,
-	recap,
-	locale,
-}: {
-	edition: number;
-	recap: HotReloadRecap;
-	locale: Locale;
-}) {
-	const items = recapItems(edition);
-	const picks = recap.bento.flatMap((id) =>
-		items.filter((item) => item.photo.id === id),
-	);
-	return (
-		<RecapBlock
-			picks={toGalleryItems(picks, locale)}
-			total={items.length}
-			galleryHref={withLocale(`/events/hot-reload/${edition}/gallery`, locale)}
-			journalHref={withLocale(`/blog/${recap.journalSlug}`, locale)}
-			personalUrl={recap.personalUrl}
-			locale={locale}
-			allHref={withLocale("/events/gallery", locale)}
-		/>
 	);
 }

@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { type BadgePrints, type BadgeView, HotReloadBadgeStage, HotReloadBadgeViews } from "@/components/hot-reload-badge-stage"
 import { pressBadge } from "@/lib/badge-press"
-import { type BadgeError, type BadgeVariant, type BadgeVariants, badgeVariants as hotReloadVariants, type HotReloadBadgeDesign, isStampLayer } from "@/lib/hot-reload-badge"
+import { type BadgeError, type BadgeVariant, type BadgeVariants, type HotReloadBadgeDesign, isStampLayer } from "@/lib/hot-reload-badge"
 
 type Person = { name: string; role: string; eventName: string }
 type Labels = Record<"intro" | "edit" | "name" | "photo" | "photoHint" | "front" | "back" | "view3d" | "viewFlat" | "flip" | "variant" | "printing" | "error"
@@ -18,9 +18,6 @@ type Result = { ok: true; number: number } | { ok: false; error: BadgeError }
 
 const errorLabel = { auth: "errorAuth", approval: "errorApproval", early: "errorEarly", name: "errorName", image: "errorImage", unavailable: "errorUnavailable" } as const
 
-/** Neutral portrait used until the attendee has a Clerk photo or uploads one. */
-const defaultPortrait = "/events/hot-reload/badge/portrait.png"
-
 const toJpeg = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/jpeg"))
 
@@ -30,17 +27,17 @@ const withoutStamp = (design: Design): Design => ({
   front: { ...design.front, layers: design.front.layers.map((layer) => (isStampLayer(layer.id) ? { ...layer, visible: false } : layer)) },
 })
 
-export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: claimBadge, upload: uploadBadge, variants: badgeVariants = hotReloadVariants, placeholderPortrait = defaultPortrait, number: savedNumber, variant: savedVariant, badgeUrl, stampLocked, children }: {
+export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: claimBadge, upload: uploadBadge, variants: badgeVariants, placeholderPortrait, number: savedNumber, variant: savedVariant, badgeUrl, stampLocked, children }: {
   badge: HotReloadBadgeDesign; person: Person; portrait: string | null; labels: Labels
   /** Server actions already bound to the event: reserve the number, then store both printed faces. */
   claim: (name: string, variant: string) => Promise<Result>
   upload: (form: FormData) => Promise<Result>
-  variants?: BadgeVariants
-  placeholderPortrait?: string
+  variants: BadgeVariants
+  placeholderPortrait: string
   /** The attendee's badge number once claimed; the print shows 000 until then. */
   number: number | null
   variant: BadgeVariant
-  /** Public badge URL without the number, e.g. https://crafter.run/es/events/hot-reload/1/badge */
+  /** Public badge URL without the number, e.g. https://crafter.run/es/events/devday-lima/badge */
   badgeUrl: string
   /** Why stamping is not open yet (no Luma check-in and the edition has not started), or null when it is. */
   stampLocked: string | null
