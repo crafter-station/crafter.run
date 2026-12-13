@@ -402,6 +402,27 @@ export const bountySubmissions = pgTable(
   ],
 )
 
+export const hotReloadTourVotes = pgTable(
+  "hot_reload_tour_votes",
+  {
+    year: integer("year").notNull(),
+    voterId: text("voter_id").notNull(),
+    countryCode: text("country_code").notNull(),
+    city: text("city"),
+    locale: text("locale").notNull(),
+    clerkEmailId: text("clerk_email_id"),
+    optedInAt: timestamp("opted_in_at", { withTimezone: true, mode: "string" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.year, table.voterId] }),
+    index("hot_reload_tour_country_idx").on(table.year, table.countryCode),
+    check("hot_reload_tour_country_check", sql`${table.countryCode} ~ '^[A-Z]{2}$'`),
+    check("hot_reload_tour_city_check", sql`char_length(${table.city}) between 1 and 80`),
+    check("hot_reload_tour_consent_check", sql`(${table.optedInAt} is null and ${table.clerkEmailId} is null) or (${table.voterId} like 'clerk:%' and ${table.optedInAt} is not null and ${table.clerkEmailId} is not null)`),
+  ],
+)
+
 export const eventOrders = pgTable(
   "event_orders",
   {

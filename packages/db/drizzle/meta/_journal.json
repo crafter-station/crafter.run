@@ -232,6 +232,13 @@
       "when": 1794890094379,
       "tag": "0032_ships_featured",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797189009500,
+      "tag": "0033_hot_reload_tour",
+      "breakpoints": true
     }
   ]
 }

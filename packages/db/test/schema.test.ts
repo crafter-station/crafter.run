@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test"
 
-import { members, rateLimits, ships, shipUpdates, shipVotes } from "../src/schema"
+import { getTableConfig } from "drizzle-orm/pg-core"
+import { hotReloadTourVotes, members, rateLimits, ships, shipUpdates, shipVotes } from "../src/schema"
+
+test("tour votes are unique per season and voter, with separate optional email consent", () => {
+  const config = getTableConfig(hotReloadTourVotes)
+  expect(config.primaryKeys[0]?.columns.map(column => column.name)).toEqual(["year", "voter_id"])
+  expect(hotReloadTourVotes.countryCode.notNull).toBe(true)
+  expect(hotReloadTourVotes.city.notNull).toBe(false)
+  expect(hotReloadTourVotes.clerkEmailId.notNull).toBe(false)
+  expect(hotReloadTourVotes.optedInAt.notNull).toBe(false)
+  expect(config.checks.map(check => check.name)).toContain("hot_reload_tour_consent_check")
+})
 
 test("Crafter origin and based locations are optional structured fields", () => {
   expect(members.originCity.notNull).toBe(false)
