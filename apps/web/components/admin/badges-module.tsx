@@ -1,9 +1,7 @@
-import type { AdminEvent } from "@/lib/admin-events"
+import type { AccessEvent } from "@/lib/access-events"
 import type { ApprovedGuests } from "@/lib/approved-guests"
 import { findEventBadge } from "@/lib/event-badge"
 import { listEventBadges } from "@/lib/event-badge-store"
-import { editionBadge } from "@/lib/hot-reload-badge"
-import { listEditionBadges } from "@/lib/hot-reload-badge-store"
 import type { Locale } from "@/lib/i18n"
 
 const copy: Record<Locale, Record<"badges" | "claimed" | "ofApproved" | "checkedIn" | "number" | "name" | "claimedAt" | "none" | "unavailable" | "yes" | "no", string>> = {
@@ -14,21 +12,12 @@ const copy: Record<Locale, Record<"badges" | "claimed" | "ofApproved" | "checked
   ja: { badges: "バッジ", claimed: "受け取り済み", ofApproved: "承認者のうち", checkedIn: "チェックイン済み", number: "Nº", name: "名前", claimedAt: "受け取り日時", none: "まだバッジを受け取った人はいません。", unavailable: "データベースを利用できません。", yes: "はい", no: "いいえ" },
 }
 
-/** Where an admin event keeps its badges: an access event by slug, or a Hot Reload edition by number. */
-async function loadBadges(lang: Locale, event: AdminEvent) {
-  if (event.access && findEventBadge(event.access.slug))
-    return { rows: await listEventBadges(event.access.slug), path: `/${lang}/events/${event.access.slug}/badge` }
-  if (event.orders && editionBadge(event.orders))
-    return { rows: await listEditionBadges(event.orders.number), path: `/${lang}/events/hot-reload/${event.orders.number}/badge` }
-  return null
-}
-
 /** Claimed badges: how many approved guests published theirs, and who. */
-export async function BadgesModule({ lang, event, approved }: { lang: Locale; event: AdminEvent; approved: ApprovedGuests | null }) {
-  const badges = await loadBadges(lang, event)
-  if (!badges) return null
+export async function BadgesModule({ lang, event, approved }: { lang: Locale; event: AccessEvent; approved: ApprovedGuests | null }) {
+  if (!findEventBadge(event.slug)) return null
   const t = copy[lang]
-  const { rows, path } = badges
+  const rows = await listEventBadges(event.slug)
+  const path = `/${lang}/events/${event.slug}/badge`
   const date = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short", timeZone: event.timeZone })
 
   return (

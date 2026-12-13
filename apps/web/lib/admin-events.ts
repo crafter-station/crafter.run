@@ -1,37 +1,21 @@
-import { type AccessEvent, accessEvents } from "@/lib/access-events"
-import { getEventMenu } from "@/lib/event-menu"
-import { eventOrderSlug, type HotReloadEdition, hotReloadEditions } from "@/lib/hot-reload"
+import { accessEvents } from "@/lib/access-events"
+import { hotReloadArchive, hotReloadUrl } from "@/lib/hot-reload-links"
 import type { Locale } from "@/lib/i18n"
-import type { GuestSource } from "@/lib/luma-guests"
 
-/** One admin entry per event. Modules are what the event collects from approved guests. */
-export type AdminEvent = {
-  slug: string
-  title: string
-  startsAt?: string
-  timeZone: string
-  lumaEventId?: string
-  calendar: GuestSource
-  access?: AccessEvent
-  orders?: HotReloadEdition
-}
-
-export const adminEvents: AdminEvent[] = [
-  ...accessEvents.map(event => ({
-    slug: event.slug, title: event.title, startsAt: event.startsAt, timeZone: event.timeZone,
-    lumaEventId: event.lumaEventId, calendar: event.lumaCalendar, access: event,
-  })),
-  ...hotReloadEditions.filter(edition => getEventMenu(edition)).map(edition => ({
-    slug: eventOrderSlug(edition), title: `Hot Reload #${String(edition.number).padStart(2, "0")} · ${edition.venue ?? edition.city}`,
-    startsAt: edition.startsAt, timeZone: edition.timeZone, lumaEventId: edition.lumaEventId, calendar: "default" as const, orders: edition,
-  })),
-].sort((a, b) => (b.startsAt ?? "").localeCompare(a.startsAt ?? ""))
-
-export function findAdminEvent(slug: string) {
-  return adminEvents.find(event => event.slug === slug)
-}
+export const adminEvents = [...accessEvents].sort((a, b) => b.startsAt.localeCompare(a.startsAt))
 
 export const adminEventsUrl = (lang: Locale, slug: string) => `/${lang}/admin/events/${slug}`
+
+export function hotReloadAdminLinks(lang: Locale) {
+  return [
+    { title: "Hot Reload", href: hotReloadUrl(lang, "/admin") },
+    { title: "Hot Reload Tour", href: hotReloadUrl(lang, "/admin/tour") },
+    ...hotReloadArchive.map(({ number }) => ({
+      title: `Hot Reload #${String(number).padStart(2, "0")}`,
+      href: hotReloadUrl(lang, `/admin/${number}`),
+    })),
+  ]
+}
 
 export const adminEventsCopy: Record<Locale, { events: string; approved: string; unannounced: string }> = {
   en: { events: "Events", approved: "approved on Luma", unannounced: "Date to be announced" },
