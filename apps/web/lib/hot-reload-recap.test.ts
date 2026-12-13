@@ -30,7 +30,8 @@ test("Hot Reload 02 links its Journal post and its photos across both galleries"
 			expect(existsSync(asset(src))).toBe(true);
 		}
 		const items = album.items(lang);
-		expect(items).toHaveLength(16);
+		expect(items).toHaveLength(17);
+		expect(items.some((item) => item.alt.includes("Clamore Café"))).toBe(true);
 		expect(album.bento(lang)).toHaveLength(5);
 		expect(
 			albumPhotos(lang).filter((item) => item.album === album.id),

@@ -20,7 +20,7 @@ export type HotReloadRecap = {
 export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 	2: {
 		journalSlug: "hot-reload-02-recap",
-		bento: ["01", "13", "05", "10", "14"],
+		bento: ["01", "17", "13", "10", "14"],
 		photos: [
 			{
 				id: "01",
@@ -30,6 +30,16 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				alt: {
 					es: "Foto de grupo de Hot Reload 02 en Jesús María, Lima",
 					en: "Hot Reload 02 group photo in Jesús María, Lima",
+				},
+			},
+			{
+				id: "17",
+				width: 1440,
+				height: 1920,
+				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADwAQCdASoMABAAA8BiJagCdADbYcdzL6QA/p8NngPnUrXEoHbZ+leCG7JsC5Kjo/vPY8L/04HLZTnoDgzNjtkLF9YbXEoNuUOJeDs3Xli03DoK+KsQZtwKWVOWZy5hMR50h4X4YFgAAA==",
+				alt: {
+					es: "El letrero rojo de Clamore Café entre las ramas de un árbol en la avenida Arnaldo Márquez",
+					en: "The red Clamore Café sign behind tree branches on Avenida Arnaldo Márquez",
 				},
 			},
 			{
