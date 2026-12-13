@@ -239,6 +239,13 @@
       "when": 1797189009500,
       "tag": "0033_hot_reload_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797193754571,
+      "tag": "0034_hot_reload_prints",
+      "breakpoints": true
     }
   ]
 }

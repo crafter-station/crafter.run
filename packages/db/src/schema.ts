@@ -3,6 +3,8 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  customType,
+  foreignKey,
   index,
   doublePrecision,
   integer,
@@ -444,7 +446,6 @@ export const eventOrders = pgTable(
   ],
 )
 
-/** One collectible badge per attendee and Hot Reload edition; images live in R2 under the badge number. */
 export const hotReloadBadges = pgTable(
   "hot_reload_badges",
   {
@@ -645,5 +646,38 @@ export const teamAssets = pgTable(
     check("team_assets_status_check", sql`${table.status} in ('alive', 'dead', 'unknown')`),
     check("team_assets_visibility_check", sql`${table.visibility} in ('public', 'crew', 'core')`),
     check("team_assets_access_check", sql`jsonb_typeof(${table.access}) = 'array'`),
+  ],
+)
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+})
+
+export const hotReloadPrints = pgTable(
+  "hot_reload_prints",
+  {
+    edition: integer("edition").notNull(),
+    number: integer("number").notNull(),
+    front: bytea("front").notNull(),
+    back: bytea("back").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.edition, table.number] }),
+    foreignKey({
+      name: "hot_reload_prints_badge_fk",
+      columns: [table.edition, table.number],
+      foreignColumns: [hotReloadBadges.edition, hotReloadBadges.number],
+    }).onDelete("cascade"),
+    check(
+      "hot_reload_prints_front_check",
+      sql`octet_length(${table.front}) between 1 and 2097152`,
+    ),
+    check(
+      "hot_reload_prints_back_check",
+      sql`octet_length(${table.back}) between 1 and 2097152`,
+    ),
   ],
 )
