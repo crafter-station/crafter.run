@@ -26,7 +26,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "01",
 				width: 1920,
 				height: 1402,
-				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoQAAwAA8BiJbACsAYvrkyLSp/xLcAA/vGl2eFJaFgewxe++JbJkhloyH0iNkA4k187tgVGSATagZW0qUJkGz1sYnBlQTt7FgcJa13+EHqLa+6twCrNV0KAAAA=",
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQAgCdASoQAAwAA8BiJbACdAYvhkyG4/6/FgAA/vGl2eDDaFgewxe+6JarlKVWBfBzp5GnnZJ7rFLg5vXzvN6AtI3m2vGsGggBEswP5CXmfWQN5SvAZ5ZxoDAqgAAA",
 				alt: {
 					es: "Foto de grupo de Hot Reload 02 en Jesús María, Lima",
 					en: "Hot Reload 02 group photo in Jesús María, Lima",
@@ -36,7 +36,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "17",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADwAQCdASoMABAAA8BiJagCdADbYcdzL6QA/p8NngPnUrXEoHbZ+leCG7JsC5Kjo/vPY8L/04HLZTnoDgzNjtkLF9YbXEoNuUOJeDs3Xli03DoK+KsQZtwKWVOWZy5hMR50h4X4YFgAAA==",
+				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQAgCdASoMABAAA8BiJbACdADbajYLWh+AAP66B7Wlsin6XAfTzvmXhXLtfogrUFhKfHvxBevJu6xubzqw7Cg2Kw4FyfYA/UpsFM3HYC/h+va+y2DgnzbyRLk5+75uoQo4xOwAAAA=",
 				alt: {
 					es: "El letrero rojo de Clamore Café entre las ramas de un árbol en la avenida Arnaldo Márquez",
 					en: "The red Clamore Café sign behind tree branches on Avenida Arnaldo Márquez",
@@ -46,7 +46,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "02",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoMABAAA8BiJYwCdADdD8QpB0WAAOHqLrN9dAw1lfVwYi6apeVj9B/KFPzC4C6SvOcqe3d7iadBqlPUPl8kBwc6hBR8/zkXISbJ1iDvAFla9zb95QssRAAA",
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMABAAA8BiJYgCdAEUo8bzMWDOgADKQDTE11kw1azark5QdQN8612odMcYHdNBwFqpr3tUd+hi6qyLvyUQWH032j5/nIuWs/wxu2TywlVmXGHSq2wwh+PCoAA=",
 				alt: {
 					es: "La sala antes de empezar, con el logo de Hot Reload añadido en edición",
 					en: "The room before the meetup, with the Hot Reload logo added in post",
@@ -56,7 +56,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "03",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoMABAAA8BiJQBOgMXcz6Y3jvGV6AAA/lhiSsBcB5OcpLgnFaR191GbyZPGDTIxPS8/6SfhaqXjbwrTfEEC7G3aUISt0KlmaYLZaTuEjJo42FAky1aQ7LhmAAA=",
+				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoMABAAA8BiJZACdADbIrVEaW4AAP3bnU4hApKofFsnqg1Fwe6hXE9+rE0zYGkmW2W1kFlJnZ+cGJfTdMNL+a/WpX3B19hhMsACUMdmzcUdppO96TiNUkYHyTMAAA==",
 				alt: {
 					es: "Mesa puesta para el desayuno al pie de la escalera",
 					en: "Table set for breakfast at the foot of the stairs",
@@ -66,7 +66,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "04",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoMABAAA8BiJQBOgBwxONrIVo4AAM4sQwQPjMEPhhJE5WBp7gZ/Jmjn8T9n3VqugVgvlLxEKDEkdCp6y+1+2p/vs3jxzzCw5hyxwgfWq7eAHSPHqAHH0Rf6WbJABQAA",
+				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAwAgCdASoMABAAA8BiJZgCdADhic0fXpPZAAD2pUbmn6zvSegrRLoH0P0qvzSTGuOKEUSmmbp1SFI1vUm6kzGrZiVMzhUrwg4lu3u5ANhEOOT/sQ6lyurOMJznuqAm7saAAA==",
 				alt: {
 					es: "Primeras laptops abiertas, con leyes-pe en primer plano",
 					en: "The first laptops open, with leyes-pe in the foreground",
@@ -76,7 +76,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "05",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAwAgCdASoMABAAA8BiJYwCdADcWxuWZ8PbwAD+2CG5xRTwy/2/ZIMiqbtBsipdMMjeLfRoE5yNxCfC4guIlqao7zFXKLN2FkDXLykuC9OymrPPhxcAAA==",
+				blur: "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMABAAA8BiJYgCdADcWxujG7eqcAD+trirkfXPwcxB2atYNMXcXr0H0Z2icBruS8WQ3Wi9tqG4WNvV/jfpu0pngrRXeHRlahQNaS6JPVk1goAA",
 				alt: {
 					es: "El badge naranja de Railly Hugo en la web de Hot Reload 02",
 					en: "Railly Hugo’s orange badge on the Hot Reload 02 website",
@@ -86,7 +86,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "06",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQAgCdASoMABAAA8BiJQBOgMYJtptkSWXpcAAA/cNcKEK5VY9T7X88fABrVYQoicpMfaePGVOFj51Xeh0xcC+br4AxIzh7S163QiKRfqvegVA5EWZyejpgEgQFMgAA",
+				blur: "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAQAgCdASoMABAAA8BiJZgCdADbgaZp4vQAAP5OV0aVgmfz7H0yucOTcLpmC5kSxnUGSqll5nVyPbedBtSxITTCEAIqriYtrXPscGwWjWu1w+wwkEPCCEVFGyYAAA==",
 				alt: {
 					es: "Asistentes conversando alrededor de una laptop con el editor de badges abierto",
 					en: "Guests chatting around a laptop with the badge editor open",
@@ -96,7 +96,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "07",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAQCdASoMABAAA8BiJZgCdADZdleIRwAA/uc7N4k5rV3O+5rn9S7ikgkco90nVasySsTISkEPlk0DSvbGdmFGSCIMIFnfETKc/Nzqm+3UV6bZBTOpFXIijDADhpruddQwxUAA",
+				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQAgCdASoMABAAA8BiJbACdAECu6i0R30nSgAA/tNdj1FJl/q7WMsiNbDMR/igTA1N7BvDPdy80p+gJPiMiuUuPfmuVEWAaOuogRJCudEw4hvLFKcn7Fto2aTi4CaMLazQAA==",
 				alt: {
 					es: "Mesas del café junto a una pared con cuadros de colores",
 					en: "Café tables against a wall of colorful prints",
@@ -106,7 +106,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "08",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoMABAAA8BiJQBOgMXItQpt6t6KQAD9+lG6SlKN6IKcm7gBqeXUX4rjMslxeAYsLEPjoQj7UHVmSns1whZ/RqM28C0W28t8/TYtIZWbTSYixJHzE5WLAAAA",
+				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMABAAA8BiJZACdAYvNahQXGER/gD8eSBNsGBVzaXRoJC/5BQwDh3SByihHSW882PZOvajcwPLLDTWAiZL2EuBhYE+qrBej3jdJZNctnEZQOttgBHzrAWAAAA=",
 				alt: {
 					es: "La carta de Hot Reload en la pantalla al extremo de la mesa",
 					en: "The Hot Reload breakfast menu on a screen at the end of the table",
@@ -116,7 +116,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "09",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAwAgCdASoMABAAA8BiJaACdAYv1VPqMWaaAAD+Mx8jGifppFXB9pLp6+4bZlSF1m3Xp9vCAcKWwg88X1v1y0mu7+hZ2qaQ3Txh8YZQuye1JA8TqCDUZjAEkx0RczMgcgPvW5x25L5oCTN0cAAAAA==",
+				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwAgCdASoMABAAA8BiJbACdAYv08Kj2lZDgAD+JSgUNm50MwM5FetT6pfo5RbTrNvOlI31pSoFUHNHFDN1jNDUyKIYh6RrAsFmc/tZlsDxOoAC9ZLuJ6r7+G5WkunObE0gliYYwI3QAA==",
 				alt: {
 					es: "Conversación durante el desayuno, con un vaso de jugo de naranja en primer plano",
 					en: "A conversation over breakfast with a glass of orange juice in the foreground",
@@ -126,7 +126,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "10",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABwAgCdASoMABAAA8BiJZACdAYtfwlWa+/MLqwAAP7hXky5bSWvPHVBueTSN5Z03D1o+L6V7WdjBeK/GgTcmkMhhgiapZ+vRLlaTGbWJn0sp0Huz1+sQHPl9Fwdl/gAAAA=",
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABQAgCdASoMABAAA8BiJagCdAYtfwlWpSo8yWAA/tbYvZ+IDCj0/x9cUgFdjhiJ075/xClYnI5b8BxuX0h1RU+AKwKNIQHbRnji0BBwK+gPpx4/l6I/LJNPBkx+AAAA",
 				alt: {
 					es: "Laptops y café junto a la ventana, con el logo de Hot Reload añadido en edición",
 					en: "Laptops and coffee by the window, with the Hot Reload logo added in post",
@@ -136,7 +136,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "11",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoMABAAA8BiJZgCdAD0uzJZCaEwAM4+U4YP41o60l+Zi9JflUIE4r3Xg7Hs26Ur2pCCzAcAE1Vxlwpw6gQcFW6qoCSmCWkppvMu+29ei17yy2Zdp6vjhaGXIl8AAA==",
+				blur: "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoMABAAA8BiJagCdAEekvlQDLGeyAD2vl4K176KTFRumpolpq4JpooIjc8LRrbg+NLi0jbmtx8I4JrbUSMS4x02MQW0yi0mWiF6SVZahyC4mPRx03+ygAAA",
 				alt: {
 					es: "Dos asistentes conversando en los sillones del café",
 					en: "Two guests chatting in the café armchairs",
@@ -146,7 +146,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "12",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoMABAAA8BiJYgCdAYwxqyZkVW/QAAA/eM2Sz4S9ooil2KD/i5FRiCINmm8h2XKjU7GJQMCSQbjB1MRWIvaHgLsua36Yk5yZtcFodVzFnpdQKzooZCbru+uSd8P2lt4xEwAAA==",
+				blur: "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoMABAAA8BiJaACdAYxPZpqxhQAAPfaXLh2PM54iCzHZnBGdALVaSQQP7PMnMmFwTXO7E9TOFEe9WpvlOgtRxswoKgUt0zwjyfr8mVBBqGk2Zg32zadMP7LusJ/GFLVbN3K4AAA",
 				alt: {
 					es: "Vista de la mesa larga con varias laptops abiertas después del desayuno",
 					en: "The long table with laptops still open after breakfast",
@@ -156,7 +156,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "13",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABwAgCdASoMABAAA8BiJYgCdAYwTyfmVMNRDcnAAPuff2fDGwm42RAPPjdiZJNRI2fZAU3uhukrbr/kT3DVr8vqQ31zfMrlkiTeWFytVi/xuM5CgouTc1OBXw7BpUHplCj73DXd1yAAAA==",
+				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAQAgCdASoMABAAA8BiJaACdADdoaL91VAAAP2bqj+/ad1np3MBqI7souDJhXylGUV2TFa29OhrU8TrusS0dQTJVmZJPiIcZ0Eixe3959fqt26dbFIIZRpLA8YTIlLKi6yeE1BYAAA=",
 				alt: {
 					es: "Un asistente gira su laptop para mostrar la página Colores con Poder",
 					en: "A guest turns his laptop around to show the Colores con Poder page",
@@ -166,7 +166,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "14",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMABAAA8BiJYgCdAYu5R1A6nJm0AD85UVUD3NNXHv/8Ksz4kSuh5ZwfLaXExdXpjoUcRtywvu0jrJQMivUDRg5nHdr4iWlNWJ7P2iwVQrrI5DwMdJH9mRkMAA=",
+				blur: "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAADwAQCdASoMABAAA8BiJaACdAECoe1TzAAA+RB4OJdJdS7kXZh8AYexUKRaDd/esA6DEk/4K2yYUzac/2rxjafIiSLshAYCtRJGeLvsbiu8dM85uIf0Ky7WPf/vQaRndDaAAA==",
 				alt: {
 					es: "Tres asistentes mirando una laptop junto a una hoja de stickers",
 					en: "Three attendees looking at a laptop next to a sheet of stickers",
@@ -176,7 +176,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "15",
 				width: 1440,
 				height: 1920,
-				blur: "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwAgCdASoMABAAA8BiJYgCdAYvDR+sr9ewAADif6NiloL4B4CXVnnPb5S3KaXU4XnpOyPw4MxaSIi48bdLZM1/otIPzqKlMzkD5H0Rj8r68KEhOdVn/PBRr+QkQ42mD+eCRGlY+CAAAA==",
+				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAABQAgCdASoMABAAA8BiJagCdAYuHR+2cCHVsSAAzj+HWLVFJ72jiYwN/OlTV5VRGA9s4sjPWvQydga8t6xw2EzH9OpkTMKtAhmRQBKEilsqNvMzhTxTBsVz/zfWOJnyOMKWl1NoAAA=",
 				alt: {
 					es: "Dos asistentes se acercan para ver la misma pantalla",
 					en: "Two guests lean in to look at the same screen",
@@ -186,7 +186,7 @@ export const hotReloadRecaps: Partial<Record<number, HotReloadRecap>> = {
 				id: "16",
 				width: 1920,
 				height: 1402,
-				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoQAAwAA8BiJbACsAYtpv6eEkD0gAD+8aPLh1zQjJw5roEhgKww7A1kEtlHDL+leWrlFPBN/Dk0qPo9rfkJggZXo5KxnFlPnIBtcHkeUyTRMhO7MohaQhUmOi01mqrOAAA=",
+				blur: "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoQAAwAA8BiJbACdAYt9kj7hN1cAAD+8aPLh2P1Fjg9a5UJVP+xaOdq+tnwJJzsWL+WNSKSYWDE1cfiFrRAvzTeM1J2YGc6jXbJLfA9uXyWSWUOMRAOAz3YfLnRn66MIAA=",
 				alt: {
 					es: "El grupo de Hot Reload al cierre de la segunda edición",
 					en: "The Hot Reload group at the end of the second meetup",
