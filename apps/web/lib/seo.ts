@@ -30,7 +30,6 @@ export const indexablePaths = [
   "/jobs",
   "/workbench",
   "/events",
-  "/events/hot-reload",
   ...accessEvents.map(event => `/events/${event.slug}`),
   ...hackathons.map(hackathonRoute),
   "/timeline",

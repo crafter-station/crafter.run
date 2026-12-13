@@ -2,8 +2,6 @@ import type { MetadataRoute } from "next"
 
 import { bounties } from "@/lib/bounties"
 import { eventAlbums } from "@/lib/event-albums"
-import { hotReloadEditions } from "@/lib/hot-reload"
-import { hotReloadPath } from "@/lib/hot-reload-seo"
 
 import { blogUpdated, getPost, getSlugs, pageCount, postLanguageAlternates, postLocales } from "@/lib/blog"
 import { changelogUpdated, entryLanguageAlternates, entryLocales, getEntry, getSlugs as getChangelogSlugs } from "@/lib/changelog"
@@ -42,10 +40,8 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     )
   const bountyPaths = bounties.map(bounty => `/bounties/${bounty.slug}`)
   const eventPaths = [
-    ...hotReloadEditions.map(edition => hotReloadPath(edition)),
     "/events/gallery",
     ...eventAlbums().map(album => album.galleryPath),
-    ...(eventAlbums().some(album => album.series === "hot-reload") ? ["/events/hot-reload/gallery"] : []),
   ]
   const paths = [...staticPaths, ...memberPaths, ...docsPaths, ...bountyPaths, ...eventPaths]
 

@@ -3,9 +3,6 @@ import { getAuthor, getPost } from "@/lib/blog"
 import { bountyContent, bountyCopy, bountyDate } from "@/lib/bounty-copy"
 import { getBounty, isBountyOpen } from "@/lib/bounties"
 import { bucleCopy } from "@/lib/bucle-copy"
-import { findEdition } from "@/lib/hot-reload"
-import { getEventMenu } from "@/lib/event-menu"
-import { hotReloadPreview } from "@/lib/hot-reload-seo"
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n"
 import { socialKind, socialLabels, socialText, type SocialKind } from "@/lib/og"
 import { getCrafterProfile, getPublishedShip } from "@/lib/ships"
@@ -35,7 +32,7 @@ export type SocialCardData = {
 
 const artByKind: Record<SocialKind, string> = {
   home: "brand", oss: "oss", universe: "research", journal: "journal-signal",
-  events: "events", "hot-reload": "hot-reload", bounties: "bounties", team: "people", people: "people",
+  events: "events", bounties: "bounties", team: "people", people: "people",
   ships: "ships", docs: "workshop", contact: "conversation", brand: "brand", metrics: "oss",
 }
 
@@ -77,16 +74,6 @@ export async function resolveSocialCard(params: URLSearchParams): Promise<Social
       eyebrow: copy.eyebrow, detail: `${accessEventDay(accessEvent, locale)} · ${accessEvent.venue}`,
       poster: accessEvent.cover,
     }
-  }
-  if (kind === "hot-reload") {
-    if (path === "/events/hot-reload") return { ...data, ...hotReloadPreview(locale) }
-    const match = /^\/events\/hot-reload\/([^/]+)(\/menu)?$/.exec(path)
-    const edition = match ? findEdition(match[1]) : undefined
-    const menu = Boolean(match?.[2])
-    if (!edition || (menu && (!getEventMenu(edition) || !edition.lumaEventId))) {
-      return { ...data, ...hotReloadPreview(locale), unavailable: true }
-    }
-    return { ...data, ...hotReloadPreview(locale, edition, menu) }
   }
   const [section, id, extra] = path.split("/").filter(Boolean)
   if (!id || extra) return data
