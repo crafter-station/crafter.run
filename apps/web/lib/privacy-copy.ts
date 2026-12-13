@@ -16,7 +16,7 @@ const en: PrivacyCopy = {
 	title: "Privacy policy",
 	description:
 		"What crafter.run collects, why, and how to ask us to delete it.",
-	updated: "Last updated: November 24, 2026",
+	updated: "Last updated: December 13, 2026",
 	sections: [
 		{
 			title: "Who we are",
@@ -30,6 +30,7 @@ const en: PrivacyCopy = {
 				"Account: when you sign in, our authentication provider Clerk gives us your name, email address and profile photo. If you sign in with GitHub or LinkedIn, we receive the basic profile you approve on that screen: name, profile photo and email address.",
 				"What you publish: your profile, the projects you ship and any text or images you add. This is public by design.",
 				"Events: to confirm you are registered for an event, we match the email on your account against the event's guest list on Luma. If you create an event badge, we store the photo you upload.",
+				"Hot Reload tour: we store your country vote, optional city and language to plan stops. A random cookie remembers guest votes for up to a year. Signed-in votes use your account ID. If you request an email, we record your consent and the ID of your verified address to notify you about registration in that country. You can turn off alerts or remove your vote on the tour form.",
 				"Newsletter: if you subscribe, we keep your email address and preferred language.",
 				"Analytics: we use Vercel Analytics, which counts page views in aggregate and does not use tracking cookies.",
 			],
@@ -77,7 +78,7 @@ const es: PrivacyCopy = {
 	title: "Política de privacidad",
 	description:
 		"Qué datos recoge crafter.run, para qué los usa y cómo pedirnos que los borremos.",
-	updated: "Última actualización: 24 de noviembre de 2026",
+	updated: "Última actualización: 13 de diciembre de 2026",
 	sections: [
 		{
 			title: "Quiénes somos",
@@ -91,6 +92,7 @@ const es: PrivacyCopy = {
 				"Cuenta: cuando inicias sesión, nuestro proveedor de autenticación Clerk nos da tu nombre, tu correo y tu foto de perfil. Si entras con GitHub o LinkedIn, recibimos el perfil básico que apruebas en esa pantalla: nombre, foto de perfil y correo.",
 				"Lo que publicas: tu perfil, los proyectos que compartes y los textos o imágenes que agregues. Esto es público por diseño.",
 				"Eventos: para confirmar que estás inscrito en un evento, comparamos el correo de tu cuenta con la lista de invitados del evento en Luma. Si creas un badge del evento, guardamos la foto que subes.",
+				"Gira de Hot Reload: guardamos tu voto por país, la ciudad opcional y el idioma para planear la ruta. Sin sesión, una cookie aleatoria recuerda tu voto por hasta un año. Con sesión usamos el identificador de tu cuenta. Si pides un aviso, guardamos tu consentimiento y el identificador del correo verificado para avisarte sobre inscripciones en ese país. Puedes cancelar el aviso o borrar tu voto en el formulario de la gira.",
 				"Newsletter: si te suscribes, guardamos tu correo y tu idioma preferido.",
 				"Analítica: usamos Vercel Analytics, que cuenta las visitas de forma agregada y no usa cookies de seguimiento.",
 			],
