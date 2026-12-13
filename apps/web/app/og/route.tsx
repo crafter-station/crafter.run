@@ -8,7 +8,15 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {
-  const data = await resolveSocialCard(new URL(request.url).searchParams)
+  const params = new URL(request.url).searchParams
+  const path = params.get("path") ?? ""
+  if (/^\/events\/hot-reload(?:\/|$)/.test(path) || /^\/blog\/hot-reload-0[12]-recap$/.test(path)) {
+    const card = new URL("https://hotreload.crafter.run/og")
+    card.searchParams.set("lang", params.get("lang") || "en")
+    card.searchParams.set("path", path.replace(/^\/events\/hot-reload/, "") || "/")
+    return Response.redirect(card, 308)
+  }
+  const data = await resolveSocialCard(params)
   const [assets, fonts] = await Promise.all([socialAssets(data), socialFonts(data)])
   const maxAge = data.maxAge ?? 300
   return new ImageResponse(<SocialCard data={data} assets={assets} />, {

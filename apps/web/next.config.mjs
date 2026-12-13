@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import createNextIntlPlugin from "next-intl/plugin";
 import { createMDX } from "fumadocs-mdx/next";
+import { hotReloadRedirects } from "./lib/hot-reload-redirects.mjs";
 
 const require = createRequire(import.meta.url);
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
@@ -126,6 +127,7 @@ const nextConfig = {
       "what-the-free-tier-costs-when-it-stops-being-free",
     ];
     return [
+      ...hotReloadRedirects,
       ...retiredPosts.flatMap((slug) => [
         { source: `/blog/${slug}`, destination: "/en/blog", permanent: true },
         { source: `/:lang(en|es|pt|zh|ja)/blog/${slug}`, destination: "/:lang/blog", permanent: true },
