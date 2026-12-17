@@ -16,12 +16,13 @@ const en: PrivacyCopy = {
 	title: "Privacy policy",
 	description:
 		"What crafter.run collects, why, and how to ask us to delete it.",
-	updated: "Last updated: December 13, 2026",
+	updated: "Last updated: December 17, 2026",
 	sections: [
 		{
 			title: "Who we are",
 			body: [
 				"crafter.run is the website of Crafter Station, an open source community of builders based in Peru. This policy covers crafter.run and the sign-in apps it uses, including our LinkedIn app.",
+				"Crafter Station is operated by Crafter Commons, LLC, a Delaware limited liability company doing business as Crafter Station. Crafter Commons, LLC is the controller of the personal data described in this policy.",
 			],
 		},
 		{
@@ -68,7 +69,7 @@ const en: PrivacyCopy = {
 		},
 		{
 			title: "Contact",
-			body: [`Questions about this policy: ${CONTACT}.`],
+			body: [`Questions about this policy: Crafter Commons, LLC (DBA Crafter Station), https://crafter.run, ${CONTACT}.`],
 		},
 	],
 };
@@ -78,12 +79,13 @@ const es: PrivacyCopy = {
 	title: "Política de privacidad",
 	description:
 		"Qué datos recoge crafter.run, para qué los usa y cómo pedirnos que los borremos.",
-	updated: "Última actualización: 13 de diciembre de 2026",
+	updated: "Última actualización: 17 de diciembre de 2026",
 	sections: [
 		{
 			title: "Quiénes somos",
 			body: [
 				"crafter.run es el sitio de Crafter Station, una comunidad open source de builders con base en Perú. Esta política cubre crafter.run y las apps de inicio de sesión que usa, incluida nuestra app de LinkedIn.",
+				"Crafter Station es operada por Crafter Commons, LLC, una sociedad de responsabilidad limitada de Delaware que opera bajo el nombre comercial Crafter Station. Crafter Commons, LLC es la responsable de los datos personales descritos en esta política.",
 			],
 		},
 		{
@@ -130,7 +132,7 @@ const es: PrivacyCopy = {
 		},
 		{
 			title: "Contacto",
-			body: [`Preguntas sobre esta política: ${CONTACT}.`],
+			body: [`Preguntas sobre esta política: Crafter Commons, LLC (DBA Crafter Station), https://crafter.run, ${CONTACT}.`],
 		},
 	],
 };
