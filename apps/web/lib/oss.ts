@@ -18,8 +18,8 @@ type Seed = Omit<OssRepo, "name" | "url">
  * fetched with daily revalidation.
  *
  * Accents come from each project's own palette, read from its source where
- * one exists: petdex, agentfiles, tinte, elements, one-hunter-vscode,
- * skill-kit, hack0 and reporte-co from their committed CSS
+ * one exists: petdex, Muelle, agentfiles, tinte, elements, one-hunter-vscode,
+ * skill-kit, hack0, GIZA and reporte-co from their committed CSS
  * or theme config, neon-cli from neon.com/brand. text0 is converted from the
  * oklch values in its globals.css. trx (Whisper), survey-cli and li-metrics are
  * close matches rather than declared tokens. charts and cligentic have no
@@ -37,6 +37,15 @@ const seeds: Seed[] = [
       "The public gallery of animated pets for Codex, Claude Code, OpenCode and Gemini CLI",
     language: "TypeScript",
     accent: "from-indigo-400 via-indigo-500 to-blue-600",
+  },
+  {
+    repo: "crafter-station/Muelle",
+    stars: 1417,
+    openIssues: 4,
+    description:
+      "A lightweight, macOS-style dock for Windows 11, with glass visuals, smooth magnification, and Genie effect.",
+    language: "Rust",
+    accent: "from-orange-500 via-amber-400 to-amber-300",
   },
   {
     repo: "Railly/agentfiles",
@@ -105,6 +114,15 @@ const seeds: Seed[] = [
     description: "Hackathons & Tech Events in LATAM",
     language: "TypeScript",
     accent: "from-emerald-300 via-emerald-600 to-emerald-900",
+  },
+  {
+    repo: "crafter-station/GIZA",
+    stars: 6,
+    openIssues: 0,
+    description:
+      "An educational 3D tour of the pyramids of Giza - take Khufu apart, block by block.",
+    language: "TypeScript",
+    accent: "from-amber-200 via-amber-500 to-blue-900",
   },
   {
     repo: "crafter-station/crafter-tracker",
