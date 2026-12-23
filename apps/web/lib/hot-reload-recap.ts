@@ -5,6 +5,7 @@ export type RecapPhoto = {
 	width: number;
 	height: number;
 	blur: string;
+	live?: boolean;
 	alt: { es: string; en: string };
 };
 
@@ -21,6 +22,13 @@ export const recapCopy: Record<
 		previous: string;
 		next: string;
 		download: string;
+		downloadLive: string;
+		immersive: string;
+		archive: string;
+		liveOn: string;
+		liveOff: string;
+		mode3d: string;
+		canvasHint: string;
 	}
 > = {
 	es: {
@@ -34,6 +42,13 @@ export const recapCopy: Record<
 		previous: "Anterior",
 		next: "Siguiente",
 		download: "Abrir en Full HD",
+		downloadLive: "Live .mp4",
+		immersive: "Inmersivo",
+		archive: "Archivo",
+		liveOn: "Live activo",
+		liveOff: "Live pausa",
+		mode3d: "3D Depth",
+		canvasHint: "Arrastra o desliza · Hover para Live · Click para ampliar",
 	},
 	en: {
 		recap: "Recap",
@@ -46,6 +61,13 @@ export const recapCopy: Record<
 		previous: "Previous",
 		next: "Next",
 		download: "Open in Full HD",
+		downloadLive: "Live .mp4",
+		immersive: "Immersive",
+		archive: "Archive",
+		liveOn: "Live on",
+		liveOff: "Live paused",
+		mode3d: "3D Depth",
+		canvasHint: "Drag or scroll · Hover for Live · Click to expand",
 	},
 	pt: {
 		recap: "Recap",
@@ -58,6 +80,13 @@ export const recapCopy: Record<
 		previous: "Anterior",
 		next: "Próxima",
 		download: "Abrir em Full HD",
+		downloadLive: "Live .mp4",
+		immersive: "Imersivo",
+		archive: "Arquivo",
+		liveOn: "Live ativo",
+		liveOff: "Live pausa",
+		mode3d: "3D Depth",
+		canvasHint: "Arraste ou role · Passe o mouse para Live · Clique para abrir",
 	},
 	zh: {
 		recap: "回顾",
@@ -70,6 +99,13 @@ export const recapCopy: Record<
 		previous: "上一张",
 		next: "下一张",
 		download: "查看全高清",
+		downloadLive: "实况 .mp4",
+		immersive: "沉浸画布",
+		archive: "归档网格",
+		liveOn: "实况开启",
+		liveOff: "实况暂停",
+		mode3d: "3D 景深",
+		canvasHint: "拖动或滑动浏览 · 悬停播放实况 · 点击查看大图",
 	},
 	ja: {
 		recap: "振り返り",
@@ -82,5 +118,12 @@ export const recapCopy: Record<
 		previous: "前へ",
 		next: "次へ",
 		download: "フルHDで開く",
+		downloadLive: "Live .mp4",
+		immersive: "没入ビュー",
+		archive: "アーカイブ",
+		liveOn: "Live オン",
+		liveOff: "Live 一時停止",
+		mode3d: "3D 深度",
+		canvasHint: "ドラッグ・スクロールで探索 · ホバーでLive再生 · クリックで拡大",
 	},
 };

@@ -21,6 +21,7 @@ export const eventRecaps: Partial<Record<string, EventRecap>> = {
 				id: "01",
 				width: 1440,
 				height: 1920,
+				live: true,
 				blur: "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAABQAgCdASoMABAAAsBMJZQCdAEUVfQndwjCyAAA99/lWMusjZRhSn9Kd1nN+djQhMhTPoilmBEPqzqj21/0FCej7Ghm+lbw2pk3XfoRJlW8NS6M3NDFOmGijbrqvOEydKkiCAAA",
 				alt: {
 					es: "El tótem de DevDay Exchange Community: Lima en la entrada de la FISI",
@@ -259,6 +260,7 @@ export function eventGalleryItems(
 		src: `/events/${slug}/recap/${photo.id}.webp`,
 		thumb: `/events/${slug}/recap/${photo.id}-sm.webp`,
 		depth: `/events/${slug}/recap/${photo.id}.depth.png`,
+		live: photo.live ? `/events/${slug}/recap/${photo.id}.mp4` : undefined,
 		blur: photo.blur,
 		width: photo.width,
 		height: photo.height,

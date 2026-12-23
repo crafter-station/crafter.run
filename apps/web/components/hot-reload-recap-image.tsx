@@ -57,6 +57,7 @@ type RecapImageProps = {
 	smoothing?: number;
 	trigger?: string;
 	idle?: "none" | "sway";
+	view?: "image" | "depth";
 };
 
 export function RecapImage({
@@ -75,6 +76,7 @@ export function RecapImage({
 	smoothing = 260,
 	trigger = "auto",
 	idle = "none",
+	view = "image",
 }: RecapImageProps) {
 	const ref = useRef<ImgAutoParallaxElement>(null);
 	const [loaded, setLoaded] = useState(false);
@@ -147,6 +149,7 @@ export function RecapImage({
 				smoothing={smoothing}
 				trigger={trigger}
 				idle={idle}
+				view={view}
 				disabled={reducedMotion || undefined}
 			/>
 		</span>
