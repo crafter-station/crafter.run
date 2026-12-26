@@ -335,7 +335,7 @@
 @keyframes home-marquee { to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) {
   .home-marquee-track { mask-image: none; -webkit-mask-image: none; }
-  .home-marquee-track ul { flex-wrap: wrap; flex-shrink: 1; gap: 24px 40px; }
+  .home-marquee-track ul { flex-wrap: wrap; flex-shrink: 1; gap: 24px 40px; padding-inline: var(--edge); }
   .home-marquee-track ul[aria-hidden] { display: none; }
 }
 
