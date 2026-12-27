@@ -5,11 +5,11 @@ description: Motor de renderizado Mermaid ultraligero y sin dependencias. Parsea
 
 `@crafter/mermaid` es un motor de renderizado Mermaid construido desde cero: parsea, distribuye y renderiza diagramas Mermaid en **30.5KB (min+gzip)** con **cero dependencias** y una **API síncrona**. Sin headless browser, sin bundle de 2MB.
 
-| | mermaid.js | @crafter/mermaid |
-|---|---|---|
-| Bundle | ~2MB | 30.5KB gzipped |
-| Dependencias | 50+ | Cero |
-| API | Async | Sync |
+|              | mermaid.js | @crafter/mermaid |
+| ------------ | ---------- | ---------------- |
+| Bundle       | ~2MB       | 30.5KB gzipped   |
+| Dependencias | 50+        | Cero             |
+| API          | Async      | Sync             |
 
 ## Instalación
 
@@ -36,15 +36,15 @@ document.getElementById("diagram").innerHTML = svg
 
 El paquete umbrella reexporta un conjunto de paquetes pequeños y enfocados. Úsalos individualmente cuando solo necesites una etapa del pipeline:
 
-| Paquete | Tamaño | Qué hace |
-|---|---|---|
-| `@crafter/mermaid` | &lt;1KB | Paquete umbrella |
-| `@crafter/mermaid-parser` | ~8KB | Texto Mermaid a AST |
-| `@crafter/mermaid-layout` | ~14KB | AST a grafo posicionado |
-| `@crafter/mermaid-renderer` | ~17KB | Grafo posicionado a SVG |
-| `@crafter/mermaid-themes` | ~2KB | 30 temas predefinidos |
-| `@crafter/mermaid-cli` | &lt;1KB | Renderizador de terminal |
-| `@crafter/mermaid-player` | ~3KB | Animación paso a paso |
+| Paquete                     | Tamaño  | Qué hace                 |
+| --------------------------- | ------- | ------------------------ |
+| `@crafter/mermaid`          | &lt;1KB | Paquete umbrella         |
+| `@crafter/mermaid-parser`   | ~8KB    | Texto Mermaid a AST      |
+| `@crafter/mermaid-layout`   | ~14KB   | AST a grafo posicionado  |
+| `@crafter/mermaid-renderer` | ~17KB   | Grafo posicionado a SVG  |
+| `@crafter/mermaid-themes`   | ~2KB    | 30 temas predefinidos    |
+| `@crafter/mermaid-cli`      | &lt;1KB | Renderizador de terminal |
+| `@crafter/mermaid-player`   | ~3KB    | Animación paso a paso    |
 
 ## Renderiza desde la terminal
 

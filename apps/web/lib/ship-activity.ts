@@ -27,13 +27,30 @@ export function buildActivity(ships: ShipSummary[], details: ShipDetail[]): Acti
       at: ship.publishedAt,
       title: ship.name,
       description: ship.tagline,
-      ship: { slug: ship.slug, name: ship.name, ownerHandle: ship.owner.handle, ownerName: ship.owner.displayName },
+      ship: {
+        slug: ship.slug,
+        name: ship.name,
+        ownerHandle: ship.owner.handle,
+        ownerName: ship.owner.displayName,
+      },
     })
   }
   for (const ship of details) {
-    const ref = { slug: ship.slug, name: ship.name, ownerHandle: ship.owner.handle, ownerName: ship.owner.displayName }
+    const ref = {
+      slug: ship.slug,
+      name: ship.name,
+      ownerHandle: ship.owner.handle,
+      ownerName: ship.owner.displayName,
+    }
     for (const update of ship.updates) {
-      events.push({ id: `${ship.id}:${update.id}`, kind: "update", at: update.publishedAt, title: update.title, description: update.description, ship: ref })
+      events.push({
+        id: `${ship.id}:${update.id}`,
+        kind: "update",
+        at: update.publishedAt,
+        title: update.title,
+        description: update.description,
+        ship: ref,
+      })
     }
   }
   return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id))
@@ -62,15 +79,20 @@ export function relativeTime(iso: string, locale: Locale, now: number = Date.now
   return formatter.format(0, "second")
 }
 
-const githubUser = (url: string | null | undefined) => url?.replace(/\/+$/, "").split("/").pop()?.toLowerCase() ?? ""
+const githubUser = (url: string | null | undefined) =>
+  url?.replace(/\/+$/, "").split("/").pop()?.toLowerCase() ?? ""
 
 /** Core (active team roster) or Crew, matched by GitHub account or by a username equal to the handle. */
-export function crafterAffiliation(member: { handle: string; githubUrl: string | null }): "core" | "crew" | null {
+export function crafterAffiliation(member: {
+  handle: string
+  githubUrl: string | null
+}): "core" | "crew" | null {
   const handle = member.handle.toLowerCase()
   const github = githubUser(member.githubUrl)
   const matches = (username: string, url?: string) =>
     username.toLowerCase() === handle || (github !== "" && githubUser(url) === github)
-  if (teamMembers.some((person) => !person.alumni && matches(person.username, person.github))) return "core"
+  if (teamMembers.some((person) => !person.alumni && matches(person.username, person.github)))
+    return "core"
   if (crewMembers.some((person) => matches(person.username, person.link))) return "crew"
   return null
 }

@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { ShipMarkdown } from "@/components/ships/ship-markdown"
-import { markdownToPlainText, safeHref, safeImageSrc, shipMetaDescription } from "@/lib/ship-markdown"
+import {
+  markdownToPlainText,
+  safeHref,
+  safeImageSrc,
+  shipMetaDescription,
+} from "@/lib/ship-markdown"
 import { shipSchema } from "@/lib/structured-data"
 
 const render = (source: string) => renderToStaticMarkup(<ShipMarkdown source={source} />)
@@ -19,7 +24,9 @@ describe("ship markdown", () => {
   })
 
   test("drops raw html, scripts and handlers", () => {
-    const html = render('<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n<iframe src="https://evil.test"></iframe>\n\n<b onclick="x()">hi</b>')
+    const html = render(
+      '<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n<iframe src="https://evil.test"></iframe>\n\n<b onclick="x()">hi</b>',
+    )
     expect(html).not.toContain("<script")
     expect(html).not.toContain("onerror")
     expect(html).not.toContain("<iframe")
@@ -27,7 +34,9 @@ describe("ship markdown", () => {
   })
 
   test("strips javascript: and data: links but keeps the text", () => {
-    const html = render("[a](javascript:alert(1)) [b](JaVaScRiPt:alert(1)) [c](data:text/html,x) [d](&#106;avascript:alert(1)) [e](//evil.test)")
+    const html = render(
+      "[a](javascript:alert(1)) [b](JaVaScRiPt:alert(1)) [c](data:text/html,x) [d](&#106;avascript:alert(1)) [e](//evil.test)",
+    )
     expect(html).not.toContain("<a")
     expect(html).toContain("a")
     expect(html.toLowerCase()).not.toContain("javascript:")
@@ -42,7 +51,9 @@ describe("ship markdown", () => {
   })
 
   test("images must be https and load lazily", () => {
-    const html = render("![ok](https://example.com/a.png) ![bad](http://example.com/a.png) ![js](javascript:alert(1))")
+    const html = render(
+      "![ok](https://example.com/a.png) ![bad](http://example.com/a.png) ![js](javascript:alert(1))",
+    )
     expect(html).toContain('src="https://example.com/a.png"')
     expect(html).toContain('loading="lazy"')
     expect(html).not.toContain("http://example.com")
@@ -67,7 +78,8 @@ describe("ship markdown", () => {
 })
 
 describe("ship meta description", () => {
-  const long = "TOCus adds a short breathing pause before the websites you choose, so you can notice the impulse and decide what to do next.\n\n- Choose your websites and customize your pause and browsing times.\n- Set the days and hours.\n\n```\ncode()\n```"
+  const long =
+    "TOCus adds a short breathing pause before the websites you choose, so you can notice the impulse and decide what to do next.\n\n- Choose your websites and customize your pause and browsing times.\n- Set the days and hours.\n\n```\ncode()\n```"
 
   test("is 140-160 chars, plain text, starts with the tagline", () => {
     const text = shipMetaDescription("Pause before visiting addictive websites", long)
@@ -84,8 +96,20 @@ describe("ship meta description", () => {
 
 describe("ship json-ld", () => {
   test("is valid json with no undefined fields", () => {
-    const base = { name: "X", description: "d", slug: "x", imageUrl: "https://a.test/i.png", owner: { handle: "h", displayName: "H" }, socialPostUrl: null, publishedAt: "2026-01-01T00:00:00.000Z", modifiedAt: "2026-02-01T00:00:00.000Z" }
-    const app = shipSchema({ ...base, links: [{ type: "repository", url: "https://github.com/a/b" }] }, "en")
+    const base = {
+      name: "X",
+      description: "d",
+      slug: "x",
+      imageUrl: "https://a.test/i.png",
+      owner: { handle: "h", displayName: "H" },
+      socialPostUrl: null,
+      publishedAt: "2026-01-01T00:00:00.000Z",
+      modifiedAt: "2026-02-01T00:00:00.000Z",
+    }
+    const app = shipSchema(
+      { ...base, links: [{ type: "repository", url: "https://github.com/a/b" }] },
+      "en",
+    )
     const work = shipSchema({ ...base, links: [{ type: "social", url: "https://x.com/a" }] }, "en")
     expect(app["@type"]).toBe("SoftwareSourceCode")
     expect(work["@type"]).toBe("CreativeWork")
@@ -100,19 +124,24 @@ describe("ship media", () => {
   const BLOB = "https://abc123.public.blob.vercel-storage.com"
 
   test("blob mp4 and webm render as muted looping video with aria-label", () => {
-    const html = render(`![Pan over the map](${BLOB}/tiny-lima/pan.mp4)\n\n![Rotate](${BLOB}/tiny-lima/rot.webm)`)
+    const html = render(
+      `![Pan over the map](${BLOB}/tiny-lima/pan.mp4)\n\n![Rotate](${BLOB}/tiny-lima/rot.webm)`,
+    )
     expect(html).toContain("<video")
     expect(html).toContain(`src="${BLOB}/tiny-lima/pan.mp4"`)
     expect(html).toContain(`src="${BLOB}/tiny-lima/rot.webm"`)
     expect(html).toContain('aria-label="Pan over the map"')
     const lower = html.toLowerCase()
-    for (const attr of ["autoplay", "muted", "loop", "playsinline"]) expect(lower).toContain(`${attr}=""`)
+    for (const attr of ["autoplay", "muted", "loop", "playsinline"])
+      expect(lower).toContain(`${attr}=""`)
     expect(html).toContain('preload="metadata"')
     expect(html).not.toContain("<img")
   })
 
   test("video from another host or over http is dropped, alt kept as text", () => {
-    const html = render("![Evil clip](https://example.com/a.mp4)\n\n![Plain http](http://x.public.blob.vercel-storage.com/a.mp4)\n\n![Lookalike](https://public.blob.vercel-storage.com.evil.test/a.mp4)")
+    const html = render(
+      "![Evil clip](https://example.com/a.mp4)\n\n![Plain http](http://x.public.blob.vercel-storage.com/a.mp4)\n\n![Lookalike](https://public.blob.vercel-storage.com.evil.test/a.mp4)",
+    )
     expect(html).not.toContain("<video")
     expect(html).not.toContain("<img")
     expect(html).not.toContain("a.mp4")
@@ -126,7 +155,9 @@ describe("ship media", () => {
   })
 
   test("javascript: and data: media are still stripped", () => {
-    const html = render("![a](javascript:alert(1)) ![b](data:video/mp4;base64,AAAA) ![c](data:image/svg+xml,x)")
+    const html = render(
+      "![a](javascript:alert(1)) ![b](data:video/mp4;base64,AAAA) ![c](data:image/svg+xml,x)",
+    )
     expect(html).not.toContain("<video")
     expect(html).not.toContain("<img")
     expect(html.toLowerCase()).not.toContain("javascript:")
@@ -159,7 +190,9 @@ describe("ship media", () => {
     expect(other).not.toContain("example.com")
     const js = render(`![a](${BLOB}/v.mp4 "Cap poster=javascript:alert(1)")`)
     expect(js).not.toContain("javascript:")
-    const http = render(`![a](${BLOB}/v.mp4 "poster=http://x.public.blob.vercel-storage.com/p.webp")`)
+    const http = render(
+      `![a](${BLOB}/v.mp4 "poster=http://x.public.blob.vercel-storage.com/p.webp")`,
+    )
     expect(http).not.toContain(" poster=")
   })
 

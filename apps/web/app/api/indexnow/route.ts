@@ -26,9 +26,7 @@ export async function GET(request: Request): Promise<Response> {
   const entries = await sitemapEntries()
   const recent = entries
     .filter((entry) => {
-      const lastmod = entry.lastModified
-        ? new Date(entry.lastModified).getTime()
-        : 0
+      const lastmod = entry.lastModified ? new Date(entry.lastModified).getTime() : 0
       return lastmod >= cutoff
     })
     .map((entry) => entry.url)

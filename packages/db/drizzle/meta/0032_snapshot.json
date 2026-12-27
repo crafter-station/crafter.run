@@ -94,12 +94,8 @@
           "name": "api_idempotency_keys_member_id_members_id_fk",
           "tableFrom": "api_idempotency_keys",
           "tableTo": "members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -186,12 +182,8 @@
           "name": "api_rate_limits_member_id_members_id_fk",
           "tableFrom": "api_rate_limits",
           "tableTo": "members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -232,12 +224,8 @@
           "name": "audience_question_votes_question_id_audience_questions_id_fk",
           "tableFrom": "audience_question_votes",
           "tableTo": "audience_questions",
-          "columnsFrom": [
-            "question_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["question_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -245,10 +233,7 @@
       "compositePrimaryKeys": {
         "audience_question_votes_question_id_voter_id_pk": {
           "name": "audience_question_votes_question_id_voter_id_pk",
-          "columns": [
-            "question_id",
-            "voter_id"
-          ]
+          "columns": ["question_id", "voter_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1772,9 +1757,7 @@
         "members_clerk_user_id_unique": {
           "name": "members_clerk_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "clerk_user_id"
-          ]
+          "columns": ["clerk_user_id"]
         }
       },
       "policies": {},
@@ -1948,12 +1931,8 @@
           "name": "next_project_votes_project_id_next_projects_id_fk",
           "tableFrom": "next_project_votes",
           "tableTo": "next_projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1961,10 +1940,7 @@
       "compositePrimaryKeys": {
         "next_project_votes_project_id_voter_id_pk": {
           "name": "next_project_votes_project_id_voter_id_pk",
-          "columns": [
-            "project_id",
-            "voter_id"
-          ]
+          "columns": ["project_id", "voter_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2079,9 +2055,7 @@
         "oss_radar_snapshots_generated_at_unique": {
           "name": "oss_radar_snapshots_generated_at_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "generated_at"
-          ]
+          "columns": ["generated_at"]
         }
       },
       "policies": {},
@@ -2228,12 +2202,8 @@
           "name": "ship_links_ship_id_ships_id_fk",
           "tableFrom": "ship_links",
           "tableTo": "ships",
-          "columnsFrom": [
-            "ship_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ship_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2323,12 +2293,8 @@
           "name": "ship_provenance_ship_id_ships_id_fk",
           "tableFrom": "ship_provenance",
           "tableTo": "ships",
-          "columnsFrom": [
-            "ship_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ship_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2421,12 +2387,8 @@
           "name": "ship_updates_ship_id_ships_id_fk",
           "tableFrom": "ship_updates",
           "tableTo": "ships",
-          "columnsFrom": [
-            "ship_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ship_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2500,12 +2462,8 @@
           "name": "ship_votes_ship_id_ships_id_fk",
           "tableFrom": "ship_votes",
           "tableTo": "ships",
-          "columnsFrom": [
-            "ship_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ship_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2513,10 +2471,7 @@
       "compositePrimaryKeys": {
         "ship_votes_ship_id_voter_clerk_user_id_pk": {
           "name": "ship_votes_ship_id_voter_clerk_user_id_pk",
-          "columns": [
-            "ship_id",
-            "voter_clerk_user_id"
-          ]
+          "columns": ["ship_id", "voter_clerk_user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2691,12 +2646,8 @@
           "name": "ships_owner_member_id_members_id_fk",
           "tableFrom": "ships",
           "tableTo": "members",
-          "columnsFrom": [
-            "owner_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_member_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2706,9 +2657,7 @@
         "ships_slug_unique": {
           "name": "ships_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -2901,50 +2850,27 @@
     "public.member_source": {
       "name": "member_source",
       "schema": "public",
-      "values": [
-        "web",
-        "cli"
-      ]
+      "values": ["web", "cli"]
     },
     "public.member_trust": {
       "name": "member_trust",
       "schema": "public",
-      "values": [
-        "new",
-        "trusted",
-        "blocked"
-      ]
+      "values": ["new", "trusted", "blocked"]
     },
     "public.ship_link_type": {
       "name": "ship_link_type",
       "schema": "public",
-      "values": [
-        "repository",
-        "website",
-        "demo",
-        "package",
-        "social"
-      ]
+      "values": ["repository", "website", "demo", "package", "social"]
     },
     "public.ship_source": {
       "name": "ship_source",
       "schema": "public",
-      "values": [
-        "web",
-        "cli",
-        "mcp",
-        "import"
-      ]
+      "values": ["web", "cli", "mcp", "import"]
     },
     "public.ship_status": {
       "name": "ship_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "pending",
-        "published",
-        "hidden"
-      ]
+      "values": ["draft", "pending", "published", "hidden"]
     }
   },
   "schemas": {},

@@ -75,25 +75,25 @@ Usar Python con las versiones de sources/requirements.txt y FreeType/Pillow del
 entorno de pruebas; raster-validation.json identifica el rasterizador exacto.
 No incluir dependencias, logs de dev, credenciales ni cachés en este paquete.
 
-~~~sh
+```sh
 python -B sources/build_text_master_xyz.py --output /ruta/nueva/xyz-rebuild
-~~~
+```
 
 Usar salida nueva. Guardar ediciones manuales de UFO antes de reconstruir;
 los exports no se releen. La sincronización del repertorio completo es:
 
-~~~sh
+```sh
 python -B <web>/apps/web/scripts/sync-font-specimen.py \
   --source <font> --text-source <font>/web-preview/0.309
-~~~
+```
 
 El dev estaba detenido; se inició después de sincronizar los assets. Usa el
 Noto real del build aprobado para evitar el fallo previo del cargador Google:
 
-~~~sh
+```sh
 NEXT_FONT_GOOGLE_MOCKED_RESPONSES=/Users/raillyhugo/Documents/Codex/2026-10-02/listo-enlazado-desde-agents-md-handoff-3/work/crafter-sans-reading/noto-production-cache/responses.cjs \
 bun run --cwd apps/web dev --hostname localhost --port 8875
-~~~
+```
 
 Comprobar el listener antes de iniciar otro proceso y detener dev antes de
 compilar producción contra la misma carpeta .next. La integración cambia

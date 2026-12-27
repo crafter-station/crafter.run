@@ -46,7 +46,8 @@ export function invalidClientError(issuer: string, description: string): Error {
 
 export function tokenEndpointError(status: number, body: TokenResponse): Error {
   const description = typeof body.error_description === "string" ? body.error_description : ""
-  if (body.error === "invalid_client") return invalidClientError(new URL(config.tokenUrl).origin, description)
+  if (body.error === "invalid_client")
+    return invalidClientError(new URL(config.tokenUrl).origin, description)
   const detail = description ? `: ${description.replace(/[.\s]+$/, "")}` : ""
   return new Error(`OAuth token endpoint returned ${status}${detail}`)
 }
@@ -54,12 +55,18 @@ export function tokenEndpointError(status: number, body: TokenResponse): Error {
 // Clerk accepts the first authorization hop for any client and only rejects an unknown one further
 // down the redirect chain, where the failure lands in the browser as raw JSON the CLI never sees.
 // Walking the chain first turns that into an actionable terminal error before a browser opens.
-export async function assertAuthorizationClient(authorizationUrl: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+export async function assertAuthorizationClient(
+  authorizationUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
   let url = authorizationUrl
   for (let hop = 0; hop < 5; hop += 1) {
     let response: Response
     try {
-      response = await fetchImpl(url, { redirect: "manual", headers: { accept: "application/json, text/html" } })
+      response = await fetchImpl(url, {
+        redirect: "manual",
+        headers: { accept: "application/json, text/html" },
+      })
     } catch {
       return // A preflight that cannot reach the issuer must not block a login that still might work.
     }
@@ -117,10 +124,28 @@ async function command(command: string, args: string[], input?: string): Promise
   })
 }
 
-async function credentialStore(action: "read" | "save" | "delete", value?: string): Promise<string> {
+async function credentialStore(
+  action: "read" | "save" | "delete",
+  value?: string,
+): Promise<string> {
   if (process.platform === "darwin") {
-    if (action === "read") return command("security", ["find-generic-password", "-a", keychainAccount, "-s", keychainService, "-w"])
-    if (action === "delete") return command("security", ["delete-generic-password", "-a", keychainAccount, "-s", keychainService])
+    if (action === "read")
+      return command("security", [
+        "find-generic-password",
+        "-a",
+        keychainAccount,
+        "-s",
+        keychainService,
+        "-w",
+      ])
+    if (action === "delete")
+      return command("security", [
+        "delete-generic-password",
+        "-a",
+        keychainAccount,
+        "-s",
+        keychainService,
+      ])
     return command("security", macOSCredentialSaveArgs(value ?? ""))
   }
   if (process.platform === "linux") {
@@ -130,7 +155,11 @@ async function credentialStore(action: "read" | "save" | "delete", value?: strin
     return command("secret-tool", ["store", "--label=Crafter CLI", ...attributes], `${value}\n`)
   }
   if (process.platform === "win32") {
-    return command("powershell.exe", ["-NoProfile", "-Command", windowsCredentialScript(action)], action === "save" ? `${value}\n` : undefined)
+    return command(
+      "powershell.exe",
+      ["-NoProfile", "-Command", windowsCredentialScript(action)],
+      action === "save" ? `${value}\n` : undefined,
+    )
   }
   throw new Error(`Unsupported credential store on ${process.platform}`)
 }
@@ -157,7 +186,10 @@ export async function logout(): Promise<void> {
       const response = await fetch(config.revocationUrl, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ token: revocationToken(credentials), client_id: config.oauthClientId }),
+        body: new URLSearchParams({
+          token: revocationToken(credentials),
+          client_id: config.oauthClientId,
+        }),
       })
       if (!response.ok) throw new Error(`OAuth revocation returned ${response.status}`)
     }
@@ -179,8 +211,12 @@ function credentialsFromToken(body: TokenResponse, previousRefreshToken?: string
   }
   return {
     accessToken: body.access_token,
-    refreshToken: typeof body.refresh_token === "string" ? body.refresh_token : previousRefreshToken,
-    expiresAt: typeof body.expires_in === "number" ? Date.now() + body.expires_in * 1000 : jwtExpiry(body.access_token),
+    refreshToken:
+      typeof body.refresh_token === "string" ? body.refresh_token : previousRefreshToken,
+    expiresAt:
+      typeof body.expires_in === "number"
+        ? Date.now() + body.expires_in * 1000
+        : jwtExpiry(body.access_token),
   }
 }
 
@@ -209,7 +245,9 @@ async function refresh(credentials: Credentials): Promise<Credentials> {
 
 function jwtExpiry(token: string): number | undefined {
   try {
-    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as { exp?: unknown }
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as {
+      exp?: unknown
+    }
     return typeof payload.exp === "number" ? payload.exp * 1000 : undefined
   } catch {
     return undefined
@@ -220,13 +258,19 @@ export async function accessToken(forceRefresh = false): Promise<string> {
   if (process.env.CRAFTER_ACCESS_TOKEN) return process.env.CRAFTER_ACCESS_TOKEN
   const credentials = await readCredentials()
   if (!credentials) throw new Error("Not logged in. Run `crafter login`.")
-  if (forceRefresh || (credentials.expiresAt !== undefined && credentials.expiresAt <= Date.now() + 30_000)) {
+  if (
+    forceRefresh ||
+    (credentials.expiresAt !== undefined && credentials.expiresAt <= Date.now() + 30_000)
+  ) {
     return (await refresh(credentials)).accessToken
   }
   return credentials.accessToken
 }
 
-export function browserCommand(url: string, platform: NodeJS.Platform = process.platform): [string, string[]] {
+export function browserCommand(
+  url: string,
+  platform: NodeJS.Platform = process.platform,
+): [string, string[]] {
   if (platform === "darwin") return ["open", [url]]
   if (platform === "win32") return ["rundll32.exe", ["url.dll,FileProtocolHandler", url]]
   return ["xdg-open", [url]]
@@ -256,11 +300,15 @@ export async function login(): Promise<void> {
     const error = url.searchParams.get("error")
     const authorizationCode = url.searchParams.get("code")
     if (url.searchParams.get("state") !== state || error || !authorizationCode) {
-      response.writeHead(400, { "content-type": "text/plain" }).end("Crafter login failed. You can close this window.")
+      response
+        .writeHead(400, { "content-type": "text/plain" })
+        .end("Crafter login failed. You can close this window.")
       fail(new Error(error ? `Authorization failed: ${error}` : "Invalid OAuth callback"))
       return
     }
-    response.writeHead(200, { "content-type": "text/plain" }).end("Crafter login complete. You can close this window.")
+    response
+      .writeHead(200, { "content-type": "text/plain" })
+      .end("Crafter login complete. You can close this window.")
     finish(authorizationCode)
   })
   await new Promise<void>((resolve, reject) => {
@@ -268,7 +316,8 @@ export async function login(): Promise<void> {
     server.listen(0, "127.0.0.1", resolve)
   })
   const address = server.address()
-  if (!address || typeof address === "string") throw new Error("Could not start OAuth callback server")
+  if (!address || typeof address === "string")
+    throw new Error("Could not start OAuth callback server")
   const redirectUri = `http://127.0.0.1:${address.port}/callback`
   const authorizationUrl = new URL(config.authorizationUrl)
   authorizationUrl.search = new URLSearchParams({
@@ -286,7 +335,9 @@ export async function login(): Promise<void> {
     server.close()
     throw error
   }
-  console.error(`Sign in here (waiting up to five minutes):\n\n  ${authorizationUrl}\n\nIf the browser did not open automatically, open that URL yourself.`)
+  console.error(
+    `Sign in here (waiting up to five minutes):\n\n  ${authorizationUrl}\n\nIf the browser did not open automatically, open that URL yourself.`,
+  )
   openBrowser(authorizationUrl.toString())
   const timeout = setTimeout(() => fail(new Error("Login timed out after five minutes")), 300_000)
   try {

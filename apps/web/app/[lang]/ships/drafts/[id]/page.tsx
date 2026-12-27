@@ -7,14 +7,21 @@ import { ShipDraftEditor } from "@/components/ship-draft-editor"
 import { env } from "@/env"
 import { isLocale } from "@/lib/i18n"
 
-export default async function DraftPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
+export default async function DraftPage({
+  params,
+}: {
+  params: Promise<{ lang: string; id: string }>
+}) {
   const { lang, id } = await params
   if (!isLocale(lang)) notFound()
   const identity = await auth()
-  if (!identity.isAuthenticated) redirect(`/${lang}/sign-in?redirect_url=/${lang}/ships/drafts/${id}`)
+  if (!identity.isAuthenticated)
+    redirect(`/${lang}/sign-in?redirect_url=/${lang}/ships/drafts/${id}`)
   const token = await identity.getToken()
   if (!token) redirect(`/${lang}/sign-in`)
-  const apiUrl = env.API_URL ?? (process.env.NODE_ENV === "production" ? "https://api.crafter.run" : "http://localhost:3001")
+  const apiUrl =
+    env.API_URL ??
+    (process.env.NODE_ENV === "production" ? "https://api.crafter.run" : "http://localhost:3001")
   const response = await fetch(new URL(`/v1/ship-drafts/${id}`, apiUrl), {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
@@ -27,12 +34,13 @@ export default async function DraftPage({ params }: { params: Promise<{ lang: st
 
   return (
     <>
-
       <main className="flex-1">
         <Container innerClassName="station-form-page">
           <p className="font-label text-xs uppercase tracking-[0.3em] text-accent">Review draft</p>
           <h1 className="mt-5 text-5xl font-semibold tracking-tighter">Check every detail.</h1>
-          <div className="mt-12"><ShipDraftEditor initialShip={parsed.data.ship} locale={lang} /></div>
+          <div className="mt-12">
+            <ShipDraftEditor initialShip={parsed.data.ship} locale={lang} />
+          </div>
         </Container>
       </main>
     </>

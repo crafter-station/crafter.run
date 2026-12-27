@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { getAdmin } from "@/lib/admin"
 import { findAccessEvent } from "@/lib/access-events"
-import { assignCode, closeRound, importCodes, markPresent, openRound, resetRound } from "@/lib/event-credits"
+import {
+  assignCode,
+  closeRound,
+  importCodes,
+  markPresent,
+  openRound,
+  resetRound,
+} from "@/lib/event-credits"
 import { locales } from "@/lib/i18n"
 
 type Result = { ok: true; detail?: string } | { ok: false }
@@ -25,9 +32,13 @@ async function run(slug: string, action: () => Promise<string | void>): Promise<
 
 /** Accepts the export with a credit_url column anywhere, or plain lines of codes. */
 function parseCodes(text: string) {
-  const rows = text.split(/\r?\n/).map(line => line.split(",").map(cell => cell.trim().replace(/^"|"$/g, "")))
-  const column = rows[0]?.findIndex(cell => /^credit_url$/i.test(cell)) ?? -1
-  return column >= 0 ? rows.slice(1).map(row => row[column] ?? "") : rows.map(row => row[0] ?? "")
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, "")))
+  const column = rows[0]?.findIndex((cell) => /^credit_url$/i.test(cell)) ?? -1
+  return column >= 0
+    ? rows.slice(1).map((row) => row[column] ?? "")
+    : rows.map((row) => row[0] ?? "")
 }
 
 export async function adminImportCodes(slug: string, text: string, reserve: boolean) {

@@ -14,8 +14,36 @@ import { unified } from "unified"
 const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype)
 
 const ALLOWED = new Set([
-  "p", "br", "strong", "em", "del", "code", "pre", "ul", "ol", "li", "blockquote", "hr", "a", "img", "video", "figure", "figcaption",
-  "h1", "h2", "h3", "h4", "h5", "h6", "table", "thead", "tbody", "tr", "th", "td", "input",
+  "p",
+  "br",
+  "strong",
+  "em",
+  "del",
+  "code",
+  "pre",
+  "ul",
+  "ol",
+  "li",
+  "blockquote",
+  "hr",
+  "a",
+  "img",
+  "video",
+  "figure",
+  "figcaption",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "input",
 ])
 
 const REL = ["ugc", "nofollow", "noopener", "noreferrer"]
@@ -102,7 +130,13 @@ function captionOf(properties: Props): string {
 
 function figure(media: Element, caption: string): Element {
   const children: ElementContent[] = [media]
-  if (caption) children.push({ type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: caption }] })
+  if (caption)
+    children.push({
+      type: "element",
+      tagName: "figcaption",
+      properties: {},
+      children: [{ type: "text", value: caption }],
+    })
   return { type: "element", tagName: "figure", properties: {}, children }
 }
 
@@ -125,14 +159,21 @@ function cleanProps(tag: string, properties: Props): Props | null {
     out.disabled = true
   } else if (tag === "ol" && typeof properties.start === "number") {
     out.start = properties.start
-  } else if ((tag === "th" || tag === "td") && ["left", "right", "center"].includes(String(properties.align))) {
+  } else if (
+    (tag === "th" || tag === "td") &&
+    ["left", "right", "center"].includes(String(properties.align))
+  ) {
     out.align = properties.align as "left" | "right" | "center"
   } else if (tag === "code" && Array.isArray(properties.className)) {
-    const language = properties.className.find((name) => typeof name === "string" && /^language-[\w+#-]+$/.test(name))
+    const language = properties.className.find(
+      (name) => typeof name === "string" && /^language-[\w+#-]+$/.test(name),
+    )
     if (language) out.className = [language]
   }
   if ((tag === "ul" || tag === "ol" || tag === "li") && Array.isArray(properties.className)) {
-    const kept = properties.className.filter((name) => name === "contains-task-list" || name === "task-list-item")
+    const kept = properties.className.filter(
+      (name) => name === "contains-task-list" || name === "task-list-item",
+    )
     if (kept.length > 0) out.className = kept
   }
   return out
@@ -151,7 +192,9 @@ function clean(node: RootContent | ElementContent): ElementContent[] {
     return alt && VIDEO_PATH.test(src.split(/[?#]/)[0]) ? [{ type: "text", value: alt }] : []
   }
   if (node.tagName === "p") {
-    const parts = node.children.filter((child) => !(child.type === "text" && child.value.trim() === ""))
+    const parts = node.children.filter(
+      (child) => !(child.type === "text" && child.value.trim() === ""),
+    )
     const only = parts.length === 1 ? parts[0] : null
     if (only && only.type === "element" && only.tagName === "img") {
       const media = clean(only)[0]
@@ -177,7 +220,15 @@ export function shipMarkdownTree(source: string): Root {
 
 function plainText(node: RootContent | ElementContent): string {
   if (node.type === "text") return node.value
-  if (node.type !== "element" || node.tagName === "pre" || node.tagName === "figure" || node.tagName === "img" || node.tagName === "video" || node.tagName === "input") return ""
+  if (
+    node.type !== "element" ||
+    node.tagName === "pre" ||
+    node.tagName === "figure" ||
+    node.tagName === "img" ||
+    node.tagName === "video" ||
+    node.tagName === "input"
+  )
+    return ""
   const text = node.children.map(plainText).join("")
   // Blocks and list items end a sentence for the reader, so they get a break between them.
   return ["p", "li", "h3", "h4", "blockquote", "tr"].includes(node.tagName) ? `${text}\n` : text

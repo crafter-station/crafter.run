@@ -19,7 +19,9 @@ export function useHandleStatus(handle: string, own?: string): HandleStatus {
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(new URL(`/v1/handles/${value}`, publicApiUrl), { signal: controller.signal })
+        const response = await fetch(new URL(`/v1/handles/${value}`, publicApiUrl), {
+          signal: controller.signal,
+        })
         if (!response.ok) return setResult({ handle: value, status: "unknown" })
         const body = handleAvailabilityResponseSchema.parse(await response.json())
         setResult({ handle: value, status: body.available ? "available" : "taken" })

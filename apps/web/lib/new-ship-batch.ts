@@ -1,10 +1,25 @@
-import { emptyShipFields, validateShip, type ImportErrorKey, type ImportResult, type ShipFields, type ShipIssues } from "@/lib/new-ship-draft"
+import {
+  emptyShipFields,
+  validateShip,
+  type ImportErrorKey,
+  type ImportResult,
+  type ShipFields,
+  type ShipIssues,
+} from "@/lib/new-ship-draft"
 import type { DraftRef } from "@/lib/publish-ship"
 
 /** The API allows 20 Ship mutations per member per UTC minute (apps/api/src/rate-limit.ts). */
 export const MUTATION_WINDOW_MS = 60_000
 
-export type RowPhase = "importing" | "importFailed" | "idle" | "queued" | "publishing" | "published" | "inReview" | "failed"
+export type RowPhase =
+  | "importing"
+  | "importFailed"
+  | "idle"
+  | "queued"
+  | "publishing"
+  | "published"
+  | "inReview"
+  | "failed"
 
 export type BatchRow = {
   /** `owner/name` in lowercase. */
@@ -43,7 +58,20 @@ export type BatchAction =
   | { type: "stop" }
 
 export function newRow(id: string, repo: string): BatchRow {
-  return { id, repo, fields: null, provenance: [], hasTopic: null, phase: "importing", importError: null, message: null, slugTaken: false, draft: null, draftSaved: false, slug: null }
+  return {
+    id,
+    repo,
+    fields: null,
+    provenance: [],
+    hasTopic: null,
+    phase: "importing",
+    importError: null,
+    message: null,
+    slugTaken: false,
+    draft: null,
+    draftSaved: false,
+    slug: null,
+  }
 }
 
 const EDITABLE: readonly RowPhase[] = ["idle", "failed"]
@@ -56,7 +84,16 @@ export function duplicateSlugIds(rows: readonly BatchRow[]): Set<string> {
     const slug = row.fields?.slug ?? ""
     if (slug) counts.set(slug, (counts.get(slug) ?? 0) + 1)
   }
-  return new Set(rows.filter((row) => EDITABLE.includes(row.phase) && row.fields?.slug && (counts.get(row.fields.slug) ?? 0) > 1).map((row) => row.id))
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          EDITABLE.includes(row.phase) &&
+          row.fields?.slug &&
+          (counts.get(row.fields.slug) ?? 0) > 1,
+      )
+      .map((row) => row.id),
+  )
 }
 
 export type RowProblems = { issues: ShipIssues; duplicateSlug: boolean; slugTaken: boolean }
@@ -81,42 +118,88 @@ export function needsDetails(row: BatchRow, rows: readonly BatchRow[]): boolean 
 }
 
 export function batchReducer(rows: BatchRow[], action: BatchAction): BatchRow[] {
-  const map = (id: string, change: (row: BatchRow) => BatchRow) => rows.map((row) => (row.id === id ? change(row) : row))
+  const map = (id: string, change: (row: BatchRow) => BatchRow) =>
+    rows.map((row) => (row.id === id ? change(row) : row))
   switch (action.type) {
     case "add":
-      return rows.some((row) => row.id === action.id) ? rows : [...rows, newRow(action.id, action.repo)]
+      return rows.some((row) => row.id === action.id)
+        ? rows
+        : [...rows, newRow(action.id, action.repo)]
     case "imported":
       return map(action.id, (row) =>
         row.phase !== "importing"
           ? row
-          : { ...row, phase: "idle", importError: null, fields: { ...emptyShipFields(), ...action.result.fields }, provenance: [action.result.provenance], hasTopic: action.result.hasTopic },
+          : {
+              ...row,
+              phase: "idle",
+              importError: null,
+              fields: { ...emptyShipFields(), ...action.result.fields },
+              provenance: [action.result.provenance],
+              hasTopic: action.result.hasTopic,
+            },
       )
     case "importFailed":
-      return map(action.id, (row) => (row.phase === "importing" ? { ...row, phase: "importFailed", importError: action.key } : row))
+      return map(action.id, (row) =>
+        row.phase === "importing"
+          ? { ...row, phase: "importFailed", importError: action.key }
+          : row,
+      )
     case "retryImport":
-      return map(action.id, (row) => (row.phase === "importFailed" ? { ...row, phase: "importing", importError: null } : row))
+      return map(action.id, (row) =>
+        row.phase === "importFailed" ? { ...row, phase: "importing", importError: null } : row,
+      )
     case "remove":
       return rows.filter((row) => row.id !== action.id || !REMOVABLE.includes(row.phase))
     case "edit":
       return map(action.id, (row) => {
         if (!row.fields || !EDITABLE.includes(row.phase)) return row
         const slugChanged = action.patch.slug !== undefined && action.patch.slug !== row.fields.slug
-        return { ...row, phase: "idle", message: null, slugTaken: slugChanged ? false : row.slugTaken, draftSaved: false, fields: { ...row.fields, ...action.patch } }
+        return {
+          ...row,
+          phase: "idle",
+          message: null,
+          slugTaken: slugChanged ? false : row.slugTaken,
+          draftSaved: false,
+          fields: { ...row.fields, ...action.patch },
+        }
       })
     case "queueReady":
-      return rows.map((row) => (isRowReady(row, rows) ? { ...row, phase: "queued", message: null } : row))
+      return rows.map((row) =>
+        isRowReady(row, rows) ? { ...row, phase: "queued", message: null } : row,
+      )
     case "start":
-      return map(action.id, (row) => (row.phase === "queued" ? { ...row, phase: "publishing" } : row))
+      return map(action.id, (row) =>
+        row.phase === "queued" ? { ...row, phase: "publishing" } : row,
+      )
     case "drafted":
-      return map(action.id, (row) => (row.phase === "publishing" ? { ...row, draft: action.draft, draftSaved: true } : row))
+      return map(action.id, (row) =>
+        row.phase === "publishing" ? { ...row, draft: action.draft, draftSaved: true } : row,
+      )
     case "published":
-      return map(action.id, (row) => (row.phase === "publishing" ? { ...row, phase: action.status === "pending" ? "inReview" : "published", slug: action.slug, message: null } : row))
+      return map(action.id, (row) =>
+        row.phase === "publishing"
+          ? {
+              ...row,
+              phase: action.status === "pending" ? "inReview" : "published",
+              slug: action.slug,
+              message: null,
+            }
+          : row,
+      )
     case "requeue":
-      return map(action.id, (row) => (row.phase === "publishing" ? { ...row, phase: "queued" } : row))
+      return map(action.id, (row) =>
+        row.phase === "publishing" ? { ...row, phase: "queued" } : row,
+      )
     case "failed":
-      return map(action.id, (row) => (row.phase === "publishing" ? { ...row, phase: "failed", message: action.message } : row))
+      return map(action.id, (row) =>
+        row.phase === "publishing" ? { ...row, phase: "failed", message: action.message } : row,
+      )
     case "slugTaken":
-      return map(action.id, (row) => (row.phase === "publishing" ? { ...row, phase: "idle", slugTaken: true, message: null } : row))
+      return map(action.id, (row) =>
+        row.phase === "publishing"
+          ? { ...row, phase: "idle", slugTaken: true, message: null }
+          : row,
+      )
     case "stop":
       return rows.map((row) => (row.phase === "queued" ? { ...row, phase: "idle" } : row))
   }
@@ -126,7 +209,14 @@ export function nextQueued(rows: readonly BatchRow[]): BatchRow | null {
   return rows.find((row) => row.phase === "queued") ?? null
 }
 
-export type BatchCounts = { ready: number; skipped: number; published: number; inReview: number; notPublished: number; active: number }
+export type BatchCounts = {
+  ready: number
+  skipped: number
+  published: number
+  inReview: number
+  notPublished: number
+  active: number
+}
 
 export function batchCounts(rows: readonly BatchRow[]): BatchCounts {
   const ready = rows.filter((row) => isRowReady(row, rows)).length
@@ -134,7 +224,16 @@ export function batchCounts(rows: readonly BatchRow[]): BatchCounts {
   const inReview = rows.filter((row) => row.phase === "inReview").length
   const active = rows.filter((row) => row.phase === "queued" || row.phase === "publishing").length
   const unfinished = rows.filter((row) => row.phase !== "published" && row.phase !== "inReview")
-  return { ready, skipped: unfinished.filter((row) => !isRowReady(row, rows) && row.phase !== "queued" && row.phase !== "publishing").length, published, inReview, notPublished: unfinished.length - active, active }
+  return {
+    ready,
+    skipped: unfinished.filter(
+      (row) => !isRowReady(row, rows) && row.phase !== "queued" && row.phase !== "publishing",
+    ).length,
+    published,
+    inReview,
+    notPublished: unfinished.length - active,
+    active,
+  }
 }
 
 /** Milliseconds from `now` until the next UTC minute, when the API's mutation window resets. */
@@ -149,8 +248,12 @@ export function secondsUntilNextUtcMinute(now: number): number {
 export type PublishFailure = { kind: "wait" } | { kind: "slugTaken" } | { kind: "failed" }
 
 /** Decides what a failed publish means for the batch. A 409 `conflict` is a slug clash only while creating the draft. */
-export function classifyPublishFailure(error: { status: number; code: string | null } | null, draftExists: boolean): PublishFailure {
+export function classifyPublishFailure(
+  error: { status: number; code: string | null } | null,
+  draftExists: boolean,
+): PublishFailure {
   if (error?.status === 429) return { kind: "wait" }
-  if (error?.status === 409 && error.code === "conflict" && !draftExists) return { kind: "slugTaken" }
+  if (error?.status === 409 && error.code === "conflict" && !draftExists)
+    return { kind: "slugTaken" }
   return { kind: "failed" }
 }

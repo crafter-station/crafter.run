@@ -39,8 +39,8 @@ Esta integración no añade otra certificación Safari, móvil, Windows o Androi
 2. Construir y validar usando el Python fijado. Para este checkpoint:
    `python -B sources/build_web_preview.py` desde el workspace de fuentes.
 3. Sincronizar: `python -B apps/web/scripts/sync-font-specimen.py --source
-   /Users/raillyhugo/Programming/crafter-station/font --text-source
-   /Users/raillyhugo/Programming/crafter-station/font/web-preview/0.305`.
+/Users/raillyhugo/Programming/crafter-station/font --text-source
+/Users/raillyhugo/Programming/crafter-station/font/web-preview/0.305`.
    El script valida hashes y cobertura antes de escribir.
 4. Revisar el listener 8875, iniciar dev si hace falta y recargar `/es`.
    Verificar bytes de fuentes, aspecto y versiones/descargas en `/es/font`.

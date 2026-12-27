@@ -16,7 +16,9 @@ export type NewShipToolHost = {
   getFields: () => ShipFields
   setFields: (fields: ShipFields) => void
   /** Reads a link into the form. Resolves with what it filled, or the reason it could not. */
-  importFromLink: (url: string) => Promise<{ ok: true; result: ImportResult } | { ok: false; reason: string }>
+  importFromLink: (
+    url: string,
+  ) => Promise<{ ok: true; result: ImportResult } | { ok: false; reason: string }>
   /** The member's public GitHub repositories, already flagged for Ships and the crafter-ship topic. */
   listRepos: () => Promise<RepoOption[]>
   /** Moves to the last step and focuses the publish button. The member still has to click it. */
@@ -24,7 +26,10 @@ export type NewShipToolHost = {
   /** True when this member's next Ship goes to review instead of publishing. */
   firstShip: () => boolean
   /** Switches to the batch review and reads each repository into it. Never publishes. */
-  importReposBatch: (repos: string[]) => { accepted: string[]; rejected: { repo: string; reason: string }[] }
+  importReposBatch: (repos: string[]) => {
+    accepted: string[]
+    rejected: { repo: string; reason: string }[]
+  }
 }
 
 const MESSAGES: Record<ShipErrorKey, string> = {
@@ -41,7 +46,12 @@ const MESSAGES: Record<ShipErrorKey, string> = {
 const REQUIRED = ["name", "slug", "tagline", "description"]
 
 function problems(fields: ShipFields) {
-  return Object.fromEntries(Object.entries(validateShip(fields)).map(([key, code]) => [key, MESSAGES[code as ShipErrorKey]]))
+  return Object.fromEntries(
+    Object.entries(validateShip(fields)).map(([key, code]) => [
+      key,
+      MESSAGES[code as ShipErrorKey],
+    ]),
+  )
 }
 
 function snapshot(host: NewShipToolHost) {
@@ -75,7 +85,11 @@ export function applyShipFields(current: ShipFields, input: Record<string, unkno
     applied.push(key)
   }
   // A name without a slug gets one, unless the member already chose their own.
-  if (applied.includes("name") && !applied.includes("slug") && (!current.slug || current.slug === slugifyShip(current.name))) {
+  if (
+    applied.includes("name") &&
+    !applied.includes("slug") &&
+    (!current.slug || current.slug === slugifyShip(current.name))
+  ) {
     next.slug = slugifyShip(next.name)
     applied.push("slug")
   }
@@ -98,7 +112,8 @@ export function registerNewShipTools(host: NewShipToolHost): () => void {
     {
       name: "get_ship_draft_state",
       title: "Read the new Ship form",
-      description: "Returns the current step, every value in the new Ship form, validation problems, and whether publishing will send this Ship to review.",
+      description:
+        "Returns the current step, every value in the new Ship form, validation problems, and whether publishing will send this Ship to review.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: () => json(snapshot(host)),
@@ -106,33 +121,79 @@ export function registerNewShipTools(host: NewShipToolHost): () => void {
     {
       name: "list_my_repos",
       title: "List my GitHub repositories",
-      description: "Returns the member's public, non-fork repositories by last push, with `hasShip` (already linked to one of their Ships) and `topic` (tagged crafter-ship). Repositories with `topic` and no Ship are ready to publish. Read-only. Pass a fullName to import_from_link.",
+      description:
+        "Returns the member's public, non-fork repositories by last push, with `hasShip` (already linked to one of their Ships) and `topic` (tagged crafter-ship). Repositories with `topic` and no Ship are ready to publish. Read-only. Pass a fullName to import_from_link.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true, untrustedContentHint: true },
-      execute: async () => json({ repos: (await host.listRepos()).map(({ fullName, description, language, stars, pushedAt, topic, hasShip }) => ({ fullName, description, language, stars, pushedAt, topic, hasShip })) }),
+      execute: async () =>
+        json({
+          repos: (await host.listRepos()).map(
+            ({ fullName, description, language, stars, pushedAt, topic, hasShip }) => ({
+              fullName,
+              description,
+              language,
+              stars,
+              pushedAt,
+              topic,
+              hasShip,
+            }),
+          ),
+        }),
     },
     {
       name: "import_from_link",
       title: "Fill the form from a link",
-      description: "Reads a public GitHub repository (a URL or owner/name, see list_my_repos) or website and fills name, tagline, description, cover and links. Only fields the link provides are changed. Never saves or publishes.",
-      inputSchema: { type: "object", properties: { url: { type: "string", description: "A GitHub repository (URL or owner/name) or website URL." } }, required: ["url"] },
+      description:
+        "Reads a public GitHub repository (a URL or owner/name, see list_my_repos) or website and fills name, tagline, description, cover and links. Only fields the link provides are changed. Never saves or publishes.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          url: {
+            type: "string",
+            description: "A GitHub repository (URL or owner/name) or website URL.",
+          },
+        },
+        required: ["url"],
+      },
       annotations: { untrustedContentHint: true },
       execute: async (input) => {
         const url = typeof input?.url === "string" ? input.url : ""
         if (!url.trim()) return json({ error: "url is required" })
         const outcome = await host.importFromLink(url)
-        if (!outcome.ok) return json({ status: "failed", reason: outcome.reason, state: snapshot(host) })
-        return json({ status: "filled", source: outcome.result.source, complete: outcome.result.complete, hasCrafterShipTopic: outcome.result.hasTopic, state: snapshot(host) })
+        if (!outcome.ok)
+          return json({ status: "failed", reason: outcome.reason, state: snapshot(host) })
+        return json({
+          status: "filled",
+          source: outcome.result.source,
+          complete: outcome.result.complete,
+          hasCrafterShipTopic: outcome.result.hasTopic,
+          state: snapshot(host),
+        })
       },
     },
     {
       name: "import_repos_batch",
       title: "Review several repositories at once",
-      description: "Switches the page to the batch review and reads each GitHub repository (owner/name or URL, see list_my_repos) into it. Repositories that already have a Ship are rejected. Rows that lack a tagline or description show inline fields for the person to complete. This never saves or publishes: the person must review the rows and click Publish themselves.",
-      inputSchema: { type: "object", properties: { repos: { type: "array", items: { type: "string" }, description: "GitHub repositories as owner/name or URL." } }, required: ["repos"] },
+      description:
+        "Switches the page to the batch review and reads each GitHub repository (owner/name or URL, see list_my_repos) into it. Repositories that already have a Ship are rejected. Rows that lack a tagline or description show inline fields for the person to complete. This never saves or publishes: the person must review the rows and click Publish themselves.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          repos: {
+            type: "array",
+            items: { type: "string" },
+            description: "GitHub repositories as owner/name or URL.",
+          },
+        },
+        required: ["repos"],
+      },
       annotations: { untrustedContentHint: true },
       execute: (input) => {
-        const repos = Array.isArray(input?.repos) ? input.repos.filter((repo): repo is string => typeof repo === "string" && repo.trim() !== "") : []
+        const repos = Array.isArray(input?.repos)
+          ? input.repos.filter(
+              (repo): repo is string => typeof repo === "string" && repo.trim() !== "",
+            )
+          : []
         if (repos.length === 0) return json({ error: "repos must be a non-empty array of strings" })
         const { accepted, rejected } = host.importReposBatch(repos)
         return json({
@@ -140,25 +201,41 @@ export function registerNewShipTools(host: NewShipToolHost): () => void {
           accepted,
           rejected,
           willBeReviewed: host.firstShip(),
-          message: accepted.length > 0 ? "The repositories are being read into the review list. Ask the person to complete any missing fields and click Publish. This tool does not publish." : "No repository could be added.",
+          message:
+            accepted.length > 0
+              ? "The repositories are being read into the review list. Ask the person to complete any missing fields and click Publish. This tool does not publish."
+              : "No repository could be added.",
         })
       },
     },
     {
       name: "fill_ship_fields",
       title: "Fill Ship fields",
-      description: "Fills fields of the new Ship form, validated like the API does. Send only what you know. Invalid fields are returned in `rejected` and left unchanged. This never saves or publishes.",
+      description:
+        "Fills fields of the new Ship form, validated like the API does. Send only what you know. Invalid fields are returned in `rejected` and left unchanged. This never saves or publishes.",
       inputSchema: {
         type: "object",
         properties: {
           name: { type: "string", description: `Up to ${SHIP_LIMITS.name} characters.` },
-          slug: { type: "string", description: "Lowercase letters, numbers and inner hyphens, 3 to 80 characters." },
-          tagline: { type: "string", description: "One short line saying what it does, not keywords. 4 to 180 characters." },
+          slug: {
+            type: "string",
+            description: "Lowercase letters, numbers and inner hyphens, 3 to 80 characters.",
+          },
+          tagline: {
+            type: "string",
+            description: "One short line saying what it does, not keywords. 4 to 180 characters.",
+          },
           description: { type: "string", description: "20 to 5000 characters." },
-          imageUrl: { type: "string", description: "Cover image URL (http or https). Empty string clears it." },
+          imageUrl: {
+            type: "string",
+            description: "Cover image URL (http or https). Empty string clears it.",
+          },
           repository: { type: "string", description: "Repository URL." },
           website: { type: "string", description: "Website URL." },
-          socialPostUrl: { type: "string", description: "A LinkedIn, Instagram, X, YouTube or Substack post URL." },
+          socialPostUrl: {
+            type: "string",
+            description: "A LinkedIn, Instagram, X, YouTube or Substack post URL.",
+          },
         },
       },
       annotations: { untrustedContentHint: true },
@@ -171,7 +248,8 @@ export function registerNewShipTools(host: NewShipToolHost): () => void {
     {
       name: "submit_ship",
       title: "Review and publish the Ship",
-      description: "Moves to the preview step and highlights the publish button. It does not publish anything: the person must click the button themselves. Tell them to review the preview and click it.",
+      description:
+        "Moves to the preview step and highlights the publish button. It does not publish anything: the person must click the button themselves. Tell them to review the preview and click it.",
       inputSchema: { type: "object", properties: {} },
       annotations: { consequentialHint: true },
       execute: () => {
@@ -180,7 +258,9 @@ export function registerNewShipTools(host: NewShipToolHost): () => void {
         host.requestSubmit()
         return json({
           status: "awaiting_user_click",
-          message: host.firstShip() ? "Ask the person to review the preview and click Send for review." : "Ask the person to review the preview and click Publish Ship.",
+          message: host.firstShip()
+            ? "Ask the person to review the preview and click Send for review."
+            : "Ask the person to review the preview and click Publish Ship.",
           state: snapshot(host),
         })
       },

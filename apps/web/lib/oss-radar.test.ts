@@ -11,8 +11,6 @@ describe("oss radar contract", () => {
   })
 
   test("rejects a producer that mutates GitHub", () => {
-    expect(
-      ossRadarSchema.safeParse({ ...fallback, githubMutations: true }).success,
-    ).toBe(false)
+    expect(ossRadarSchema.safeParse({ ...fallback, githubMutations: true }).success).toBe(false)
   })
 })

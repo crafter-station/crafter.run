@@ -1,7 +1,18 @@
 "use client"
 
 import { useAuth } from "@clerk/nextjs"
-import { ArrowRight, Check, ChevronDown, ChevronLeft, Github, Loader2, Rocket, Send, Trash2, X } from "lucide-react"
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Github,
+  Loader2,
+  Rocket,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
@@ -83,7 +94,15 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
       importing.current += 1
       importAnyLink(repo)
         .then((result) => alive.current && dispatch({ type: "imported", id, result }))
-        .catch((cause) => alive.current && dispatch({ type: "importFailed", id, key: cause instanceof ImportError ? cause.key : "importFailed" }))
+        .catch(
+          (cause) =>
+            alive.current &&
+            dispatch({
+              type: "importFailed",
+              id,
+              key: cause instanceof ImportError ? cause.key : "importFailed",
+            }),
+        )
         .finally(() => {
           importing.current -= 1
           pump()
@@ -129,7 +148,9 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
 
   async function publishReady() {
     if (running) return
-    const ids = rowsRef.current.filter((row) => isRowReady(row, rowsRef.current)).map((row) => row.id)
+    const ids = rowsRef.current
+      .filter((row) => isRowReady(row, rowsRef.current))
+      .map((row) => row.id)
     if (ids.length === 0) return
     stopRef.current = false
     setRunning(true)
@@ -146,13 +167,26 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
         let draft = row.draft
         try {
           const ship = await publishShip(
-            { getToken, sessionExpired: copy.nav.sessionExpired, fields: row.fields, provenance: ["web form", ...row.provenance], existing: draft, reuseDraft: row.draftSaved },
+            {
+              getToken,
+              sessionExpired: copy.nav.sessionExpired,
+              fields: row.fields,
+              provenance: ["web form", ...row.provenance],
+              existing: draft,
+              reuseDraft: row.draftSaved,
+            },
             (saved) => {
               draft = saved
               if (alive.current) dispatch({ type: "drafted", id, draft: saved })
             },
           )
-          if (alive.current) dispatch({ type: "published", id, status: ship.status === "pending" ? "pending" : "published", slug: ship.slug })
+          if (alive.current)
+            dispatch({
+              type: "published",
+              id,
+              status: ship.status === "pending" ? "pending" : "published",
+              slug: ship.slug,
+            })
           published += 1
           break
         } catch (cause) {
@@ -169,7 +203,12 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
             continue
           }
           if (failure.kind === "slugTaken") dispatch({ type: "slugTaken", id })
-          else dispatch({ type: "failed", id, message: cause instanceof Error ? cause.message : copy.nav.saveFailed })
+          else
+            dispatch({
+              type: "failed",
+              id,
+              message: cause instanceof Error ? cause.message : copy.nav.saveFailed,
+            })
           break
         }
       }
@@ -197,7 +236,13 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
   const counts = batchCounts(rows)
   const unfinished = rows.filter((row) => row.phase !== "published" && row.phase !== "inReview")
   const finished = ran && !running
-  const missingTopic = rows.filter((row) => (row.phase === "published" || row.phase === "inReview") && repoKey(row.repo) !== null && row.hasTopic !== true && !repos.some((repo) => repo.topic && repoKey(repo.url) === row.id)).length
+  const missingTopic = rows.filter(
+    (row) =>
+      (row.phase === "published" || row.phase === "inReview") &&
+      repoKey(row.repo) !== null &&
+      row.hasTopic !== true &&
+      !repos.some((repo) => repo.topic && repoKey(repo.url) === row.id),
+  ).length
   const waitSeconds = waitUntil === null ? 0 : Math.max(1, Math.ceil((waitUntil - now) / 1000))
   const importingCount = rows.filter((row) => row.phase === "importing").length
 
@@ -260,7 +305,8 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
           <p className="ob-note ns-wait" role="status">
             <Loader2 className="animate-spin" aria-hidden="true" />
             <span>
-              <strong>{fill(copy.batch.waiting, { n: waitSeconds })}</strong> {copy.batch.waitingNote}
+              <strong>{fill(copy.batch.waiting, { n: waitSeconds })}</strong>{" "}
+              {copy.batch.waitingNote}
             </span>
           </p>
         ) : null}
@@ -277,16 +323,29 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
 
         <div className="ob-actions ns-batch-actions">
           {finished && counts.published + counts.inReview > 0 ? (
-            <Link className="ob-btn ob-btn-ghost" href={`/${locale}/ships`}>{copy.done.all}</Link>
+            <Link className="ob-btn ob-btn-ghost" href={`/${locale}/ships`}>
+              {copy.done.all}
+            </Link>
           ) : (
-            <button type="button" className="ob-btn ob-btn-ghost" disabled={running} onClick={() => onBack(unfinished.map((row) => row.id))}>
+            <button
+              type="button"
+              className="ob-btn ob-btn-ghost"
+              disabled={running}
+              onClick={() => onBack(unfinished.map((row) => row.id))}
+            >
               <ChevronLeft aria-hidden="true" />
               {copy.batch.back}
             </button>
           )}
           <span className="ob-spacer" />
-          {counts.skipped > 0 ? <span className="ns-skipped">{fill(copy.batch.skipped, { n: counts.skipped })}</span> : null}
-          {finished ? <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new?batch=1`}>{copy.batch.addSeveral}</a> : null}
+          {counts.skipped > 0 ? (
+            <span className="ns-skipped">{fill(copy.batch.skipped, { n: counts.skipped })}</span>
+          ) : null}
+          {finished ? (
+            <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new?batch=1`}>
+              {copy.batch.addSeveral}
+            </a>
+          ) : null}
           {running ? (
             <button type="button" className="ob-btn ob-btn-ghost" onClick={stop}>
               <X aria-hidden="true" />
@@ -294,22 +353,48 @@ export function BatchReview({ locale, handle, firstShip, urls, repos, onBack }: 
             </button>
           ) : null}
           {finished && !running && unfinished.length === 0 ? null : (
-          <button type="button" className="ob-btn ob-btn-primary" disabled={running || counts.ready === 0} onClick={() => void publishReady()}>
-            {running ? (
-              <><Loader2 className="animate-spin" aria-hidden="true" />{copy.batch.publishing}</>
-            ) : (
-              <>{ran ? copy.batch.publishRemaining : fill(copy.batch.publishReady, { n: counts.ready })}<Rocket aria-hidden="true" /></>
-            )}
-          </button>
+            <button
+              type="button"
+              className="ob-btn ob-btn-primary"
+              disabled={running || counts.ready === 0}
+              onClick={() => void publishReady()}
+            >
+              {running ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  {copy.batch.publishing}
+                </>
+              ) : (
+                <>
+                  {ran
+                    ? copy.batch.publishRemaining
+                    : fill(copy.batch.publishReady, { n: counts.ready })}
+                  <Rocket aria-hidden="true" />
+                </>
+              )}
+            </button>
           )}
         </div>
-        {importingCount > 0 ? <p className="ob-hint" aria-live="polite">{copy.batch.importing}</p> : null}
+        {importingCount > 0 ? (
+          <p className="ob-hint" aria-live="polite">
+            {copy.batch.importing}
+          </p>
+        ) : null}
       </div>
     </div>
   )
 }
 
-const FIELD_ORDER: (keyof ShipFields)[] = ["name", "slug", "tagline", "description", "repository", "website", "socialPostUrl", "imageUrl"]
+const FIELD_ORDER: (keyof ShipFields)[] = [
+  "name",
+  "slug",
+  "tagline",
+  "description",
+  "repository",
+  "website",
+  "socialPostUrl",
+  "imageUrl",
+]
 
 function BatchRowItem({
   row,
@@ -367,8 +452,21 @@ function BatchRowItem({
     failed: t.failed,
   }
 
-  const slugHint = problems.issues.slug ? <Problem text={copy.errors[problems.issues.slug]} /> : problems.duplicateSlug ? <Problem text={t.slugDuplicate} /> : problems.slugTaken ? <Problem text={t.slugTaken} /> : <p className="ob-hint">{copy.details.slugHint}</p>
-  const textProps = { autoCapitalize: "none", spellCheck: false, type: "url", inputMode: "url" } as const
+  const slugHint = problems.issues.slug ? (
+    <Problem text={copy.errors[problems.issues.slug]} />
+  ) : problems.duplicateSlug ? (
+    <Problem text={t.slugDuplicate} />
+  ) : problems.slugTaken ? (
+    <Problem text={t.slugTaken} />
+  ) : (
+    <p className="ob-hint">{copy.details.slugHint}</p>
+  )
+  const textProps = {
+    autoCapitalize: "none",
+    spellCheck: false,
+    type: "url",
+    inputMode: "url",
+  } as const
 
   function field(key: keyof ShipFields) {
     if (!fields) return null
@@ -391,28 +489,112 @@ function BatchRowItem({
           />
         )
       case "slug":
-        return <SlugField key={key} label={copy.details.slug} value={fields.slug} invalid={Boolean(issue) || problems.duplicateSlug || problems.slugTaken} hint={slugHint} onChange={(slug) => onEdit({ slug: slugifyShip(slug) })} />
+        return (
+          <SlugField
+            key={key}
+            label={copy.details.slug}
+            value={fields.slug}
+            invalid={Boolean(issue) || problems.duplicateSlug || problems.slugTaken}
+            hint={slugHint}
+            onChange={(slug) => onEdit({ slug: slugifyShip(slug) })}
+          />
+        )
       case "tagline":
-        return <TextField key={key} label={copy.details.tagline} value={fields.tagline} maxLength={SHIP_LIMITS.tagline + 40} placeholder={copy.details.taglinePlaceholder} aria-invalid={issue ? true : undefined} hint={hint} onChange={(tagline) => onEdit({ tagline })} />
+        return (
+          <TextField
+            key={key}
+            label={copy.details.tagline}
+            value={fields.tagline}
+            maxLength={SHIP_LIMITS.tagline + 40}
+            placeholder={copy.details.taglinePlaceholder}
+            aria-invalid={issue ? true : undefined}
+            hint={hint}
+            onChange={(tagline) => onEdit({ tagline })}
+          />
+        )
       case "description":
-        return <TextAreaField key={key} label={copy.details.description} value={fields.description} maxLength={SHIP_LIMITS.description} rows={4} placeholder={copy.details.descriptionPlaceholder} aria-invalid={issue ? true : undefined} onChange={(description) => onEdit({ description })} />
+        return (
+          <TextAreaField
+            key={key}
+            label={copy.details.description}
+            value={fields.description}
+            maxLength={SHIP_LIMITS.description}
+            rows={4}
+            placeholder={copy.details.descriptionPlaceholder}
+            aria-invalid={issue ? true : undefined}
+            onChange={(description) => onEdit({ description })}
+          />
+        )
       case "repository":
-        return <TextField key={key} label={copy.details.repository} value={fields.repository} placeholder="https://github.com/..." aria-invalid={issue ? true : undefined} hint={hint} onChange={(repository) => onEdit({ repository })} {...textProps} />
+        return (
+          <TextField
+            key={key}
+            label={copy.details.repository}
+            value={fields.repository}
+            placeholder="https://github.com/..."
+            aria-invalid={issue ? true : undefined}
+            hint={hint}
+            onChange={(repository) => onEdit({ repository })}
+            {...textProps}
+          />
+        )
       case "website":
-        return <TextField key={key} label={copy.details.website} value={fields.website} placeholder={copy.details.urlPlaceholder} aria-invalid={issue ? true : undefined} hint={hint} onChange={(website) => onEdit({ website })} {...textProps} />
+        return (
+          <TextField
+            key={key}
+            label={copy.details.website}
+            value={fields.website}
+            placeholder={copy.details.urlPlaceholder}
+            aria-invalid={issue ? true : undefined}
+            hint={hint}
+            onChange={(website) => onEdit({ website })}
+            {...textProps}
+          />
+        )
       case "socialPostUrl":
-        return <TextField key={key} label={copy.details.social} value={fields.socialPostUrl} placeholder="https://" aria-invalid={issue ? true : undefined} hint={hint} onChange={(socialPostUrl) => onEdit({ socialPostUrl })} {...textProps} />
+        return (
+          <TextField
+            key={key}
+            label={copy.details.social}
+            value={fields.socialPostUrl}
+            placeholder="https://"
+            aria-invalid={issue ? true : undefined}
+            hint={hint}
+            onChange={(socialPostUrl) => onEdit({ socialPostUrl })}
+            {...textProps}
+          />
+        )
       case "imageUrl":
-        return <TextField key={key} label={copy.details.image} value={fields.imageUrl} placeholder="https://" aria-invalid={issue ? true : undefined} hint={hint} onChange={(imageUrl) => onEdit({ imageUrl })} {...textProps} />
+        return (
+          <TextField
+            key={key}
+            label={copy.details.image}
+            value={fields.imageUrl}
+            placeholder="https://"
+            aria-invalid={issue ? true : undefined}
+            hint={hint}
+            onChange={(imageUrl) => onEdit({ imageUrl })}
+            {...textProps}
+          />
+        )
     }
   }
 
-  const description = row.phase === "importFailed" && row.importError ? copy.errors[row.importError] : fields?.tagline || label
+  const description =
+    row.phase === "importFailed" && row.importError
+      ? copy.errors[row.importError]
+      : fields?.tagline || label
 
   return (
     <li className="ns-brow" data-state={state}>
       <div className="ns-brow-head">
-        <button type="button" className="ns-brow-toggle" aria-expanded={open} disabled={!fields} onClick={onToggle}>
+        <button
+          type="button"
+          className="ns-brow-toggle"
+          aria-expanded={open}
+          disabled={!fields}
+          onClick={onToggle}
+        >
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="ns-brow-cover" src={cover} alt="" referrerPolicy="no-referrer" />
@@ -425,19 +607,34 @@ function BatchRowItem({
           </span>
         </button>
         <span className="ns-brow-status" data-state={state}>
-          {row.phase === "importing" || row.phase === "publishing" ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          {row.phase === "published" || row.phase === "inReview" ? <Check aria-hidden="true" /> : null}
+          {row.phase === "importing" || row.phase === "publishing" ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : null}
+          {row.phase === "published" || row.phase === "inReview" ? (
+            <Check aria-hidden="true" />
+          ) : null}
           {status[state]}
         </span>
-        {fields ? <ChevronDown className="ns-brow-chevron" data-open={open || undefined} aria-hidden="true" /> : null}
+        {fields ? (
+          <ChevronDown
+            className="ns-brow-chevron"
+            data-open={open || undefined}
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
 
       {row.phase === "importFailed" ? (
         <div className="ns-brow-body">
           {row.importError ? <Problem text={copy.errors[row.importError]} /> : null}
           <div className="ns-brow-actions">
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={onRetry}>{t.retry}</button>
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={onRemove}><Trash2 aria-hidden="true" />{t.remove}</button>
+            <button type="button" className="ob-btn ob-btn-ghost" onClick={onRetry}>
+              {t.retry}
+            </button>
+            <button type="button" className="ob-btn ob-btn-ghost" onClick={onRemove}>
+              <Trash2 aria-hidden="true" />
+              {t.remove}
+            </button>
           </div>
         </div>
       ) : null}
@@ -446,7 +643,9 @@ function BatchRowItem({
         <div className="ns-brow-body">
           {row.message ? <Problem text={row.message} /> : null}
           {needs ? <p className="ob-hint">{t.needsHint}</p> : null}
-          <div className="ns-brow-fields">{FIELD_ORDER.filter((key) => shown.has(key)).map(field)}</div>
+          <div className="ns-brow-fields">
+            {FIELD_ORDER.filter((key) => shown.has(key)).map(field)}
+          </div>
         </div>
       ) : null}
 
@@ -467,7 +666,9 @@ function BatchRowItem({
 
       {editable && fields ? (
         <div className="ns-brow-body ns-brow-tools">
-          <button type="button" className="ns-inline" disabled={disabled} onClick={onRemove}>{t.remove}</button>
+          <button type="button" className="ns-inline" disabled={disabled} onClick={onRemove}>
+            {t.remove}
+          </button>
         </div>
       ) : null}
     </li>

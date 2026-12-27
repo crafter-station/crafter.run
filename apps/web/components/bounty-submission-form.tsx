@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils"
 type Existing = { postUrl: string; whatsappContact: string; contactConsent: boolean } | null
 
 export function BountySubmissionForm({ slug, existing }: { slug: string; existing: Existing }) {
-  const [state, action, pending] = useActionState<SubmitBountyState, FormData>(submitBounty.bind(null, slug), { status: "idle" })
+  const [state, action, pending] = useActionState<SubmitBountyState, FormData>(
+    submitBounty.bind(null, slug),
+    { status: "idle" },
+  )
   const saved = state.status === "saved"
   const [resetKey, setResetKey] = useState(0)
 
@@ -28,7 +31,11 @@ export function BountySubmissionForm({ slug, existing }: { slug: string; existin
 
   return (
     <form key={resetKey} action={action} className="grid gap-6">
-      {existing && !saved ? <p className="text-sm text-muted-foreground">Ya mandaste tu post. Puedes actualizarlo hasta el cierre.</p> : null}
+      {existing && !saved ? (
+        <p className="text-sm text-muted-foreground">
+          Ya mandaste tu post. Puedes actualizarlo hasta el cierre.
+        </p>
+      ) : null}
       <PostUrlField defaultValue={prefill?.postUrl} />
       <Field
         label="Tu WhatsApp: número o username"
@@ -40,15 +47,31 @@ export function BountySubmissionForm({ slug, existing }: { slug: string; existin
         hint="El mismo con el que estás en el grupo de Crafter Station. Lo usamos para validar que eres de la comunidad."
       />
       <label className="flex items-start gap-3 border border-line px-4 py-3 text-sm">
-        <input type="checkbox" name="attendsInPerson" required defaultChecked={Boolean(prefill)} className="mt-0.5 size-4 accent-current" />
+        <input
+          type="checkbox"
+          name="attendsInPerson"
+          required
+          defaultChecked={Boolean(prefill)}
+          className="mt-0.5 size-4 accent-current"
+        />
         Puedo ir presencial el sábado 17 de octubre a UTEC.
       </label>
       <label className="flex items-start gap-3 border border-line px-4 py-3 text-sm">
-        <input type="checkbox" name="contactConsent" defaultChecked={prefill?.contactConsent} className="mt-0.5 size-4 accent-current" />
-        Acepto que Crafter Station me contacte por email o WhatsApp sobre eventos y bounties. Opcional.
+        <input
+          type="checkbox"
+          name="contactConsent"
+          defaultChecked={prefill?.contactConsent}
+          className="mt-0.5 size-4 accent-current"
+        />
+        Acepto que Crafter Station me contacte por email o WhatsApp sobre eventos y bounties.
+        Opcional.
       </label>
       {state.status === "error" ? <p className="text-sm text-red-600">{state.message}</p> : null}
-      {saved ? <p className="text-sm text-green-700">Listo, recibimos tu post. Anunciamos ganadores el lunes 5.</p> : null}
+      {saved ? (
+        <p className="text-sm text-green-700">
+          Listo, recibimos tu post. Anunciamos ganadores el lunes 5.
+        </p>
+      ) : null}
       <button disabled={pending} className="hero-cta w-fit disabled:opacity-50">
         {pending ? "Enviando..." : existing || saved ? "Actualizar envío" : "Mandar mi post"}
       </button>
@@ -73,12 +96,17 @@ function PostUrlField({ defaultValue }: { defaultValue?: string }) {
           className={cn(
             "grid size-12 shrink-0 place-items-center border transition-colors",
             !platform && "border-dashed border-line text-muted-foreground",
-            platform && (monochrome ? "border-transparent bg-foreground text-background" : "border-transparent text-white"),
+            platform &&
+              (monochrome
+                ? "border-transparent bg-foreground text-background"
+                : "border-transparent text-white"),
           )}
           style={platform && !monochrome ? { backgroundColor: `#${platform.hex}` } : undefined}
         >
           {platform?.path ? (
-            <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-current"><path d={platform.path} /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-current">
+              <path d={platform.path} />
+            </svg>
           ) : platform?.monogram ? (
             <span className="text-base font-bold leading-none">{platform.monogram}</span>
           ) : isUrl ? (
@@ -99,18 +127,28 @@ function PostUrlField({ defaultValue }: { defaultValue?: string }) {
         />
       </div>
       <span className="text-xs text-muted-foreground">
-        {platform ? `Post de ${platform.name}.` : "Sirve cualquier red: X, LinkedIn, Instagram, TikTok, YouTube, Threads..."}
+        {platform
+          ? `Post de ${platform.name}.`
+          : "Sirve cualquier red: X, LinkedIn, Instagram, TikTok, YouTube, Threads..."}
       </span>
     </label>
   )
 }
 
-function Field(props: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+function Field(
+  props: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string },
+) {
   const { label, hint, className, ...input } = props
   return (
     <label className="grid min-w-0 gap-2 text-sm">
       <span className="home-label">{label}</span>
-      <input {...input} className={cn("w-full min-w-0 border border-line bg-background px-4 py-3 outline-none focus:border-accent", className)} />
+      <input
+        {...input}
+        className={cn(
+          "w-full min-w-0 border border-line bg-background px-4 py-3 outline-none focus:border-accent",
+          className,
+        )}
+      />
       {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
     </label>
   )

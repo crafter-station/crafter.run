@@ -1,20 +1,23 @@
 import type { Locale } from "@/lib/i18n"
 
 // Copy for the account entry in the navigation and for the sign-in and sign-up pages.
-export const authCopy: Record<Locale, {
-  account: string
-  signInTitle: string
-  signInLede: string
-  signUpTitle: string
-  signUpLede: string
-  noAccount: string
-  join: string
-  haveAccount: string
-  signIn: string
-  metaSignIn: string
-  metaSignUp: string
-  metaDescription: string
-}> = {
+export const authCopy: Record<
+  Locale,
+  {
+    account: string
+    signInTitle: string
+    signInLede: string
+    signUpTitle: string
+    signUpLede: string
+    noAccount: string
+    join: string
+    haveAccount: string
+    signIn: string
+    metaSignIn: string
+    metaSignUp: string
+    metaDescription: string
+  }
+> = {
   en: {
     account: "Account",
     signInTitle: "Sign in to Crafter Station",
@@ -27,7 +30,8 @@ export const authCopy: Record<Locale, {
     signIn: "Sign in",
     metaSignIn: "Sign in",
     metaSignUp: "Join",
-    metaDescription: "Sign in to Crafter Station to publish Ships, keep your profile and join events.",
+    metaDescription:
+      "Sign in to Crafter Station to publish Ships, keep your profile and join events.",
   },
   es: {
     account: "Cuenta",
@@ -41,7 +45,8 @@ export const authCopy: Record<Locale, {
     signIn: "Entra",
     metaSignIn: "Entrar",
     metaSignUp: "Únete",
-    metaDescription: "Entra a Crafter Station para publicar Ships, mantener tu perfil y unirte a eventos.",
+    metaDescription:
+      "Entra a Crafter Station para publicar Ships, mantener tu perfil y unirte a eventos.",
   },
   pt: {
     account: "Conta",
@@ -55,7 +60,8 @@ export const authCopy: Record<Locale, {
     signIn: "Entre",
     metaSignIn: "Entrar",
     metaSignUp: "Junte-se",
-    metaDescription: "Entre na Crafter Station para publicar Ships, manter seu perfil e participar de eventos.",
+    metaDescription:
+      "Entre na Crafter Station para publicar Ships, manter seu perfil e participar de eventos.",
   },
   zh: {
     account: "账户",
@@ -83,6 +89,7 @@ export const authCopy: Record<Locale, {
     signIn: "ログイン",
     metaSignIn: "ログイン",
     metaSignUp: "参加",
-    metaDescription: "Crafter Station にログインして、Ship を公開し、プロフィールを管理し、イベントに参加しましょう。",
+    metaDescription:
+      "Crafter Station にログインして、Ship を公開し、プロフィールを管理し、イベントに参加しましょう。",
   },
 }

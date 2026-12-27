@@ -41,7 +41,11 @@ export function AgentPromptBlock({
     <>
       <pre className={preClassName}>{prompt}</pre>
       <button type="button" onClick={copy} className={buttonClassName}>
-        {copied ? <Check className="size-4 text-accent" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+        {copied ? (
+          <Check className="size-4 text-accent" aria-hidden="true" />
+        ) : (
+          <Copy className="size-4" aria-hidden="true" />
+        )}
         {copied ? copiedLabel : copyLabel}
       </button>
       <span className="sr-only" aria-live="polite">

@@ -5,10 +5,18 @@ import { z } from "zod"
 
 import { getDb } from "@/lib/db"
 import { publishWorkshopQuestionEvent } from "@/lib/portal"
-import { moderatePresentationQuestionSubmission, validatePublicName } from "@/lib/public-submission-validation"
+import {
+  moderatePresentationQuestionSubmission,
+  validatePublicName,
+} from "@/lib/public-submission-validation"
 import { serializeWorkshopQuestion, serializeWorkshopQuestionVote } from "@/lib/workshop-questions"
 
-const boardSlugSchema = z.string().trim().min(2).max(80).regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/)
+const boardSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/)
 
 const submissionSchema = z.object({
   boardSlug: boardSlugSchema.default("workshop"),

@@ -36,7 +36,10 @@ export function GET() {
         `The same data is available over the Model Context Protocol at ${MCP_ENDPOINT}.`,
       ].join("\n"),
       contact: { name: siteConfig.name, url: `${baseUrl}/en/contact` },
-      license: { name: "MIT", url: "https://github.com/crafter-station/crafter.run/blob/main/README.md" },
+      license: {
+        name: "MIT",
+        url: "https://github.com/crafter-station/crafter.run/blob/main/README.md",
+      },
     },
     servers: [{ url: baseUrl, description: "Production" }],
     externalDocs: {
@@ -45,7 +48,10 @@ export function GET() {
     },
     tags: [
       { name: "Docs", description: "Documentation for the open source CLIs and libraries." },
-      { name: "Catalog", description: "Open source repositories, the Crafter network, and community boards." },
+      {
+        name: "Catalog",
+        description: "Open source repositories, the Crafter network, and community boards.",
+      },
       { name: "Agents", description: "Entry points built for autonomous clients." },
     ],
     paths: {
@@ -63,7 +69,8 @@ export function GET() {
           tags: ["Docs"],
           operationId: "getLlmsFullTxt",
           summary: "Full documentation text",
-          description: "Every documentation page concatenated as Markdown. Large; prefer /llms.txt plus /llms.mdx/{slug}.",
+          description:
+            "Every documentation page concatenated as Markdown. Large; prefer /llms.txt plus /llms.mdx/{slug}.",
           responses: { "200": textResponse("The full documentation text.") },
         },
       },
@@ -77,7 +84,8 @@ export function GET() {
               name: "slug",
               in: "path",
               required: true,
-              description: "Page slug without the /docs prefix, for example `trx` or `guides/render-mermaid-cli`. Use `index` for the docs home.",
+              description:
+                "Page slug without the /docs prefix, for example `trx` or `guides/render-mermaid-cli`. Use `index` for the docs home.",
               schema: { type: "string" },
             },
             {
@@ -89,7 +97,10 @@ export function GET() {
             },
           ],
           responses: {
-            "200": { description: "The page source.", content: { "text/markdown": { schema: { type: "string" } } } },
+            "200": {
+              description: "The page source.",
+              content: { "text/markdown": { schema: { type: "string" } } },
+            },
             "404": { description: "No page at that slug." },
           },
         },
@@ -100,8 +111,19 @@ export function GET() {
           operationId: "searchDocs",
           summary: "Search the docs",
           parameters: [
-            { name: "query", in: "query", required: true, description: "Search terms.", schema: { type: "string" } },
-            { name: "locale", in: "query", required: false, schema: { type: "string", enum: [...locales], default: "en" } },
+            {
+              name: "query",
+              in: "query",
+              required: true,
+              description: "Search terms.",
+              schema: { type: "string" },
+            },
+            {
+              name: "locale",
+              in: "query",
+              required: false,
+              schema: { type: "string", enum: [...locales], default: "en" },
+            },
           ],
           responses: {
             "200": jsonResponse("Matching pages and headings.", {
@@ -125,14 +147,18 @@ export function GET() {
           tags: ["Catalog"],
           operationId: "listOssRepos",
           summary: "Tracked open source repositories",
-          description: "The repositories in the Crafter Station open source catalog, as `owner/name`. Revalidated daily.",
+          description:
+            "The repositories in the Crafter Station open source catalog, as `owner/name`. Revalidated daily.",
           responses: {
             "200": jsonResponse("The tracked repositories.", {
               type: "object",
               properties: {
                 schemaVersion: { type: "integer", const: 1 },
                 source: { type: "string" },
-                repos: { type: "array", items: { type: "string", examples: ["crafter-station/petdex"] } },
+                repos: {
+                  type: "array",
+                  items: { type: "string", examples: ["crafter-station/petdex"] },
+                },
               },
               required: ["schemaVersion", "source", "repos"],
             }),
@@ -188,7 +214,12 @@ export function GET() {
           tags: ["Agents"],
           operationId: "getAgentsGuide",
           summary: "How agents should use this site",
-          responses: { "200": { description: "The agent guide.", content: { "text/markdown": { schema: { type: "string" } } } } },
+          responses: {
+            "200": {
+              description: "The agent guide.",
+              content: { "text/markdown": { schema: { type: "string" } } },
+            },
+          },
         },
       },
       "/mcp": {
@@ -198,7 +229,9 @@ export function GET() {
           summary: "Model Context Protocol endpoint",
           description: [
             `Stateless MCP server over Streamable HTTP. Protocol revisions: ${SUPPORTED_PROTOCOL_VERSIONS.join(", ")}.`,
-            `Tools: ${describeTools().map((tool) => tool.name).join(", ")}.`,
+            `Tools: ${describeTools()
+              .map((tool) => tool.name)
+              .join(", ")}.`,
             "Send a JSON-RPC 2.0 request; `tools/list` enumerates the tools with their input schemas.",
           ].join(" "),
           requestBody: {

@@ -39,7 +39,10 @@ export function buildShipsFeed(options: {
     const url = `${baseUrl}/${locale}/ships/${event.ship.slug}`
     const id = event.kind === "published" ? url : `${url}#update-${event.id.split(":")[1]}`
     const label = event.kind === "published" ? options.labels.published : options.labels.update
-    const title = event.kind === "published" ? `${label}: ${event.ship.name}` : `${label}: ${event.ship.name} - ${event.title}`
+    const title =
+      event.kind === "published"
+        ? `${label}: ${event.ship.name}`
+        : `${label}: ${event.ship.name} - ${event.title}`
     return [
       "  <entry>",
       `    <id>${escapeXml(id)}</id>`,

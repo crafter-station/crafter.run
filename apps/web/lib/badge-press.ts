@@ -5,14 +5,22 @@ type Rect = readonly [x: number, y: number, w: number, h: number]
 const INK = [28, 27, 23]
 const SUN = [249, 226, 142]
 
-const inside = (x: number, y: number, [a, b, w, h]: Rect) => x >= a && x < a + w && y >= b && y < b + h
+const inside = (x: number, y: number, [a, b, w, h]: Rect) =>
+  x >= a && x < a + w && y >= b && y < b + h
 
 type Ink = readonly [r: number, g: number, b: number]
 export type PressPalette = { accent: Ink; highlight: Ink }
 
 const screen = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
-export function pressBadge(source: HTMLCanvasElement, { photo, protect = [], palette }: { photo?: Rect; protect?: readonly Rect[]; palette?: PressPalette }) {
+export function pressBadge(
+  source: HTMLCanvasElement,
+  {
+    photo,
+    protect = [],
+    palette,
+  }: { photo?: Rect; protect?: readonly Rect[]; palette?: PressPalette },
+) {
   const { width, height } = source
   const raw = source.getContext("2d")!.getImageData(0, 0, width, height)
   const data = raw.data
@@ -22,7 +30,9 @@ export function pressBadge(source: HTMLCanvasElement, { photo, protect = [], pal
     const x = p % width
     const y = (p / width) | 0
     if (protect.some((rect) => inside(x, y, rect))) continue
-    const r = data[i], g = data[i + 1], b = data[i + 2]
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2]
     const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255
     let c: readonly number[]
     if (palette) {
@@ -35,7 +45,8 @@ export function pressBadge(source: HTMLCanvasElement, { photo, protect = [], pal
         c = l < 0.2 && pore < 0.021 ? palette.highlight : pore > 0.997 ? INK : [r, g, b]
       }
     } else if (l < 0.12) c = rnd() < 0.035 ? [r + 150, g + 145, b + 130] : INK
-    else if (l > 0.86) c = photo && inside(x, y, photo) && r - b < 30 ? SUN : rnd() < 0.005 ? INK : [r, g, b]
+    else if (l > 0.86)
+      c = photo && inside(x, y, photo) && r - b < 30 ? SUN : rnd() < 0.005 ? INK : [r, g, b]
     else c = l < 0.2 + rnd() * 0.62 ? INK : SUN
     const n = (rnd() - 0.5) * 6
     data[i] = c[0] + n

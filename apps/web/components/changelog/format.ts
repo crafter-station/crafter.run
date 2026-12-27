@@ -4,7 +4,12 @@
  */
 import { dateLabel, dateLabelShort, initials, INTL_LOCALE } from "@/components/blog/format"
 import type { EntryAuthor } from "@/components/blog/entry-view"
-import { crafterMember, type ChangelogArea, type ChangelogEntry, type ChangelogKind } from "@/lib/changelog"
+import {
+  crafterMember,
+  type ChangelogArea,
+  type ChangelogEntry,
+  type ChangelogKind,
+} from "@/lib/changelog"
 import { changelogEntryPath } from "@/lib/changelog-paths"
 import type { Locale } from "@/lib/i18n"
 
@@ -73,7 +78,6 @@ export function toView(entry: ChangelogEntry, locale: Locale): ChangelogView {
     ...(entry.locale !== locale ? { entryLocale: entry.locale } : {}),
   }
 }
-
 
 /** Readable label for an evidence URL: host and path without the scheme. */
 export function evidenceLabel(url: string): string {

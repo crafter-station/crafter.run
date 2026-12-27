@@ -66,9 +66,36 @@ export const languageLinks = [
 ] as const
 
 export const stats = [
-  { value: "1000+", label: { en: "WhatsApp community members", es: "Miembros en la comunidad de WhatsApp", pt: "Membros na comunidade do WhatsApp", zh: "WhatsApp 社区成员", ja: "WhatsApp コミュニティのメンバー" } },
-  { value: "50+", label: { en: "Events and hackathons hosted", es: "Eventos y hackathons organizados", pt: "Eventos e hackathons organizados", zh: "举办的活动与黑客松", ja: "開催したイベントとハッカソン" } },
-  { value: "6.5k+", label: { en: "Open-source stars", es: "Estrellas en código abierto", pt: "Estrelas em codigo aberto", zh: "开源 star 数", ja: "オープンソースのスター" } },
+  {
+    value: "1000+",
+    label: {
+      en: "WhatsApp community members",
+      es: "Miembros en la comunidad de WhatsApp",
+      pt: "Membros na comunidade do WhatsApp",
+      zh: "WhatsApp 社区成员",
+      ja: "WhatsApp コミュニティのメンバー",
+    },
+  },
+  {
+    value: "50+",
+    label: {
+      en: "Events and hackathons hosted",
+      es: "Eventos y hackathons organizados",
+      pt: "Eventos e hackathons organizados",
+      zh: "举办的活动与黑客松",
+      ja: "開催したイベントとハッカソン",
+    },
+  },
+  {
+    value: "6.5k+",
+    label: {
+      en: "Open-source stars",
+      es: "Estrellas en código abierto",
+      pt: "Estrelas em codigo aberto",
+      zh: "开源 star 数",
+      ja: "オープンソースのスター",
+    },
+  },
 ] as const
 
 export function getStats(locale: Locale = defaultLocale) {
@@ -110,7 +137,13 @@ export const ecosystem = [
     href: "/universe#research",
   },
   {
-    title: { en: "Open source", es: "Código abierto", pt: "Codigo aberto", zh: "开源", ja: "オープンソース" },
+    title: {
+      en: "Open source",
+      es: "Código abierto",
+      pt: "Codigo aberto",
+      zh: "开源",
+      ja: "オープンソース",
+    },
     body: {
       en: "We build in public and release tools developers actually use, from design systems to AI-native writing and codebase search.",
       es: "Construimos en público y liberamos herramientas que developers realmente usan: sistemas de diseño, escritura con IA y búsqueda de código.",
@@ -121,7 +154,13 @@ export const ecosystem = [
     href: "/oss",
   },
   {
-    title: { en: "Crafter Universe", es: "Universo Crafter", pt: "Universo Crafter", zh: "Crafter 宇宙", ja: "Crafter の世界" },
+    title: {
+      en: "Crafter Universe",
+      es: "Universo Crafter",
+      pt: "Universo Crafter",
+      zh: "Crafter 宇宙",
+      ja: "Crafter の世界",
+    },
     body: {
       en: "Four directions for the same curiosity: Research, Lab, Games, and Station.",
       es: "Cuatro direcciones para una misma curiosidad: Research, Lab, Games y Station.",
@@ -142,11 +181,41 @@ export function getEcosystem(locale: Locale = defaultLocale) {
 }
 
 export const communityOffers = [
-  { en: "Join the WhatsApp community at crafters.chat", es: "Únete a la comunidad de WhatsApp en crafters.chat", pt: "Entre na comunidade do WhatsApp em crafters.chat", zh: "加入 crafters.chat 上的 WhatsApp 社区", ja: "crafters.chat の WhatsApp コミュニティに参加する" },
-  { en: "Join workshops, hackathons, and community gatherings", es: "Participa en workshops, hackathons y encuentros de comunidad", pt: "Participe de workshops, hackathons e encontros da comunidade", zh: "参加工作坊、黑客松与社区聚会", ja: "ワークショップ、ハッカソン、コミュニティの集まりに参加する" },
-  { en: "Learn in workshops and contribute to open projects with the community", es: "Aprende en workshops y contribuye a proyectos abiertos con la comunidad", pt: "Aprenda em workshops e contribua com projetos abertos junto à comunidade", zh: "参加工作坊，与社区一起为开放项目贡献力量", ja: "ワークショップで学び、コミュニティとオープンなプロジェクトに貢献する" },
-  { en: "Ship in public with people who celebrate finished work", es: "Construye en público con personas que celebran el trabajo terminado", pt: "Construa em publico com pessoas que celebram trabalho finalizado", zh: "与庆祝完成之作的人一起公开 ship", ja: "完成した仕事を称え合う仲間と、公開の場でシップする" },
-  { en: "Discover and showcase exceptional LatAm tech talent", es: "Descubre y muestra talento tech excepcional de LatAm", pt: "Descubra e mostre talento tech excepcional do LatAm", zh: "发现并展示拉美出色的技术人才", ja: "ラテンアメリカの卓越したテック人材を見つけ、紹介する" },
+  {
+    en: "Join the WhatsApp community at crafters.chat",
+    es: "Únete a la comunidad de WhatsApp en crafters.chat",
+    pt: "Entre na comunidade do WhatsApp em crafters.chat",
+    zh: "加入 crafters.chat 上的 WhatsApp 社区",
+    ja: "crafters.chat の WhatsApp コミュニティに参加する",
+  },
+  {
+    en: "Join workshops, hackathons, and community gatherings",
+    es: "Participa en workshops, hackathons y encuentros de comunidad",
+    pt: "Participe de workshops, hackathons e encontros da comunidade",
+    zh: "参加工作坊、黑客松与社区聚会",
+    ja: "ワークショップ、ハッカソン、コミュニティの集まりに参加する",
+  },
+  {
+    en: "Learn in workshops and contribute to open projects with the community",
+    es: "Aprende en workshops y contribuye a proyectos abiertos con la comunidad",
+    pt: "Aprenda em workshops e contribua com projetos abertos junto à comunidade",
+    zh: "参加工作坊，与社区一起为开放项目贡献力量",
+    ja: "ワークショップで学び、コミュニティとオープンなプロジェクトに貢献する",
+  },
+  {
+    en: "Ship in public with people who celebrate finished work",
+    es: "Construye en público con personas que celebran el trabajo terminado",
+    pt: "Construa em publico com pessoas que celebram trabalho finalizado",
+    zh: "与庆祝完成之作的人一起公开 ship",
+    ja: "完成した仕事を称え合う仲間と、公開の場でシップする",
+  },
+  {
+    en: "Discover and showcase exceptional LatAm tech talent",
+    es: "Descubre y muestra talento tech excepcional de LatAm",
+    pt: "Descubra e mostre talento tech excepcional do LatAm",
+    zh: "发现并展示拉美出色的技术人才",
+    ja: "ラテンアメリカの卓越したテック人材を見つけ、紹介する",
+  },
 ] as const
 
 export function getCommunityOffers(locale: Locale = defaultLocale) {
@@ -155,11 +224,21 @@ export function getCommunityOffers(locale: Locale = defaultLocale) {
 
 export const collaborations = [
   { name: "OpenAI", logo: "/collaborations/openai.svg", href: "https://openai.com" },
-  { name: "Codex", logo: "/collaborations/codex-dark.png", href: "https://openai.com/codex", preserveLogoColors: true },
+  {
+    name: "Codex",
+    logo: "/collaborations/codex-dark.png",
+    href: "https://openai.com/codex",
+    preserveLogoColors: true,
+  },
   { name: "v0", logo: "/collaborations/v0.png", href: "https://v0.app" },
   { name: "Vercel", logo: "/collaborations/vercel.svg", href: "https://vercel.com" },
   { name: "Supabase", logo: "/collaborations/supabase.svg", href: "https://supabase.com" },
-  { name: "Firecrawl", logo: "/collaborations/firecrawl.svg", href: "https://www.firecrawl.dev", preserveLogoColors: true },
+  {
+    name: "Firecrawl",
+    logo: "/collaborations/firecrawl.svg",
+    href: "https://www.firecrawl.dev",
+    preserveLogoColors: true,
+  },
   { name: "Cursor", logo: "/collaborations/cursor.svg", href: "https://cursor.com" },
   { name: "Wallbit", logo: "/collaborations/wallbit.png", href: "https://www.wallbit.io/en" },
   { name: "Sezzle", logo: "/collaborations/sezzle.png", href: "https://sezzle.com" },
@@ -167,7 +246,13 @@ export const collaborations = [
 ] as const
 
 export const hotReloadEvent = {
-  title: { en: "Hot Reload", es: "Hot Reload", pt: "Hot Reload", zh: "Hot Reload", ja: "Hot Reload" },
+  title: {
+    en: "Hot Reload",
+    es: "Hot Reload",
+    pt: "Hot Reload",
+    zh: "Hot Reload",
+    ja: "Hot Reload",
+  },
   body: {
     en: "Coffee, code and projects around one table. Which country and city should the 2027 tour visit?",
     es: "Café, código y proyectos alrededor de una mesa. ¿Qué país y ciudad quieres que visitemos en la gira de 2027?",
@@ -190,7 +275,13 @@ export const events = [
     },
   },
   {
-    title: { en: "Product launches", es: "Lanzamientos", pt: "Lancamentos", zh: "产品发布", ja: "プロダクトローンチ" },
+    title: {
+      en: "Product launches",
+      es: "Lanzamientos",
+      pt: "Lancamentos",
+      zh: "产品发布",
+      ja: "プロダクトローンチ",
+    },
     body: {
       en: "Community launch moments for tools, open-source projects, and startup collaborations.",
       es: "Momentos de lanzamiento con comunidad para herramientas, proyectos de código abierto y colaboraciones con startups.",
@@ -200,7 +291,13 @@ export const events = [
     },
   },
   {
-    title: { en: "Workshops", es: "Workshops", pt: "Workshops", zh: "工作坊", ja: "ワークショップ" },
+    title: {
+      en: "Workshops",
+      es: "Workshops",
+      pt: "Workshops",
+      zh: "工作坊",
+      ja: "ワークショップ",
+    },
     body: {
       en: "Hands-on sessions around AI, product engineering, design systems, growth, and developer tools.",
       es: "Sesiones prácticas sobre IA, ingeniería de producto, sistemas de diseño, growth y herramientas para developers.",

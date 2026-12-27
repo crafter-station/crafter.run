@@ -99,7 +99,13 @@ async function roundedCard(input: Buffer) {
   return sharp(input, { limitInputPixels: 24_000_000 })
     .resize(CARD_W, CARD_H, { fit: "cover" })
     .ensureAlpha()
-    .composite([{ input: getCardMask(), raw: { width: CARD_W, height: CARD_H, channels: 4 }, blend: "dest-in" }])
+    .composite([
+      {
+        input: getCardMask(),
+        raw: { width: CARD_W, height: CARD_H, channels: 4 },
+        blend: "dest-in",
+      },
+    ])
     .png()
     .toBuffer()
 }
@@ -109,7 +115,9 @@ export async function renderBadgeOg(front: Buffer, back?: Buffer | null): Promis
   const y = Math.round((BADGE_OG_HEIGHT - CARD_H) / 2)
   const shadowPad = 44
   const shadow = await getCardShadow()
-  const base = sharp(getBackdropRaw(), { raw: { width: BADGE_OG_WIDTH, height: BADGE_OG_HEIGHT, channels: 4 } })
+  const base = sharp(getBackdropRaw(), {
+    raw: { width: BADGE_OG_WIDTH, height: BADGE_OG_HEIGHT, channels: 4 },
+  })
 
   if (back) {
     const x1 = Math.round((BADGE_OG_WIDTH - (CARD_W * 2 + CARD_GAP)) / 2)

@@ -9,13 +9,13 @@ description: CLI de macOS + app de barra de menú que mantiene el portátil desp
 
 macOS fuerza el sueño del portátil en el momento en que se cierra la tapa, sin importar qué assertions estén activas. El único interruptor que sobrevive a una tapa cerrada es `pmset disablesleep`, que requiere root y no trae ninguna protección. awake envuelve exactamente ese interruptor con la ergonomía que merece.
 
-| | caffeinate | @crafter/awake |
-|---|---|---|
-| Evitar el sueño por inactividad | Sí | Sí |
-| Sobrevivir a la tapa cerrada | No | Sí |
-| Temporizador de auto-apagado | No | Sí (1h por defecto) |
-| Estado visible en la barra de menú | No | Sí |
-| Salida JSON para agentes | No | Todos los comandos |
+|                                    | caffeinate | @crafter/awake      |
+| ---------------------------------- | ---------- | ------------------- |
+| Evitar el sueño por inactividad    | Sí         | Sí                  |
+| Sobrevivir a la tapa cerrada       | No         | Sí                  |
+| Temporizador de auto-apagado       | No         | Sí (1h por defecto) |
+| Estado visible en la barra de menú | No         | Sí                  |
+| Salida JSON para agentes           | No         | Todos los comandos  |
 
 ## Instalación
 
@@ -53,12 +53,12 @@ awake off --json     # terminaste antes, restaurar el sueño normal
 
 ## Comandos
 
-| Comando | Descripción |
-|---|---|
+| Comando               | Descripción                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------- |
 | `awake on [duración]` | Mantener el Mac despierto (1h por defecto, re-ejecutar reprograma el temporizador) |
-| `awake off` | Restaurar el sueño normal (idempotente) |
-| `awake status` | Estado actual, temporizador, batería |
-| `awake setup` | Autorización única sin contraseña (`--check`, `--uninstall`) |
+| `awake off`           | Restaurar el sueño normal (idempotente)                                            |
+| `awake status`        | Estado actual, temporizador, batería                                               |
+| `awake setup`         | Autorización única sin contraseña (`--check`, `--uninstall`)                       |
 
 ## App de barra de menú
 

@@ -41,9 +41,13 @@ export async function syncReleasesAction(slug: string): Promise<SyncReleasesStat
   try {
     const result = await syncShipForOwner(slug, userId)
     if ("error" in result) return { ok: false, message: "Only the Ship owner can sync releases." }
-    if (result.added.length === 0) return { ok: false, message: syncReasonMessage[result.reason ?? "no-new-releases"] }
+    if (result.added.length === 0)
+      return { ok: false, message: syncReasonMessage[result.reason ?? "no-new-releases"] }
     revalidateShipPages(slug)
-    return { ok: true, message: `${result.added.length} update${result.added.length === 1 ? "" : "s"} added.` }
+    return {
+      ok: true,
+      message: `${result.added.length} update${result.added.length === 1 ? "" : "s"} added.`,
+    }
   } catch {
     return { ok: false, message: "GitHub could not be reached. Try again in a moment." }
   }

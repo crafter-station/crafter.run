@@ -30,11 +30,16 @@ type ThemeSwitcherProps = {
   compact?: boolean
 }
 
-export function ThemeSwitcher({ className, label = "Theme", locale = "en", compact = false }: ThemeSwitcherProps) {
+export function ThemeSwitcher({
+  className,
+  label = "Theme",
+  locale = "en",
+  compact = false,
+}: ThemeSwitcherProps) {
   const t = stationCopy[locale]
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  const mode = mounted ? modes.find((mode) => mode.value === theme)?.value ?? "system" : "system"
+  const mode = mounted ? (modes.find((mode) => mode.value === theme)?.value ?? "system") : "system"
 
   // The server has no way to know the stored theme, so the labels only get
   // their active state after mount. Rendering them inert until then keeps the
@@ -57,7 +62,13 @@ export function ThemeSwitcher({ className, label = "Theme", locale = "en", compa
         <span className={compact ? "station-control-label" : "font-label text-xs"}>{t[mode]}</span>
         <ChevronDown className="station-control-chevron size-3" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "start" : "end"} side="bottom" sideOffset={6} collisionPadding={12} className="station-preference-menu">
+      <DropdownMenuContent
+        align={compact ? "start" : "end"}
+        side="bottom"
+        sideOffset={6}
+        collisionPadding={12}
+        className="station-preference-menu"
+      >
         <DropdownMenuGroup>
           <DropdownMenuRadioGroup value={mounted ? theme : ""} onValueChange={setTheme}>
             <DropdownMenuLabel>{label}</DropdownMenuLabel>
@@ -78,7 +89,13 @@ export function ThemeSwitcher({ className, label = "Theme", locale = "en", compa
 }
 
 /** One-click theme choice for the sidebar: three square segments instead of a menu. */
-export function ThemeSegmented({ label = "Theme", locale = "en" }: { label?: string; locale?: Locale }) {
+export function ThemeSegmented({
+  label = "Theme",
+  locale = "en",
+}: {
+  label?: string
+  locale?: Locale
+}) {
   const t = stationCopy[locale]
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -90,8 +107,16 @@ export function ThemeSegmented({ label = "Theme", locale = "en" }: { label?: str
         const ModeIcon = mode.icon
         const checked = mounted && (theme ?? "system") === mode.value
         return (
-          <button key={mode.value} type="button" role="radio" aria-checked={checked} aria-label={t[mode.value]} title={t[mode.value]}
-            data-checked={checked || undefined} onClick={() => setTheme(mode.value)}>
+          <button
+            key={mode.value}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            aria-label={t[mode.value]}
+            title={t[mode.value]}
+            data-checked={checked || undefined}
+            onClick={() => setTheme(mode.value)}
+          >
             <ModeIcon size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
         )
@@ -103,7 +128,13 @@ export function ThemeSegmented({ label = "Theme", locale = "en" }: { label?: str
 const cycle = { light: "dark", dark: "system", system: "light" } as const
 
 /** One square that cycles light → dark → system on each click; the icon shows the current mode. */
-export function ThemeToggle({ label = "Theme", locale = "en" }: { label?: string; locale?: Locale }) {
+export function ThemeToggle({
+  label = "Theme",
+  locale = "en",
+}: {
+  label?: string
+  locale?: Locale
+}) {
   const t = stationCopy[locale]
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -114,8 +145,13 @@ export function ThemeToggle({ label = "Theme", locale = "en" }: { label?: string
   const Icon = modes.find((item) => item.value === mode)?.icon ?? Monitor
 
   return (
-    <button type="button" className="station-theme-toggle" onClick={() => setTheme(next)}
-      aria-label={`${label}: ${t[mode]}. ${t[next]}`} title={`${label}: ${t[mode]}`}>
+    <button
+      type="button"
+      className="station-theme-toggle"
+      onClick={() => setTheme(next)}
+      aria-label={`${label}: ${t[mode]}. ${t[next]}`}
+      title={`${label}: ${t[mode]}`}
+    >
       <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
     </button>
   )

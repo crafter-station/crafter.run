@@ -25,33 +25,29 @@ export function generateMetadata({ params }: { params: Promise<{ lang: string }>
   return pageMetadata({ params, path: "/", namespace: "home" })
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ lang: string }>
-}) {
+export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = await getTranslations({ locale: lang, namespace: "home" })
 
   return (
-      <main className="station-home flex-1">
-        <HeroContent
-          locale={lang}
-          eventsCta={t("eventsCta")}
-          eventsHref={withLocale("/events", lang)}
-          ossCta={t("ossCta")}
-          ossHref={withLocale("/oss", lang)}
-        />
-        <HomeBackersMarquee locale={lang} />
-        <HomeShippedSection locale={lang} index={1} />
-        <HomeServices locale={lang} index={2} />
-        <HomeOpenSource locale={lang} index={3} />
-        <StationNetwork locale={lang} index={4} />
-        <StationEvents locale={lang} index={5} />
-        <StationJournal locale={lang} index={6} />
-        <StationFaq locale={lang} index={7} />
-        <HomeContact locale={lang} index={8} />
-      </main>
+    <main className="station-home flex-1">
+      <HeroContent
+        locale={lang}
+        eventsCta={t("eventsCta")}
+        eventsHref={withLocale("/events", lang)}
+        ossCta={t("ossCta")}
+        ossHref={withLocale("/oss", lang)}
+      />
+      <HomeBackersMarquee locale={lang} />
+      <HomeShippedSection locale={lang} index={1} />
+      <HomeServices locale={lang} index={2} />
+      <HomeOpenSource locale={lang} index={3} />
+      <StationNetwork locale={lang} index={4} />
+      <StationEvents locale={lang} index={5} />
+      <StationJournal locale={lang} index={6} />
+      <StationFaq locale={lang} index={7} />
+      <HomeContact locale={lang} index={8} />
+    </main>
   )
 }

@@ -29,7 +29,8 @@ export function shipsQuery(view: Partial<ShipsView>): string {
   return text ? `?${text}` : ""
 }
 
-export const isDefaultView = (view: ShipsView) => view.sort === "recent" && !view.live && view.page === 1
+export const isDefaultView = (view: ShipsView) =>
+  view.sort === "recent" && !view.live && view.page === 1
 
 const byActivity = (a: ShipSummary, b: ShipSummary) =>
   Date.parse(lastActivityAt(b)) - Date.parse(lastActivityAt(a)) || a.id.localeCompare(b.id)
@@ -113,7 +114,12 @@ const palettes = [
 export function fallbackCover(name: string) {
   let hash = 0
   for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
-  const words = name.trim().split(/[\s\-_]+/).filter(Boolean)
-  const letters = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase()
+  const words = name
+    .trim()
+    .split(/[\s\-_]+/)
+    .filter(Boolean)
+  const letters = (
+    words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)
+  ).toUpperCase()
   return { palette: palettes[hash % palettes.length], letters, angle: 120 + (hash % 5) * 18 }
 }

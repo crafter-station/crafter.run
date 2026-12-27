@@ -12,7 +12,20 @@ describe("link validation", () => {
   })
 
   test("anything we cannot import is rejected", () => {
-    for (const value of ["", "hola", "foo bar", "localhost:3000", "http://", "ftp://x.dev", "javascript:alert(1)", "https://user:pw@x.dev", "github.com", "https://github.com/railly", "x.d3v", "-bad.com"]) {
+    for (const value of [
+      "",
+      "hola",
+      "foo bar",
+      "localhost:3000",
+      "http://",
+      "ftp://x.dev",
+      "javascript:alert(1)",
+      "https://user:pw@x.dev",
+      "github.com",
+      "https://github.com/railly",
+      "x.d3v",
+      "-bad.com",
+    ]) {
       expect(parseLink(value)).toBeNull()
     }
   })
@@ -27,8 +40,13 @@ describe("several links", () => {
   })
 
   test("the same project counts once, including links already added", () => {
-    expect(tokenizeLinks("https://github.com/Me/Seats.git github.com/me/seats/ x.dev https://x.dev/").valid).toHaveLength(2)
-    expect(tokenizeLinks("me/seats polmarza.com", ["https://github.com/me/seats"]).valid).toEqual(["https://polmarza.com/"])
+    expect(
+      tokenizeLinks("https://github.com/Me/Seats.git github.com/me/seats/ x.dev https://x.dev/")
+        .valid,
+    ).toHaveLength(2)
+    expect(tokenizeLinks("me/seats polmarza.com", ["https://github.com/me/seats"]).valid).toEqual([
+      "https://polmarza.com/",
+    ])
   })
 
   test("blank input has nothing", () => {
@@ -42,7 +60,9 @@ describe("unreachable sites", () => {
     const unreachable = async () => {
       throw new ImportError("siteUnreachable")
     }
-    await expect(importShipFromLink("asdfgithub.com/railly/x", { pageMeta: unreachable })).rejects.toMatchObject({ key: "siteUnreachable" })
+    await expect(
+      importShipFromLink("asdfgithub.com/railly/x", { pageMeta: unreachable }),
+    ).rejects.toMatchObject({ key: "siteUnreachable" })
     const reachable = await importShipFromLink("polmarza.com", { pageMeta: async () => null })
     expect(reachable.fields.website).toBe("https://polmarza.com")
   })

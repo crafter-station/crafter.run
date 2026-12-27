@@ -13,7 +13,9 @@ export function EventPromo({ locale }: { locale: Locale }) {
       <div>
         <h2>{copy.title}</h2>
         <p>{copy.body}</p>
-        <a className="station-button" href={promo.href} target="_blank" rel="noopener noreferrer">{copy.cta}</a>
+        <a className="station-button" href={promo.href} target="_blank" rel="noopener noreferrer">
+          {copy.cta}
+        </a>
       </div>
     </aside>
   )

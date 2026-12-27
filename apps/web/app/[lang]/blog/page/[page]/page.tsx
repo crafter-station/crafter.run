@@ -58,7 +58,11 @@ export async function generateMetadata({
   })
 }
 
-export default async function Page({ params }: { params: Promise<{ lang: string; page: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ lang: string; page: string }>
+}) {
   const { lang, page: raw } = await params
   if (!isLocale(lang)) notFound()
   const page = parsePage(raw, lang)
@@ -71,7 +75,6 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 
   return (
     <>
-
       <main className="journal-page">
         <BlogHero
           locale={lang}
@@ -90,7 +93,6 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
         </BlogIndex>
         <BlogCta locale={lang} t={t} />
       </main>
-
     </>
   )
 }

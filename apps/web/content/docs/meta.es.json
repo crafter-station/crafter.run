@@ -1,11 +1,3 @@
 {
-  "pages": [
-    "index",
-    "trx",
-    "mermaid",
-    "neon-cli",
-    "skillkit",
-    "awake",
-    "guides"
-  ]
+  "pages": ["index", "trx", "mermaid", "neon-cli", "skillkit", "awake", "guides"]
 }

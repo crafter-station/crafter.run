@@ -14,7 +14,8 @@ export const INVITE_SOURCE = "crafter-invite"
 export const WELCOME_FROM = "Railly de Crafter Station <hola@updates.crafter.run>"
 export const WELCOME_REPLY_TO = "railly@crafterstation.com"
 export const WELCOME_SUBJECT = "Ya estás en crafter.run: aquí van tus regalos"
-export const ojitoUrl = (code: string) => `https://ojito.dev/es?code=${encodeURIComponent(code)}&ref=crafter#beta`
+export const ojitoUrl = (code: string) =>
+  `https://ojito.dev/es?code=${encodeURIComponent(code)}&ref=crafter#beta`
 
 type ClerkEmail = { id: string; email_address: string }
 export type ClerkUserCreated = {
@@ -25,13 +26,20 @@ export type ClerkUserCreated = {
   public_metadata?: Record<string, unknown> | null
 }
 
-export type WelcomeConfig = { apiKey?: string; segmentId?: string; ojitoCode?: string; tasteCode?: string; suppress?: string }
+export type WelcomeConfig = {
+  apiKey?: string
+  segmentId?: string
+  ojitoCode?: string
+  tasteCode?: string
+  suppress?: string
+}
 export type WelcomeCodes = { ojitoCode: string; tasteCode: string }
-export type WelcomeResult = { status: "sent" } | { status: "skipped" } | { status: "unavailable" } | { status: "failed" }
+export type WelcomeResult =
+  { status: "sent" } | { status: "skipped" } | { status: "unavailable" } | { status: "failed" }
 
 export function primaryEmail(user: ClerkUserCreated): string | undefined {
   const emails = user.email_addresses ?? []
-  return (emails.find(e => e.id === user.primary_email_address_id) ?? emails[0])?.email_address
+  return (emails.find((e) => e.id === user.primary_email_address_id) ?? emails[0])?.email_address
 }
 
 export function isInvited(user: ClerkUserCreated): boolean {
@@ -39,7 +47,10 @@ export function isInvited(user: ClerkUserCreated): boolean {
 }
 
 const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch)
+  value.replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch,
+  )
 
 export function welcomeHtml(firstName: string | null | undefined, codes: WelcomeCodes): string {
   const hello = firstName?.trim() ? `Hola ${escapeHtml(firstName.trim())},` : "Hola,"
@@ -95,16 +106,28 @@ export function welcomeText(firstName: string | null | undefined, codes: Welcome
   ].join("\n")
 }
 
-function resend(apiKey: string, path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
+function resend(
+  apiKey: string,
+  path: string,
+  init: RequestInit & { headers?: Record<string, string> } = {},
+) {
   return fetch(`${RESEND_API}${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...init.headers },
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      ...init.headers,
+    },
   })
 }
 
-export async function sendInviteWelcome(user: ClerkUserCreated, config: WelcomeConfig): Promise<WelcomeResult> {
+export async function sendInviteWelcome(
+  user: ClerkUserCreated,
+  config: WelcomeConfig,
+): Promise<WelcomeResult> {
   const email = primaryEmail(user)
-  if (!isInvited(user) || !email || isSuppressed(email, config.suppress)) return { status: "skipped" }
+  if (!isInvited(user) || !email || isSuppressed(email, config.suppress))
+    return { status: "skipped" }
   if (!config.apiKey || !config.ojitoCode || !config.tasteCode) return { status: "unavailable" }
   const codes = { ojitoCode: config.ojitoCode, tasteCode: config.tasteCode }
 
@@ -125,11 +148,21 @@ export async function sendInviteWelcome(user: ClerkUserCreated, config: WelcomeC
   if (config.segmentId) {
     const created = await resend(config.apiKey, "/contacts", {
       method: "POST",
-      body: JSON.stringify({ email, first_name: user.first_name ?? undefined, unsubscribed: false, segments: [{ id: config.segmentId }] }),
+      body: JSON.stringify({
+        email,
+        first_name: user.first_name ?? undefined,
+        unsubscribed: false,
+        segments: [{ id: config.segmentId }],
+      }),
     })
     if (!created.ok) {
-      const added = await resend(config.apiKey, `/contacts/${encodeURIComponent(email)}/segments/${config.segmentId}`, { method: "POST" })
-      if (!added.ok) console.error("Welcome contact could not be added to the newsletter segment.", added.status)
+      const added = await resend(
+        config.apiKey,
+        `/contacts/${encodeURIComponent(email)}/segments/${config.segmentId}`,
+        { method: "POST" },
+      )
+      if (!added.ok)
+        console.error("Welcome contact could not be added to the newsletter segment.", added.status)
     }
   }
   return { status: "sent" }

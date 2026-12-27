@@ -55,7 +55,16 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 type Call = { args: string[]; input?: unknown }
 
-function fakeGh(options: { noFolder?: boolean; login?: string; member?: boolean; missing?: boolean; branchExists?: boolean; existing?: string[] } = {}) {
+function fakeGh(
+  options: {
+    noFolder?: boolean
+    login?: string
+    member?: boolean
+    missing?: boolean
+    branchExists?: boolean
+    existing?: string[]
+  } = {},
+) {
   const calls: Call[] = []
   let blobs = 0
   const gh: Gh = async (args, opts) => {
@@ -64,7 +73,8 @@ function fakeGh(options: { noFolder?: boolean; login?: string; member?: boolean;
     const path = args.find((arg) => !arg.startsWith("-") && arg !== "api" && arg !== "POST")!
     if (path === "user") return { stdout: JSON.stringify({ login: options.login ?? "Railly" }) }
     if (path.startsWith("orgs/")) {
-      if (options.member === false) throw new GhError("exit 1", "failed", "gh: Not Found (HTTP 404)")
+      if (options.member === false)
+        throw new GhError("exit 1", "failed", "gh: Not Found (HTTP 404)")
       return { stdout: "" }
     }
     if (path.endsWith("git/ref/heads/changelog/demo")) {
@@ -73,15 +83,28 @@ function fakeGh(options: { noFolder?: boolean; login?: string; member?: boolean;
     }
     if (path.includes("contents/apps/web/content/changelog")) {
       if (options.noFolder) throw new GhError("exit 1", "failed", "gh: Not Found (HTTP 404)")
-      return { stdout: JSON.stringify((options.existing ?? ["2026-10-06-crafter-run-redesign.en.mdx"]).map((name) => ({ name }))) }
+      return {
+        stdout: JSON.stringify(
+          (options.existing ?? ["2026-10-06-crafter-run-redesign.en.mdx"]).map((name) => ({
+            name,
+          })),
+        ),
+      }
     }
-    if (path.endsWith("git/ref/heads/main")) return { stdout: JSON.stringify({ object: { sha: "head1" } }) }
-    if (path.endsWith("git/commits/head1")) return { stdout: JSON.stringify({ tree: { sha: "tree0" } }) }
+    if (path.endsWith("git/ref/heads/main"))
+      return { stdout: JSON.stringify({ object: { sha: "head1" } }) }
+    if (path.endsWith("git/commits/head1"))
+      return { stdout: JSON.stringify({ tree: { sha: "tree0" } }) }
     if (path.endsWith("git/blobs")) return { stdout: JSON.stringify({ sha: `blob${++blobs}` }) }
     if (path.endsWith("git/trees")) return { stdout: JSON.stringify({ sha: "tree1" }) }
     if (path.endsWith("git/commits")) return { stdout: JSON.stringify({ sha: "commit1" }) }
     if (path.endsWith("git/refs")) return { stdout: "{}" }
-    if (path.endsWith("/pulls")) return { stdout: JSON.stringify({ html_url: "https://github.com/crafter-station/crafter.run/pull/999" }) }
+    if (path.endsWith("/pulls"))
+      return {
+        stdout: JSON.stringify({
+          html_url: "https://github.com/crafter-station/crafter.run/pull/999",
+        }),
+      }
     throw new Error(`unexpected gh call ${args.join(" ")}`)
   }
   return { gh, calls }
@@ -97,11 +120,19 @@ const deps = (gh: Gh): Deps => ({
 describe("frontmatter contract", () => {
   test("parses a valid entry and rejects a bad area", () => {
     const valid = {
-      title: "t", summary: "s", date: "2026-11-15", area: "station", kind: "ship", crafters: ["railly"], evidence: [],
+      title: "t",
+      summary: "s",
+      date: "2026-11-15",
+      area: "station",
+      kind: "ship",
+      crafters: ["railly"],
+      evidence: [],
     }
     expect(changelogFrontmatterSchema.safeParse(valid).success).toBe(true)
     expect(changelogFrontmatterSchema.safeParse({ ...valid, area: "nope" }).success).toBe(false)
-    expect(changelogFrontmatterSchema.safeParse({ ...valid, evidence: ["http://x.dev"] }).success).toBe(false)
+    expect(
+      changelogFrontmatterSchema.safeParse({ ...valid, evidence: ["http://x.dev"] }).success,
+    ).toBe(false)
   })
 })
 
@@ -120,7 +151,10 @@ describe("check", () => {
 
   test("fails on missing media and a foreign slug path", () => {
     rmSync(join(dir, "first.webp"))
-    writeFileSync(join(dir, "es.mdx"), front().replace("/changelog/demo/first.webp", "/changelog/other/first.webp"))
+    writeFileSync(
+      join(dir, "es.mdx"),
+      front().replace("/changelog/demo/first.webp", "/changelog/other/first.webp"),
+    )
     const errors = checkEntry(dir).errors.join("\n")
     expect(errors).toContain("/changelog/demo/first.webp is not in the folder")
     expect(errors).toContain("/changelog/other/first.webp must be /changelog/demo/<file>")
@@ -167,21 +201,32 @@ describe("check", () => {
 
 describe("identity", () => {
   test("maps a member to the crafter username, case-insensitive", async () => {
-    const identity = await resolveIdentity({ gh: fakeGh({ login: "RAILLY" }).gh, fetchTeam: async () => team })
+    const identity = await resolveIdentity({
+      gh: fakeGh({ login: "RAILLY" }).gh,
+      fetchTeam: async () => team,
+    })
     expect(identity.username).toBe("railly")
   })
 
   test("rejects a non-member and points to crafter ship", async () => {
-    await expect(resolveIdentity({ gh: fakeGh({ member: false }).gh, fetchTeam: async () => team })).rejects.toThrow("crafter ship")
+    await expect(
+      resolveIdentity({ gh: fakeGh({ member: false }).gh, fetchTeam: async () => team }),
+    ).rejects.toThrow("crafter ship")
   })
 
   test("rejects an org member who is alumni or off the roster", async () => {
-    await expect(resolveIdentity({ gh: fakeGh({ login: "gone" }).gh, fetchTeam: async () => team })).rejects.toThrow("not on the Crafter Station core team")
-    await expect(resolveIdentity({ gh: fakeGh({ login: "stranger" }).gh, fetchTeam: async () => team })).rejects.toThrow("crafter ship")
+    await expect(
+      resolveIdentity({ gh: fakeGh({ login: "gone" }).gh, fetchTeam: async () => team }),
+    ).rejects.toThrow("not on the Crafter Station core team")
+    await expect(
+      resolveIdentity({ gh: fakeGh({ login: "stranger" }).gh, fetchTeam: async () => team }),
+    ).rejects.toThrow("crafter ship")
   })
 
   test("explains how to install gh when it is missing", async () => {
-    await expect(resolveIdentity({ gh: fakeGh({ missing: true }).gh, fetchTeam: async () => team })).rejects.toThrow("cli.github.com")
+    await expect(
+      resolveIdentity({ gh: fakeGh({ missing: true }).gh, fetchTeam: async () => team }),
+    ).rejects.toThrow("cli.github.com")
   })
 })
 
@@ -193,9 +238,15 @@ describe("new", () => {
     expect(en).toContain("  - railly")
     expect(en).toContain("/changelog/fresh-entry/demo.mp4")
     expect(checkEntry(created).errors.join("\n")).toContain("TODO")
-    await expect(scaffold("fresh-entry", { cwd: root }, deps(fakeGh().gh))).rejects.toThrow("already exists")
-    await expect(scaffold("Bad Slug", { cwd: root }, deps(fakeGh().gh))).rejects.toThrow("Invalid slug")
-    await expect(scaffold("ok", { cwd: root, area: "x" }, deps(fakeGh().gh))).rejects.toThrow("Unknown area")
+    await expect(scaffold("fresh-entry", { cwd: root }, deps(fakeGh().gh))).rejects.toThrow(
+      "already exists",
+    )
+    await expect(scaffold("Bad Slug", { cwd: root }, deps(fakeGh().gh))).rejects.toThrow(
+      "Invalid slug",
+    )
+    await expect(scaffold("ok", { cwd: root, area: "x" }, deps(fakeGh().gh))).rejects.toThrow(
+      "Unknown area",
+    )
   })
 
   test("falls back to empty crafters with a warning when gh is missing", async () => {
@@ -223,12 +274,28 @@ describe("submit", () => {
     const url = await submit(dir, { confirm: true }, deps(gh))
     expect(url).toBe("https://github.com/crafter-station/crafter.run/pull/999")
     const posts = calls.filter((call) => call.args.includes("POST"))
-    const targets = posts.map((call) => call.args.find((arg) => arg.startsWith("repos/"))!.replace("repos/crafter-station/crafter.run/", ""))
-    expect(targets).toEqual(["git/blobs", "git/blobs", "git/blobs", "git/trees", "git/commits", "git/refs", "pulls"])
+    const targets = posts.map((call) =>
+      call.args
+        .find((arg) => arg.startsWith("repos/"))!
+        .replace("repos/crafter-station/crafter.run/", ""),
+    )
+    expect(targets).toEqual([
+      "git/blobs",
+      "git/blobs",
+      "git/blobs",
+      "git/trees",
+      "git/commits",
+      "git/refs",
+      "pulls",
+    ])
 
-    const blobs = posts.slice(0, 3).map((call) => call.input as { content: string; encoding: string })
+    const blobs = posts
+      .slice(0, 3)
+      .map((call) => call.input as { content: string; encoding: string })
     expect(blobs.every((blob) => blob.encoding === "base64")).toBe(true)
-    expect(blobs.map((blob) => blob.content)).toContain(Buffer.from([0, 1, 2, 250, 251, 255]).toString("base64"))
+    expect(blobs.map((blob) => blob.content)).toContain(
+      Buffer.from([0, 1, 2, 250, 251, 255]).toString("base64"),
+    )
 
     const tree = posts[3]!.input as { base_tree: string; tree: { path: string; sha: string }[] }
     expect(tree.base_tree).toBe("tree0")
@@ -243,15 +310,21 @@ describe("submit", () => {
     expect(pull).toMatchObject({ title: "Changelog: Demo", head: "changelog/demo", base: "main" })
     expect(pull.body).toContain("## Problem")
     expect(pull.body).toContain("## Visual proof")
-    expect(pull.body).toContain("raw.githubusercontent.com/crafter-station/crafter.run/changelog/demo/apps/web/public/changelog/demo/first.webp")
+    expect(pull.body).toContain(
+      "raw.githubusercontent.com/crafter-station/crafter.run/changelog/demo/apps/web/public/changelog/demo/first.webp",
+    )
   })
 
   test("refuses an existing branch, an existing slug on main, a non-member and invalid entries", async () => {
-    await expect(submit(dir, { confirm: true }, deps(fakeGh({ branchExists: true }).gh))).rejects.toThrow("already exists in")
+    await expect(
+      submit(dir, { confirm: true }, deps(fakeGh({ branchExists: true }).gh)),
+    ).rejects.toThrow("already exists in")
     await expect(
       submit(dir, { confirm: true }, deps(fakeGh({ existing: ["2026-01-01-demo.en.mdx"] }).gh)),
     ).rejects.toThrow('slug "demo" already exists')
-    await expect(submit(dir, { confirm: true }, deps(fakeGh({ member: false }).gh))).rejects.toThrow("crafter ship")
+    await expect(
+      submit(dir, { confirm: true }, deps(fakeGh({ member: false }).gh)),
+    ).rejects.toThrow("crafter ship")
     rmSync(join(dir, "first.webp"))
     const { gh, calls } = fakeGh()
     await expect(submit(dir, { confirm: true }, deps(gh))).rejects.toThrow("Fix the errors")
@@ -265,6 +338,8 @@ describe("submit", () => {
 
   test("refuses a crafter credit that is not on the active roster", async () => {
     writeFileSync(join(dir, "en.mdx"), front().replace("  - railly", "  - railly\n  - gone"))
-    await expect(submit(dir, { confirm: false }, deps(fakeGh().gh))).rejects.toThrow('Crafter "gone"')
+    await expect(submit(dir, { confirm: false }, deps(fakeGh().gh))).rejects.toThrow(
+      'Crafter "gone"',
+    )
   })
 })

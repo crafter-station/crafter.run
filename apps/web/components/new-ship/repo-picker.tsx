@@ -60,24 +60,41 @@ export function RepoPicker({
       {ready.length > 0 ? (
         <div className="ns-ready">
           <p className="ns-ready-head">
-            <strong>{ready.length === 1 ? copy.readyOne : fill(copy.readyMany, { n: ready.length })}</strong>
+            <strong>
+              {ready.length === 1 ? copy.readyOne : fill(copy.readyMany, { n: ready.length })}
+            </strong>
             <span>{copy.readyLede}</span>
           </p>
           {selection ? (
-            <button type="button" className="ob-btn ob-btn-ghost ns-select-all" onClick={() => selection.onSelectAll(ready)}>
+            <button
+              type="button"
+              className="ob-btn ob-btn-ghost ns-select-all"
+              onClick={() => selection.onSelectAll(ready)}
+            >
               {fill(batch.selectAll, { n: ready.length })}
             </button>
           ) : null}
-          <RepoList repos={ready} copy={copy} busy={busy} loading={loading} onPick={onPick} selection={selection} />
+          <RepoList
+            repos={ready}
+            copy={copy}
+            busy={busy}
+            loading={loading}
+            onPick={onPick}
+            selection={selection}
+          />
         </div>
       ) : null}
       <div className="ns-repos-head">
         <div className="ns-repos-title">
           <h3>{title}</h3>
           {selection ? (
-            <button type="button" className="ns-inline" onClick={selection.onExit}>{batch.selectCancel}</button>
+            <button type="button" className="ns-inline" onClick={selection.onExit}>
+              {batch.selectCancel}
+            </button>
           ) : canSelect && onStartSelection ? (
-            <button type="button" className="ns-inline" onClick={onStartSelection}>{batch.selectToggle}</button>
+            <button type="button" className="ns-inline" onClick={onStartSelection}>
+              {batch.selectToggle}
+            </button>
           ) : null}
         </div>
         <p className="ob-hint">{selection ? batch.selectLede : copy.yourReposLede}</p>
@@ -104,16 +121,38 @@ export function RepoPicker({
           />
         </div>
       ) : null}
-      {shown.length > 0 ? <RepoList repos={shown} copy={copy} busy={busy} loading={loading} onPick={onPick} selection={selection} /> : ready.length === 0 ? <p className="ob-hint">{copy.noMatch}</p> : null}
+      {shown.length > 0 ? (
+        <RepoList
+          repos={shown}
+          copy={copy}
+          busy={busy}
+          loading={loading}
+          onPick={onPick}
+          selection={selection}
+        />
+      ) : ready.length === 0 ? (
+        <p className="ob-hint">{copy.noMatch}</p>
+      ) : null}
       {rest.length > shown.length ? (
-        <button type="button" className="ob-btn ob-btn-ghost ns-more" onClick={() => setLimit(limit + REPO_PAGE_SIZE)}>
+        <button
+          type="button"
+          className="ob-btn ob-btn-ghost ns-more"
+          onClick={() => setLimit(limit + REPO_PAGE_SIZE)}
+        >
           {copy.showMore}
         </button>
       ) : null}
       {selection ? (
         <section className="ns-bar" aria-label={batch.review}>
-          <span className="ns-bar-count" aria-live="polite">{fill(batch.selected, { n: selection.selected.size })}</span>
-          <button type="button" className="ob-btn ob-btn-primary" disabled={selection.selected.size === 0} onClick={selection.onReview}>
+          <span className="ns-bar-count" aria-live="polite">
+            {fill(batch.selected, { n: selection.selected.size })}
+          </span>
+          <button
+            type="button"
+            className="ob-btn ob-btn-primary"
+            disabled={selection.selected.size === 0}
+            onClick={selection.onReview}
+          >
             {batch.review}
           </button>
         </section>
@@ -122,13 +161,31 @@ export function RepoPicker({
   )
 }
 
-function RepoList({ repos, copy, busy, loading, onPick, selection }: { repos: RepoOption[]; copy: NewShipCopy["link"]; busy: boolean; loading: string | null; onPick: (repo: RepoOption) => void; selection?: RepoSelection }) {
+function RepoList({
+  repos,
+  copy,
+  busy,
+  loading,
+  onPick,
+  selection,
+}: {
+  repos: RepoOption[]
+  copy: NewShipCopy["link"]
+  busy: boolean
+  loading: string | null
+  onPick: (repo: RepoOption) => void
+  selection?: RepoSelection
+}) {
   return (
     <ul className="ns-repo-list">
       {repos.map((repo) => (
         <li key={repo.fullName}>
           {selection ? (
-            <label className="ns-repo" data-has-ship={repo.hasShip || undefined} data-checked={selection.selected.has(repoSelectionKey(repo)) || undefined}>
+            <label
+              className="ns-repo"
+              data-has-ship={repo.hasShip || undefined}
+              data-checked={selection.selected.has(repoSelectionKey(repo)) || undefined}
+            >
               <input
                 type="checkbox"
                 className="ns-repo-check"
@@ -139,9 +196,15 @@ function RepoList({ repos, copy, busy, loading, onPick, selection }: { repos: Re
               <RepoBody repo={repo} copy={copy} loading={null} />
             </label>
           ) : (
-          <button type="button" className="ns-repo" disabled={busy || repo.hasShip} data-has-ship={repo.hasShip || undefined} onClick={() => onPick(repo)}>
-            <RepoBody repo={repo} copy={copy} loading={loading} />
-          </button>
+            <button
+              type="button"
+              className="ns-repo"
+              disabled={busy || repo.hasShip}
+              data-has-ship={repo.hasShip || undefined}
+              onClick={() => onPick(repo)}
+            >
+              <RepoBody repo={repo} copy={copy} loading={loading} />
+            </button>
           )}
         </li>
       ))}
@@ -149,7 +212,15 @@ function RepoList({ repos, copy, busy, loading, onPick, selection }: { repos: Re
   )
 }
 
-function RepoBody({ repo, copy, loading }: { repo: RepoOption; copy: NewShipCopy["link"]; loading: string | null }) {
+function RepoBody({
+  repo,
+  copy,
+  loading,
+}: {
+  repo: RepoOption
+  copy: NewShipCopy["link"]
+  loading: string | null
+}) {
   return (
     <>
       <span className="ns-repo-main">
@@ -158,13 +229,21 @@ function RepoBody({ repo, copy, loading }: { repo: RepoOption; copy: NewShipCopy
       </span>
       <span className="ns-repo-meta">
         {repo.hasShip ? (
-          <span className="ns-repo-state"><Check aria-hidden="true" />{copy.hasShip}</span>
+          <span className="ns-repo-state">
+            <Check aria-hidden="true" />
+            {copy.hasShip}
+          </span>
         ) : loading === repo.fullName ? (
           <Loader2 className="animate-spin" aria-hidden="true" />
         ) : (
           <>
             {repo.language ? <span>{repo.language}</span> : null}
-            {repo.stars > 0 ? <span className="ns-repo-stars"><Star aria-hidden="true" />{repo.stars}</span> : null}
+            {repo.stars > 0 ? (
+              <span className="ns-repo-stars">
+                <Star aria-hidden="true" />
+                {repo.stars}
+              </span>
+            ) : null}
           </>
         )}
       </span>

@@ -21,7 +21,13 @@ evidence:
 
 gh-ascii convierte un usuario de GitHub en una tarjeta SVG estilo neofetch para el README de tu perfil: tu avatar en arte ASCII junto a estadísticas en vivo. Es para quien quiere un perfil que destaque sin alojar nada. Genera la tuya en [gh.crafter.run](https://gh.crafter.run).
 
-<Clip src="/changelog/gh-ascii/generate.mp4" poster="/changelog/gh-ascii/generate.webp" size="1280x800" alt="Escribiendo un usuario en gh-ascii, generando la tarjeta oscura y cambiando al tema claro" caption="Escribe un usuario, genera y elige un tema." />
+<Clip
+  src="/changelog/gh-ascii/generate.mp4"
+  poster="/changelog/gh-ascii/generate.webp"
+  size="1280x800"
+  alt="Escribiendo un usuario en gh-ascii, generando la tarjeta oscura y cambiando al tema claro"
+  caption="Escribe un usuario, genera y elige un tema."
+/>
 
 ## Tu avatar en ASCII
 
@@ -31,13 +37,23 @@ gh-ascii quita el fondo detrás de la persona y elige cada carácter según cuá
 
 El uptime, los lenguajes, repos, estrellas, commits y contribuciones salen de la API pública de GitHub al generar la tarjeta. Descarga `dark_mode.svg` y `light_mode.svg`, súbelos junto a tu README y refiérelos desde un elemento `<picture>` para que cada tema cargue su tarjeta.
 
-<Figure src="/changelog/gh-ascii/light-card.webp" alt="Tarjeta clara de gh-ascii con avatar ASCII y estadísticas de GitHub, sobre los pasos de descarga" size="1280x800" caption="Los dos temas se descargan como archivos SVG que viven en tu repo." />
+<Figure
+  src="/changelog/gh-ascii/light-card.webp"
+  alt="Tarjeta clara de gh-ascii con avatar ASCII y estadísticas de GitHub, sobre los pasos de descarga"
+  size="1280x800"
+  caption="Los dos temas se descargan como archivos SVG que viven en tu repo."
+/>
 
 ## Siempre al día
 
 Un SVG en el repo es una foto fija. El repo incluye un workflow de GitHub Actions que descarga los dos temas con un cron diario y solo hace commit cuando la tarjeta cambió.
 
-<Mention href="https://github.com/UltimateStrength/ascii-readme" author="Marcos (UltimateStrength)" source="GitHub" quote="Basado en un fork de crafter-station/gh-ascii de Crafter Station. (traducido)" />
+<Mention
+  href="https://github.com/UltimateStrength/ascii-readme"
+  author="Marcos (UltimateStrength)"
+  source="GitHub"
+  quote="Basado en un fork de crafter-station/gh-ascii de Crafter Station. (traducido)"
+/>
 
 ## Pruébalo
 

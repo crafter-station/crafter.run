@@ -14,14 +14,16 @@ export function useIsShipOwner(ownerHandle: string) {
     if (!isLoaded || !userId) return
     let cancelled = false
     getToken()
-      .then((token) => token ? shipsApi<unknown>("/v1/me", token) : null)
+      .then((token) => (token ? shipsApi<unknown>("/v1/me", token) : null))
       .then((body) => {
         if (cancelled || !body) return
         const parsed = meResponseSchema.safeParse(body)
         setIsOwner(parsed.success && parsed.data.member?.handle === ownerHandle)
       })
       .catch(() => {})
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [getToken, isLoaded, ownerHandle, userId])
 
   return isOwner

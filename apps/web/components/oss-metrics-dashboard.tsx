@@ -121,8 +121,18 @@ function formatDelta(value: number | null, locale: string) {
   }).format(value / 100)
 }
 
-function MetricCell({ label, description, value, change, locale }: {
-  label: string; description: string; value: string; change: number | null; locale: string
+function MetricCell({
+  label,
+  description,
+  value,
+  change,
+  locale,
+}: {
+  label: string
+  description: string
+  value: string
+  change: number | null
+  locale: string
 }) {
   return (
     <div className="metric-tile">
@@ -136,8 +146,18 @@ function MetricCell({ label, description, value, change, locale }: {
   )
 }
 
-function FlowRow({ label, pre, post, days, locale }: {
-  label: string; pre: number; post: number; days: number; locale: string
+function FlowRow({
+  label,
+  pre,
+  post,
+  days,
+  locale,
+}: {
+  label: string
+  pre: number
+  post: number
+  days: number
+  locale: string
 }) {
   const beforeRate = rate(pre, days)
   const afterRate = rate(post, days)
@@ -146,9 +166,19 @@ function FlowRow({ label, pre, post, days, locale }: {
   return (
     <div className="flow-row">
       <p>{label}</p>
-      {([["before", beforeRate], ["after", afterRate]] as const).map(([key, value]) => (
+      {(
+        [
+          ["before", beforeRate],
+          ["after", afterRate],
+        ] as const
+      ).map(([key, value]) => (
         <div key={key} className="flow-bar">
-          <span className="flow-track"><span className={`is-${key}`} style={{ width: `${Math.max(3, (value / max) * 100)}%` }} /></span>
+          <span className="flow-track">
+            <span
+              className={`is-${key}`}
+              style={{ width: `${Math.max(3, (value / max) * 100)}%` }}
+            />
+          </span>
           <span className={`flow-num is-${key}`}>{formatNumber(value, locale)}</span>
         </div>
       ))}
@@ -156,8 +186,20 @@ function FlowRow({ label, pre, post, days, locale }: {
   )
 }
 
-function ChangePanel({ label, description, pre, post, days, locale }: {
-  label: string; description: string; pre: number; post: number; days: number; locale: string
+function ChangePanel({
+  label,
+  description,
+  pre,
+  post,
+  days,
+  locale,
+}: {
+  label: string
+  description: string
+  pre: number
+  post: number
+  days: number
+  locale: string
 }) {
   const preRate = rate(pre, days)
   const postRate = rate(post, days)
@@ -168,7 +210,9 @@ function ChangePanel({ label, description, pre, post, days, locale }: {
       <div className="metric-compare">
         <div>
           <p className="figure">{formatNumber(postRate, locale)}</p>
-          <p className="metric-sub mt-2">{formatNumber(preRate, locale)} → {formatNumber(postRate, locale)}</p>
+          <p className="metric-sub mt-2">
+            {formatNumber(preRate, locale)} → {formatNumber(postRate, locale)}
+          </p>
         </div>
         <p className="home-label-sm is-gold">{formatDelta(delta(preRate, postRate), locale)}</p>
       </div>
@@ -177,7 +221,15 @@ function ChangePanel({ label, description, pre, post, days, locale }: {
   )
 }
 
-function RadarCell({ label, description, value }: { label: string; description: string; value: string }) {
+function RadarCell({
+  label,
+  description,
+  value,
+}: {
+  label: string
+  description: string
+  value: string
+}) {
   return (
     <div className="metric-tile">
       <p className="home-label-sm">{label}</p>
@@ -187,12 +239,28 @@ function RadarCell({ label, description, value }: { label: string; description: 
   )
 }
 
-function Section({ id, index, label, title, lede, action, children }: {
-  id: string; index: number; label: string; title: string; lede?: string; action?: ReactNode; children: ReactNode
+function Section({
+  id,
+  index,
+  label,
+  title,
+  lede,
+  action,
+  children,
+}: {
+  id: string
+  index: number
+  label: string
+  title: string
+  lede?: string
+  action?: ReactNode
+  children: ReactNode
 }) {
   return (
     <section aria-labelledby={id}>
-      <HomeHead id={id} index={index} label={label} title={title} lede={lede}>{action}</HomeHead>
+      <HomeHead id={id} index={index} label={label} title={title} lede={lede}>
+        {action}
+      </HomeHead>
       {children}
     </section>
   )
@@ -247,28 +315,54 @@ export function OssMetricsDashboard({
           <div className="inner-hero-side">
             <p>{copy.description}</p>
             <div className="inner-hero-actions">
-              <LocalizedLink href="/oss" locale={locale} className="home-action-link">{copy.catalogCta}</LocalizedLink>
-              <Link href="https://github.com/crafter-station" target="_blank" rel="noopener noreferrer" className="home-action-link">{copy.githubCta}</Link>
+              <LocalizedLink href="/oss" locale={locale} className="home-action-link">
+                {copy.catalogCta}
+              </LocalizedLink>
+              <Link
+                href="https://github.com/crafter-station"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="home-action-link"
+              >
+                {copy.githubCta}
+              </Link>
             </div>
           </div>
         </div>
-        <StatTiles items={[
-          [formatInteger(metrics.repoCount, locale), copy.repos],
-          [formatInteger(metrics.openIssues, locale), copy.openIssues],
-          [formatInteger(metrics.openPrs, locale), copy.openPrs],
-        ]} />
+        <StatTiles
+          items={[
+            [formatInteger(metrics.repoCount, locale), copy.repos],
+            [formatInteger(metrics.openIssues, locale), copy.openIssues],
+            [formatInteger(metrics.openPrs, locale), copy.openPrs],
+          ]}
+        />
       </section>
 
-      <Section id="metrics-signal" index={1} label={`${copy.signalEyebrow} · ${sourceLabel}`} title={copy.signalTitle} lede={copy.signalDescription}
-        action={<span className="home-label">{copy.updated} · {updated}</span>}>
+      <Section
+        id="metrics-signal"
+        index={1}
+        label={`${copy.signalEyebrow} · ${sourceLabel}`}
+        title={copy.signalTitle}
+        lede={copy.signalDescription}
+        action={
+          <span className="home-label">
+            {copy.updated} · {updated}
+          </span>
+        }
+      >
         <div className="signal-tiles tile-grid home-frame" style={cols(4)}>
           <div className="metric-tile">
             <p className="home-label-sm">{copy.daily}</p>
             <p className="figure">{formatDelta(delta(throughputPre, throughputPost), locale)}</p>
           </div>
-          {[[copy.before, throughputPre], [copy.after, throughputPost]].map(([label, value]) => (
+          {[
+            [copy.before, throughputPre],
+            [copy.after, throughputPost],
+          ].map(([label, value]) => (
             <div key={String(label)} className="metric-tile">
-              <p className="home-label-sm">{label} · {copy.daily}</p>
+              <p className="home-label-sm">
+                {label} · {copy.daily}
+              </p>
               <p className="figure">{formatNumber(Number(value), locale)}</p>
             </div>
           ))}
@@ -281,34 +375,88 @@ export function OssMetricsDashboard({
 
       <Section id="metrics-rhythm" index={2} label={copy.metricsEyebrow} title={copy.metricsTitle}>
         <div className="tile-grid home-frame" style={cols(4)}>
-          <MetricCell label={copy.metrics.throughput} description={copy.metrics.throughputDescription}
-            value={formatNumber(throughputPost, locale)} change={delta(throughputPre, throughputPost)} locale={locale} />
-          <MetricCell label={copy.metrics.merges} description={copy.metrics.mergesDescription}
-            value={formatNumber(mergesPost, locale)} change={delta(mergesPre, mergesPost)} locale={locale} />
-          <MetricCell label={copy.metrics.externalClosed} description={copy.metrics.externalClosedDescription}
-            value={formatNumber(externalPost, locale)} change={delta(externalPre, externalPost)} locale={locale} />
-          <MetricCell label={copy.metrics.activeRepos} description={copy.metrics.activeReposDescription}
-            value={`${metrics.post.activeRepos}/${metrics.repoCount}`} change={delta(activePre, activePost)} locale={locale} />
+          <MetricCell
+            label={copy.metrics.throughput}
+            description={copy.metrics.throughputDescription}
+            value={formatNumber(throughputPost, locale)}
+            change={delta(throughputPre, throughputPost)}
+            locale={locale}
+          />
+          <MetricCell
+            label={copy.metrics.merges}
+            description={copy.metrics.mergesDescription}
+            value={formatNumber(mergesPost, locale)}
+            change={delta(mergesPre, mergesPost)}
+            locale={locale}
+          />
+          <MetricCell
+            label={copy.metrics.externalClosed}
+            description={copy.metrics.externalClosedDescription}
+            value={formatNumber(externalPost, locale)}
+            change={delta(externalPre, externalPost)}
+            locale={locale}
+          />
+          <MetricCell
+            label={copy.metrics.activeRepos}
+            description={copy.metrics.activeReposDescription}
+            value={`${metrics.post.activeRepos}/${metrics.repoCount}`}
+            change={delta(activePre, activePost)}
+            locale={locale}
+          />
         </div>
       </Section>
 
-      <Section id="metrics-radar" index={3} label={copy.radar.eyebrow} title={copy.radar.title} lede={copy.radar.description}
-        action={<span className="home-label">{copy.radar.updated} · {radarUpdated}</span>}>
+      <Section
+        id="metrics-radar"
+        index={3}
+        label={copy.radar.eyebrow}
+        title={copy.radar.title}
+        lede={copy.radar.description}
+        action={
+          <span className="home-label">
+            {copy.radar.updated} · {radarUpdated}
+          </span>
+        }
+      >
         <div className="tile-grid home-frame" style={cols(4)}>
-          <RadarCell label={copy.radar.coverage} description={copy.radar.coverageDescription} value={`${radar.summary.successful}/${radar.summary.repoCount}`} />
-          <RadarCell label={copy.radar.reconcile} description={copy.radar.reconcileDescription} value={formatInteger(radar.summary.reconcileCandidates, locale)} />
-          <RadarCell label={copy.radar.review} description={copy.radar.reviewDescription} value={formatInteger(radar.summary.reviewCandidates, locale)} />
-          <RadarCell label={copy.radar.discover} description={copy.radar.discoverDescription} value={formatInteger(radar.summary.discoverRepos, locale)} />
+          <RadarCell
+            label={copy.radar.coverage}
+            description={copy.radar.coverageDescription}
+            value={`${radar.summary.successful}/${radar.summary.repoCount}`}
+          />
+          <RadarCell
+            label={copy.radar.reconcile}
+            description={copy.radar.reconcileDescription}
+            value={formatInteger(radar.summary.reconcileCandidates, locale)}
+          />
+          <RadarCell
+            label={copy.radar.review}
+            description={copy.radar.reviewDescription}
+            value={formatInteger(radar.summary.reviewCandidates, locale)}
+          />
+          <RadarCell
+            label={copy.radar.discover}
+            description={copy.radar.discoverDescription}
+            value={formatInteger(radar.summary.discoverRepos, locale)}
+          />
           <div className="tile-wide">
             <p className="home-label-sm">{copy.radar.delta}</p>
             <p className="metric-sub mt-3">
-              +{formatInteger(radar.summary.added, locale)} {copy.radar.added} · {formatInteger(radar.summary.changed, locale)} {copy.radar.changed} · {formatInteger(radar.summary.resolved, locale)} {copy.radar.resolved}
+              +{formatInteger(radar.summary.added, locale)} {copy.radar.added} ·{" "}
+              {formatInteger(radar.summary.changed, locale)} {copy.radar.changed} ·{" "}
+              {formatInteger(radar.summary.resolved, locale)} {copy.radar.resolved}
             </p>
           </div>
         </div>
       </Section>
 
-      <Section id="metrics-flow" index={4} label={copy.flowEyebrow} title={copy.flowTitle} lede={copy.flowDescription}>
+      <Section
+        id="metrics-flow"
+        index={4}
+        label={copy.flowEyebrow}
+        title={copy.flowTitle}
+        lede={copy.flowDescription}
+      >
         <div className="flow-table home-frame">
           <div className="flow-head home-label-sm">
             <span />
@@ -319,25 +467,79 @@ export function OssMetricsDashboard({
             <span>{copy.before}</span>
             <span className="is-after">{copy.after}</span>
           </div>
-          <FlowRow label={copy.issuesOpened} pre={metrics.pre.issuesOpened} post={metrics.post.issuesOpened} days={metrics.windowDays} locale={locale} />
-          <FlowRow label={copy.issuesClosed} pre={metrics.pre.issuesClosed} post={metrics.post.issuesClosed} days={metrics.windowDays} locale={locale} />
-          <FlowRow label={copy.prsOpened} pre={metrics.pre.prsOpened} post={metrics.post.prsOpened} days={metrics.windowDays} locale={locale} />
-          <FlowRow label={copy.prsClosed} pre={metrics.pre.prsClosed} post={metrics.post.prsClosed} days={metrics.windowDays} locale={locale} />
+          <FlowRow
+            label={copy.issuesOpened}
+            pre={metrics.pre.issuesOpened}
+            post={metrics.post.issuesOpened}
+            days={metrics.windowDays}
+            locale={locale}
+          />
+          <FlowRow
+            label={copy.issuesClosed}
+            pre={metrics.pre.issuesClosed}
+            post={metrics.post.issuesClosed}
+            days={metrics.windowDays}
+            locale={locale}
+          />
+          <FlowRow
+            label={copy.prsOpened}
+            pre={metrics.pre.prsOpened}
+            post={metrics.post.prsOpened}
+            days={metrics.windowDays}
+            locale={locale}
+          />
+          <FlowRow
+            label={copy.prsClosed}
+            pre={metrics.pre.prsClosed}
+            post={metrics.post.prsClosed}
+            days={metrics.windowDays}
+            locale={locale}
+          />
         </div>
       </Section>
 
-      <Section id="metrics-acquisition" index={5} label={copy.acquisitionEyebrow} title={copy.acquisitionTitle} lede={copy.acquisitionDescription}>
+      <Section
+        id="metrics-acquisition"
+        index={5}
+        label={copy.acquisitionEyebrow}
+        title={copy.acquisitionTitle}
+        lede={copy.acquisitionDescription}
+      >
         <div className="tile-grid home-frame" style={cols(3)}>
-          <ChangePanel label={copy.externalOpened} description={copy.externalOpenedDescription}
-            pre={metrics.pre.externalPrsOpened} post={metrics.post.externalPrsOpened} days={metrics.windowDays} locale={locale} />
-          <ChangePanel label={copy.externalResolved} description={copy.externalResolvedDescription}
-            pre={metrics.pre.externalPrsClosed} post={metrics.post.externalPrsClosed} days={metrics.windowDays} locale={locale} />
-          <ChangePanel label={copy.backlog} description={copy.backlogDescription}
-            pre={metrics.pre.netBacklog} post={metrics.post.netBacklog} days={metrics.windowDays} locale={locale} />
+          <ChangePanel
+            label={copy.externalOpened}
+            description={copy.externalOpenedDescription}
+            pre={metrics.pre.externalPrsOpened}
+            post={metrics.post.externalPrsOpened}
+            days={metrics.windowDays}
+            locale={locale}
+          />
+          <ChangePanel
+            label={copy.externalResolved}
+            description={copy.externalResolvedDescription}
+            pre={metrics.pre.externalPrsClosed}
+            post={metrics.post.externalPrsClosed}
+            days={metrics.windowDays}
+            locale={locale}
+          />
+          <ChangePanel
+            label={copy.backlog}
+            description={copy.backlogDescription}
+            pre={metrics.pre.netBacklog}
+            post={metrics.post.netBacklog}
+            days={metrics.windowDays}
+            locale={locale}
+          />
         </div>
       </Section>
 
-      <Section id="metrics-distribution" index={6} label={copy.distributionEyebrow} title={copy.distributionTitle} lede={copy.distributionDescription}>
+      <Section
+        id="metrics-distribution"
+        index={6}
+        label={copy.distributionEyebrow}
+        title={copy.distributionTitle}
+        lede={copy.distributionDescription}
+      >
         <div className="dist-grid tile-grid home-frame">
           <div className="metric-tile">
             <p className="home-label-sm">{copy.concentration}</p>
@@ -353,7 +555,9 @@ export function OssMetricsDashboard({
               {metrics.post.closuresByRepo.slice(0, 8).map((repo) => (
                 <div key={repo.repo}>
                   <span className="dist-name">{repo.repo}</span>
-                  <span className="dist-bar"><span style={{ width: `${Math.max(4, (repo.count / maxClosures) * 100)}%` }} /></span>
+                  <span className="dist-bar">
+                    <span style={{ width: `${Math.max(4, (repo.count / maxClosures) * 100)}%` }} />
+                  </span>
                   <span className="dist-count">{repo.count}</span>
                 </div>
               ))}
@@ -362,7 +566,13 @@ export function OssMetricsDashboard({
         </div>
       </Section>
 
-      <Section id="metrics-method" index={7} label={copy.methodologyEyebrow} title={copy.methodologyTitle} lede={copy.methodologyDescription}>
+      <Section
+        id="metrics-method"
+        index={7}
+        label={copy.methodologyEyebrow}
+        title={copy.methodologyTitle}
+        lede={copy.methodologyDescription}
+      >
         <ol className="tile-grid tile-grid-2 home-frame" style={cols(2)}>
           {copy.methodologyItems.map((item, index) => (
             <li key={item} className="method-item">
@@ -373,8 +583,18 @@ export function OssMetricsDashboard({
         </ol>
       </Section>
 
-      <Section id="metrics-contribute" index={8} label={copy.contributeEyebrow} title={copy.contributeTitle} lede={copy.contributeDescription}
-        action={<LocalizedLink href="/oss" locale={locale} className="hero-cta">{copy.contributeCta}</LocalizedLink>}>
+      <Section
+        id="metrics-contribute"
+        index={8}
+        label={copy.contributeEyebrow}
+        title={copy.contributeTitle}
+        lede={copy.contributeDescription}
+        action={
+          <LocalizedLink href="/oss" locale={locale} className="hero-cta">
+            {copy.contributeCta}
+          </LocalizedLink>
+        }
+      >
         {null}
       </Section>
     </>

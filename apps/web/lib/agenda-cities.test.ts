@@ -7,7 +7,9 @@ describe("agendaCity", () => {
     expect(agendaCity("Tecsup, José Luis Bustamante 04009, Peru")?.code).toBe("AQP")
     expect(agendaCity("Miraflores, Peru")?.code).toBe("LIM")
     expect(agendaCity("Colo Coffee Usaquen, Cra. 6a #117-26, Usaquén, Bogotá")?.code).toBe("BOG")
-    expect(agendaCity("Vedia 3892, C1430CXD Cdad. Autónoma de Buenos Aires, Argentina")?.code).toBe("BUE")
+    expect(agendaCity("Vedia 3892, C1430CXD Cdad. Autónoma de Buenos Aires, Argentina")?.code).toBe(
+      "BUE",
+    )
   })
   test("does not guess", () => {
     expect(agendaCity("Plaza La Quadra, Av. Quito y Madrid &, Santo Domingo, Ecuador")).toBeNull()

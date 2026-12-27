@@ -17,13 +17,11 @@ export function Team({ locale }: { locale: Locale }) {
           <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
             One team, many timezones
           </p>
-          <h3 className="mt-3 text-3xl tracking-tight md:text-4xl">
-            Senior operators only
-          </h3>
+          <h3 className="mt-3 text-3xl tracking-tight md:text-4xl">Senior operators only</h3>
           <p className="mt-4 text-balance text-muted-foreground">
-            We stay deliberately small so every project gets senior eyes from
-            day one. No layers. No handoffs. Just the people who will actually
-            ship it, across the Americas, working as one team.
+            We stay deliberately small so every project gets senior eyes from day one. No layers. No
+            handoffs. Just the people who will actually ship it, across the Americas, working as one
+            team.
           </p>
         </div>
       </Container>

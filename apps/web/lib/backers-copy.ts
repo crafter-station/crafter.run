@@ -2,7 +2,8 @@ import type { Locale } from "@/lib/i18n"
 
 const es = {
   title: "Quién hizo posible cada evento",
-  summary: (partners: number, events: number) => `${partners} empresas e instituciones en ${events} hackathons.`,
+  summary: (partners: number, events: number) =>
+    `${partners} empresas e instituciones en ${events} hackathons.`,
   raised: (amount: string) => `${amount} recaudados`,
   backers: (n: number) => (n === 1 ? "1 aliado" : `${n} aliados`),
   all: "Ver todos los hackathons",
@@ -10,7 +11,8 @@ const es = {
 
 const en: typeof es = {
   title: "Who backed each event",
-  summary: (partners, events) => `${partners} companies and institutions across ${events} hackathons.`,
+  summary: (partners, events) =>
+    `${partners} companies and institutions across ${events} hackathons.`,
   raised: (amount) => `${amount} raised`,
   backers: (n) => (n === 1 ? "1 backer" : `${n} backers`),
   all: "See every hackathon",

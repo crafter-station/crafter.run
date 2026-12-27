@@ -16,21 +16,35 @@ const drawings: Array<[string, React.ReactElement, string]> = [
   ["oss", <OpenSourceAssembly />, "#294135"],
   ["bounties", <BountyArtwork />, "#76532c"],
   ["petdex", <OssProjectArt name="petdex" />, "#324b3e"],
-  ...(["people", "conversation", "research", "workshop", "ships", "brand", "events"] as PageArtwork[])
-    .map((kind): [string, React.ReactElement, string] => [kind, <StationPageArt kind={kind} />, "#4b5543"]),
-  ...["magic", "free-tier", "whatsapp", "coding-agent", "agents-can-read", "signal"]
-    .map((slug): [string, React.ReactElement, string] => [`journal-${slug}`, <JournalArtwork slug={slug} />, "#665277"]),
+  ...(
+    ["people", "conversation", "research", "workshop", "ships", "brand", "events"] as PageArtwork[]
+  ).map((kind): [string, React.ReactElement, string] => [
+    kind,
+    <StationPageArt key={kind} kind={kind} />,
+    "#4b5543",
+  ]),
+  ...["magic", "free-tier", "whatsapp", "coding-agent", "agents-can-read", "signal"].map(
+    (slug): [string, React.ReactElement, string] => [
+      `journal-${slug}`,
+      <JournalArtwork key={slug} slug={slug} />,
+      "#665277",
+    ],
+  ),
 ]
 const colors: Record<string, string> = {
-  "--page-art-paper": "#faf8ef", "--page-art-lilac": "#dcd2e8",
-  "--page-art-green": "#d7e2c5", "--page-art-yellow": "#f0e0a1",
-  "--cover-paper": "#f9f4fc", "--cover-accent": "#d4c3e2",
+  "--page-art-paper": "#faf8ef",
+  "--page-art-lilac": "#dcd2e8",
+  "--page-art-green": "#d7e2c5",
+  "--page-art-yellow": "#f0e0a1",
+  "--cover-paper": "#f9f4fc",
+  "--cover-accent": "#d4c3e2",
 }
 async function main() {
   await mkdir(destination, { recursive: true })
   for (const [name, element, ink] of drawings) {
     const markup = renderToStaticMarkup(element)
-    let svg = markup.slice(markup.indexOf("<svg"), markup.lastIndexOf("</svg>") + 6)
+    let svg = markup
+      .slice(markup.indexOf("<svg"), markup.lastIndexOf("</svg>") + 6)
       .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
       .replaceAll("currentColor", ink)
       .replace(/var\((--[\w-]+)\)/g, (_, token: string) => colors[token] ?? ink)
@@ -44,4 +58,7 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1 })
+main().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})

@@ -18,22 +18,38 @@ export async function HomeOpenSource({ locale, index }: { locale: Locale; index:
 
   return (
     <section className="home-oss" aria-labelledby="home-oss-title">
-      <HomeHead id="home-oss-title" index={index} label={t.sections.openSource} title={t.ossTitle} lede={t.ossBody}>
-        <Link href={withLocale("/oss", locale)} className="home-action-link">{t.ossCta}</Link>
+      <HomeHead
+        id="home-oss-title"
+        index={index}
+        label={t.sections.openSource}
+        title={t.ossTitle}
+        lede={t.ossBody}
+      >
+        <Link href={withLocale("/oss", locale)} className="home-action-link">
+          {t.ossCta}
+        </Link>
       </HomeHead>
       <div className="home-oss-panel home-frame">
         <div className="home-oss-total">
           <strong>{number.format(stars)}</strong>
           <span className="home-label">{t.ossStars}</span>
-          <span className="home-label-sm">{repos.length} {t.ossRepos}</span>
+          <span className="home-label-sm">
+            {repos.length} {t.ossRepos}
+          </span>
         </div>
         <figure className="home-oss-chart">
           <ol>
             {chart.map((repo) => (
               <li key={repo.repo}>
                 <a href={repo.url} target="_blank" rel="noopener noreferrer">
-                  <span className="home-oss-name"><RepoLogo name={repo.name} size="sm" />{repo.name}</span>
-                  <span className="home-oss-bar" style={{ "--share": repo.stars / max } as React.CSSProperties} />
+                  <span className="home-oss-name">
+                    <RepoLogo name={repo.name} size="sm" />
+                    {repo.name}
+                  </span>
+                  <span
+                    className="home-oss-bar"
+                    style={{ "--share": repo.stars / max } as React.CSSProperties}
+                  />
                   <span className="home-oss-count">{number.format(repo.stars)}</span>
                 </a>
               </li>

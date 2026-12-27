@@ -17,11 +17,18 @@ const raw: unknown = JSON.parse(readFileSync(path, "utf8"))
 if (!Array.isArray(raw)) throw new Error("Expected a JSON array of assets.")
 const assets = raw.map((row, index) => {
   const parsed = assetInput.safeParse({ status: "unknown", visibility: "core", access: [], ...row })
-  if (!parsed.success) throw new Error(`Row ${index}: ${parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`).join("; ")}`)
+  if (!parsed.success)
+    throw new Error(
+      `Row ${index}: ${parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`).join("; ")}`,
+    )
   return parsed.data
 })
 
-console.log(assets.map((asset) => `${asset.kind.padEnd(8)} ${asset.status.padEnd(8)} ${asset.slug}`).join("\n"))
+console.log(
+  assets
+    .map((asset) => `${asset.kind.padEnd(8)} ${asset.status.padEnd(8)} ${asset.slug}`)
+    .join("\n"),
+)
 if (dryRun) process.exit(0)
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.")
 
@@ -30,6 +37,9 @@ for (const asset of assets) {
   await db
     .insert(teamAssets)
     .values(asset)
-    .onConflictDoUpdate({ target: teamAssets.slug, set: { ...asset, updatedAt: new Date().toISOString() } })
+    .onConflictDoUpdate({
+      target: teamAssets.slug,
+      set: { ...asset, updatedAt: new Date().toISOString() },
+    })
 }
 console.log(`Saved ${assets.length} assets.`)

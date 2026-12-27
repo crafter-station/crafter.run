@@ -18,7 +18,10 @@ export async function GET() {
 
   // The changelog in English, newest first, so a model reading one file can
   // answer "what has Crafter Station shipped" without a second request.
-  const tr = (await getTranslations({ locale: "en", namespace: "pages.changelog" })) as unknown as Tr
+  const tr = (await getTranslations({
+    locale: "en",
+    namespace: "pages.changelog",
+  })) as unknown as Tr
   const changes = getIndexEntries("en").map((entry) => entryMarkdown(entry, "en", tr))
 
   return new Response([...sections, ...changes].join("\n\n---\n\n"), {

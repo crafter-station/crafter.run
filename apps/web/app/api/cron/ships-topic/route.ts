@@ -22,7 +22,10 @@ export async function GET(request: NextRequest) {
   try {
     report = await scanTopic({ dryRun })
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "Topic scan failed" }, { status: 502 })
+    return Response.json(
+      { error: error instanceof Error ? error.message : "Topic scan failed" },
+      { status: 502 },
+    )
   }
 
   if (!dryRun && report.updatesCreated) {

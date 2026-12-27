@@ -11,8 +11,12 @@ export async function submitEventAccess(slug: string, input: unknown) {
   const result = await saveEventAccess(slug, input, {
     guest: async (id, calendar) => {
       const { user, check } = await getEventGuest(id, calendar)
-      return { userId: user?.id ?? null, approved: check?.status === "approved",
-        unavailable: check?.status === "unavailable", email: check?.status === "approved" ? check.email : undefined }
+      return {
+        userId: user?.id ?? null,
+        approved: check?.status === "approved",
+        unavailable: check?.status === "unavailable",
+        email: check?.status === "approved" ? check.email : undefined,
+      }
     },
     save: writeAccess,
   })

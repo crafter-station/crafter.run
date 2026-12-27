@@ -50,8 +50,7 @@ export function InteractiveLines({
         }
         const linePos = (i / (lines.length - 1)) * dim
         const distance = Math.abs(cursor - linePos)
-        const opacity =
-          distance >= FADE_THRESHOLD ? 1 : Math.max(0, distance / FADE_THRESHOLD)
+        const opacity = distance >= FADE_THRESHOLD ? 1 : Math.max(0, distance / FADE_THRESHOLD)
         line.style.opacity = String(opacity)
       }
     }

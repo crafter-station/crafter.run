@@ -27,18 +27,18 @@ Captions are enough. Downloading the video usually returns HTTP 403 without an i
 
 Observed in one Spanish workshop, all of which would have shipped as fact:
 
-| Caption said | Actually |
-| --- | --- |
-| Capso, Capsu, Capsulo | Kapso |
-| Appstash, Appstage | Upstash |
-| Langfields, Glanfius | Langfuse |
-| Driel, Drizel | Drizzle |
-| Bzero, Visiro, vier | v0 |
-| un seis | UnoCSS |
-| TTAC | TanStack |
-| recent | Resend |
-| Tilio | Twilio |
-| WhatsApp Webpers | WhatsApp web wrappers |
+| Caption said          | Actually              |
+| --------------------- | --------------------- |
+| Capso, Capsu, Capsulo | Kapso                 |
+| Appstash, Appstage    | Upstash               |
+| Langfields, Glanfius  | Langfuse              |
+| Driel, Drizel         | Drizzle               |
+| Bzero, Visiro, vier   | v0                    |
+| un seis               | UnoCSS                |
+| TTAC                  | TanStack              |
+| recent                | Resend                |
+| Tilio                 | Twilio                |
+| WhatsApp Webpers      | WhatsApp web wrappers |
 
 Read the transcript in full, list every proper noun, and verify each against a live source before writing it. A wrong product name ranks for nothing, gets cited for nothing, and publishes an error under a named author.
 

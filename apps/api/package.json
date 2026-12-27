@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --hot src/dev.ts",
-    "build": "bun build src/index.ts --outfile dist/index.js --target node && tsc --noEmit",
+    "build": "bun build src/index.ts --outfile dist/index.js --target node && bun check --no-script",
     "start": "bun run src/dev.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@clerk/backend": "^3.16.4",

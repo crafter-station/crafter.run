@@ -21,7 +21,11 @@ async function getGuest(eventId: string, email: string, apiKey: string) {
   // Luma allows 200 requests a minute per calendar and blocks for a minute past that
   // (https://docs.luma.com/reference/rate-limits); every page view and action asks again,
   // so one answer per guest is reused for that same minute.
-  const response = await fetch(url, { headers: { "x-luma-api-key": apiKey }, next: { revalidate: 60 }, signal: AbortSignal.timeout(8000) })
+  const response = await fetch(url, {
+    headers: { "x-luma-api-key": apiKey },
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(8000),
+  })
   if (response.status === 404 || response.status === 400) return null
   if (!response.ok) throw new Error(`Luma guest lookup failed with ${response.status}`)
   return (await response.json()) as {
@@ -34,7 +38,11 @@ async function getGuest(eventId: string, email: string, apiKey: string) {
 
 /* Checks every verified email on the account, so a member signed in with a
    different address than the one they used on Luma still gets through. */
-export async function checkLumaGuest(eventId: string, emails: string[], calendar: GuestSource = "default"): Promise<GuestCheck> {
+export async function checkLumaGuest(
+  eventId: string,
+  emails: string[],
+  calendar: GuestSource = "default",
+): Promise<GuestCheck> {
   if (calendar === "list") return checkListedGuest(eventId, emails)
   const apiKey = calendar === "codex" ? env.LUMA_CODEX_API_KEY : env.LUMA_API_KEY
   if (!apiKey) return { status: "unavailable" }
@@ -47,8 +55,15 @@ export async function checkLumaGuest(eventId: string, emails: string[], calendar
       const guest = await getGuest(eventId, email, apiKey)
       if (!guest) continue
       if (guest.approval_status === "approved") {
-        await saveGuest(eventId, email, guest.user_name, "approved").catch((error) => console.warn("[luma] could not save guest", error))
-        return { status: "approved", email, name: guest.user_name, checkedIn: guest.event_tickets?.some((ticket) => ticket.checked_in_at) ?? false }
+        await saveGuest(eventId, email, guest.user_name, "approved").catch((error) =>
+          console.warn("[luma] could not save guest", error),
+        )
+        return {
+          status: "approved",
+          email,
+          name: guest.user_name,
+          checkedIn: guest.event_tickets?.some((ticket) => ticket.checked_in_at) ?? false,
+        }
       }
       pending ??= { status: "not-approved", email, approvalStatus: guest.approval_status }
     }

@@ -85,10 +85,16 @@ const frontmatterSchema = z.object({
     .optional(),
   og: z
     .string()
-    .refine((value) => value.startsWith("/") || value.startsWith("https://"), "og must be a root-relative path or an https:// URL")
+    .refine(
+      (value) => value.startsWith("/") || value.startsWith("https://"),
+      "og must be a root-relative path or an https:// URL",
+    )
     .optional(),
   /** Header band colour, matched to the hero artwork's background so the two meet without a seam. */
-  band: z.string().regex(/^#[0-9a-f]{6}$/i, "band must be a #rrggbb colour").optional(),
+  band: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i, "band must be a #rrggbb colour")
+    .optional(),
   kind: z.enum(BLOG_KINDS),
   authors: z
     .array(z.string())
@@ -194,7 +200,11 @@ export function getSlugs(): string[] {
 
 /** Locales a given post is actually written in, in site order. */
 export function postLocales(slug: string): Locale[] {
-  const written = new Set(allPosts().filter((post) => post.slug === slug).map((post) => post.locale))
+  const written = new Set(
+    allPosts()
+      .filter((post) => post.slug === slug)
+      .map((post) => post.locale),
+  )
   return locales.filter((locale) => written.has(locale))
 }
 

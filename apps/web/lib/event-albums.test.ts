@@ -30,29 +30,41 @@ test("Hot Reload links keep the locale and open the satellite, not local photo r
 
 test("only known Luma entries link to the matching Hot Reload edition", () => {
   const event: Hack0Event = {
-    id: "example", title: "Hot Reload", url: "https://luma.com/unrelated", href: "https://hack0.dev/eventos/unrelated",
-    allDay: false, startAt: "", endAt: "", host: "", location: "",
+    id: "example",
+    title: "Hot Reload",
+    url: "https://luma.com/unrelated",
+    href: "https://hack0.dev/eventos/unrelated",
+    allDay: false,
+    startAt: "",
+    endAt: "",
+    host: "",
+    location: "",
   }
   expect(linkHotReloadEvent(event, "es")).toBe(event)
   for (const locale of locales) {
-    for (const [number, url] of [[1, "https://lu.ma/7o3puw27/"], [2, "https://luma.com/hack0-5u0o?ref=calendar"]] as const) {
+    for (const [number, url] of [
+      [1, "https://lu.ma/7o3puw27/"],
+      [2, "https://luma.com/hack0-5u0o?ref=calendar"],
+    ] as const) {
       expect(linkHotReloadEvent({ ...event, url }, locale)).toEqual({
-        ...event, url, href: `https://hotreload.crafter.run/${locale}/${number}`,
+        ...event,
+        url,
+        href: `https://hotreload.crafter.run/${locale}/${number}`,
       })
     }
   }
 })
 
 test("the local gallery and homepage bento keep working DevDay photos and share links", () => {
-  expect(eventAlbums().some(album => album.id === "devday-lima")).toBe(true)
+  expect(eventAlbums().some((album) => album.id === "devday-lima")).toBe(true)
   for (const locale of locales) {
     const photos = albumPhotos(locale)
-    expect(photos.some(photo => photo.album.startsWith("hot-reload"))).toBe(false)
-    const byKey = new Set(photos.map(photo => photo.key))
+    expect(photos.some((photo) => photo.album.startsWith("hot-reload"))).toBe(false)
+    const byKey = new Set(photos.map((photo) => photo.key))
     const bento = mixedBento(locale)
     expect(bento).toHaveLength(5)
     for (const tile of bento) expect(byKey.has(tile.key)).toBe(true)
-    for (const item of photos.filter(photo => photo.album === "devday-lima")) {
+    for (const item of photos.filter((photo) => photo.album === "devday-lima")) {
       expect(item.share).toContain(`https://crafter.run/${locale}/events/devday-lima/gallery#`)
       if (locale !== "es") continue
       for (const src of [item.src, item.thumb, item.depth]) {

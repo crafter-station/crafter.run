@@ -17,7 +17,10 @@ export function hotReloadAdminLinks(lang: Locale) {
   ]
 }
 
-export const adminEventsCopy: Record<Locale, { events: string; approved: string; unannounced: string }> = {
+export const adminEventsCopy: Record<
+  Locale,
+  { events: string; approved: string; unannounced: string }
+> = {
   en: { events: "Events", approved: "approved on Luma", unannounced: "Date to be announced" },
   es: { events: "Eventos", approved: "aprobados en Luma", unannounced: "Fecha por anunciar" },
   pt: { events: "Eventos", approved: "aprovados no Luma", unannounced: "Data a anunciar" },

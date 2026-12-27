@@ -73,7 +73,11 @@ export function BlogPager({
       className="flex flex-wrap items-center justify-between gap-4 py-8"
     >
       {page > 1 ? (
-        <Link href={blogPagePath(locale, page - 1)} aria-label={t.pageOf(page - 1, pageCount)} className={CONTROL}>
+        <Link
+          href={blogPagePath(locale, page - 1)}
+          aria-label={t.pageOf(page - 1, pageCount)}
+          className={CONTROL}
+        >
           <ArrowLeft aria-hidden className="size-3.5" />
           <span className="hidden sm:inline">{t.previous}</span>
         </Link>
@@ -81,14 +85,16 @@ export function BlogPager({
         <span />
       )}
 
-      <span className="home-label-sm sm:hidden">
-        {t.pageOf(page, pageCount)}
-      </span>
+      <span className="home-label-sm sm:hidden">{t.pageOf(page, pageCount)}</span>
 
       <ul className="hidden items-center gap-1.5 sm:flex">
         {numbers.map((n, i) =>
           n === "gap" ? (
-            <li key={`gap-${i}`} aria-hidden className="flex size-11 items-center justify-center text-muted-foreground">
+            <li
+              key={`gap-${i}`}
+              aria-hidden
+              className="flex size-11 items-center justify-center text-muted-foreground"
+            >
               …
             </li>
           ) : (
@@ -98,7 +104,11 @@ export function BlogPager({
                   {n}
                 </span>
               ) : (
-                <Link href={blogPagePath(locale, n)} aria-label={t.pageOf(n, pageCount)} className={NUMBER}>
+                <Link
+                  href={blogPagePath(locale, n)}
+                  aria-label={t.pageOf(n, pageCount)}
+                  className={NUMBER}
+                >
                   {n}
                 </Link>
               )}
@@ -108,7 +118,11 @@ export function BlogPager({
       </ul>
 
       {page < pageCount ? (
-        <Link href={blogPagePath(locale, page + 1)} aria-label={t.pageOf(page + 1, pageCount)} className={CONTROL}>
+        <Link
+          href={blogPagePath(locale, page + 1)}
+          aria-label={t.pageOf(page + 1, pageCount)}
+          className={CONTROL}
+        >
           <span className="hidden sm:inline">{t.next}</span>
           <ArrowRight aria-hidden className="size-3.5" />
         </Link>

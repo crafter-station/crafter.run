@@ -9,12 +9,12 @@ description: 面向代理的 Neon Postgres CLI。在终端查看按项目的消�
 
 官方的 `neonctl` 很适合资源管理，但没有暴露消耗历史 endpoint。这个 CLI 调用的是 Neon 用于计费的同一个 v2 消耗 endpoint（`/consumption_history/v2/projects`），因此数字与你的发票一致，而 `neon invoice` 能把这一点核对到每一分钱。
 
-| | neonctl | @crafter/neon-cli |
-|---|---|---|
-| 项目、分支、endpoints | 支持 | 只读（写操作在路线图上） |
-| 按项目的消耗历史 | 不支持 | 支持 |
-| 发票对账 | 不支持 | 支持 |
-| 面向代理的 JSON 输出 | 部分支持 | 所有命令 |
+|                       | neonctl  | @crafter/neon-cli        |
+| --------------------- | -------- | ------------------------ |
+| 项目、分支、endpoints | 支持     | 只读（写操作在路线图上） |
+| 按项目的消耗历史      | 不支持   | 支持                     |
+| 发票对账              | 不支持   | 支持                     |
+| 面向代理的 JSON 输出  | 部分支持 | 所有命令                 |
 
 ## 安装
 
@@ -52,14 +52,14 @@ neon usage --json | jq '.projects[] | {id: .project_id, cu_h: (.totals.compute_u
 
 ## 命令
 
-| 命令 | 说明 |
-|---|---|
-| `neon usage` | 按项目的消耗历史（计算、存储、egress） |
-| `neon billing` | 当前周期的累计总额 |
-| `neon invoice` | 将你的账单与 API 对账，精确到分 |
-| `neon projects` | 列出项目 |
-| `neon orgs` | 列出组织 |
-| `neon auth` | login / status / whoami / logout |
+| 命令            | 说明                                   |
+| --------------- | -------------------------------------- |
+| `neon usage`    | 按项目的消耗历史（计算、存储、egress） |
+| `neon billing`  | 当前周期的累计总额                     |
+| `neon invoice`  | 将你的账单与 API 对账，精确到分        |
+| `neon projects` | 列出项目                               |
+| `neon orgs`     | 列出组织                               |
+| `neon auth`     | login / status / whoami / logout       |
 
 ## 链接
 

@@ -39,15 +39,18 @@ export default async function Page({
 
   return (
     <>
-
       <main className="flex-1">
-        <StationPageHero eyebrow={t("eyebrow")} title={`${label} questions`} description={t("description")} art="conversation" />
+        <StationPageHero
+          eyebrow={t("eyebrow")}
+          title={`${label} questions`}
+          description={t("description")}
+          art="conversation"
+        />
         <SectionGap />
         <Container innerClassName="px-3 py-3 sm:px-4 sm:py-4 md:px-8 md:py-8">
           <WorkshopQuestionsBoard boardSlug={board} heading={`${label} questions`} />
         </Container>
       </main>
-
     </>
   )
 }

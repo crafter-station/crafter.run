@@ -17,15 +17,26 @@ export type ReviewShip = {
   updatedAt: string
   publishedAt: string | null
   featuredAt: string | null
-  owner: { id: string; handle: string; displayName: string; avatarUrl: string | null; publishedShips: number; trust: "new" | "trusted" | "blocked"; createdAt: string }
+  owner: {
+    id: string
+    handle: string
+    displayName: string
+    avatarUrl: string | null
+    publishedShips: number
+    trust: "new" | "trusted" | "blocked"
+    createdAt: string
+  }
   links: { type: string; url: string }[]
 }
 
-const githubHandle = (url: string | undefined) => url?.match(/github\.com\/([^/?#]+)/i)?.[1]?.toLowerCase()
+const githubHandle = (url: string | undefined) =>
+  url?.match(/github\.com\/([^/?#]+)/i)?.[1]?.toLowerCase()
 
 /** GitHub handles of the active Core roster and the Crew, which publish without review. */
 export function rosterHandles(): string[] {
-  const core = teamMembers.filter((member) => !member.alumni).map((member) => githubHandle(member.github))
+  const core = teamMembers
+    .filter((member) => !member.alumni)
+    .map((member) => githubHandle(member.github))
   const crew = crewMembers.map((member) => githubHandle(member.link))
   return [...new Set([...core, ...crew].filter((handle): handle is string => Boolean(handle)))]
 }
@@ -64,7 +75,11 @@ async function load(
     })
     .from(ships)
     .innerJoin(members, eq(members.id, ships.ownerMemberId))
-    .where(order === "featured" ? and(eq(ships.status, status), isNotNull(ships.featuredAt)) : eq(ships.status, status))
+    .where(
+      order === "featured"
+        ? and(eq(ships.status, status), isNotNull(ships.featuredAt))
+        : eq(ships.status, status),
+    )
     .orderBy(
       order === "oldest"
         ? asc(ships.updatedAt)
@@ -75,7 +90,10 @@ async function load(
     .limit(limit)
   const ids = rows.map((row) => row.id)
   const links = ids.length
-    ? await db.select({ shipId: shipLinks.shipId, type: shipLinks.type, url: shipLinks.url }).from(shipLinks).where(inArray(shipLinks.shipId, ids))
+    ? await db
+        .select({ shipId: shipLinks.shipId, type: shipLinks.type, url: shipLinks.url })
+        .from(shipLinks)
+        .where(inArray(shipLinks.shipId, ids))
     : []
   return rows.map((row) => ({
     id: row.id,
@@ -114,7 +132,10 @@ export async function loadReviewBoard() {
 export async function countPendingShips(): Promise<number> {
   const db = getDb()
   if (!db) return 0
-  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(ships).where(eq(ships.status, "pending"))
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(ships)
+    .where(eq(ships.status, "pending"))
   return row?.count ?? 0
 }
 
@@ -129,7 +150,10 @@ export async function syncRosterTrust(): Promise<number> {
     .where(
       and(
         eq(members.trust, "new"),
-        sql`lower(substring(${members.githubUrl} from 'github\\.com/([^/?#]+)')) in (${sql.join(handles.map((handle) => sql`${handle}`), sql`, `)})`,
+        sql`lower(substring(${members.githubUrl} from 'github\\.com/([^/?#]+)')) in (${sql.join(
+          handles.map((handle) => sql`${handle}`),
+          sql`, `,
+        )})`,
       ),
     )
     .returning({ id: members.id })
@@ -157,7 +181,14 @@ export async function approveShip(shipId: string) {
     .set({ trust: "trusted", updatedAt: now })
     .where(and(eq(members.id, ship.ownerMemberId), ne(members.trust, "blocked")))
     .returning({ clerkUserId: members.clerkUserId, displayName: members.displayName })
-  return { shipId, slug: ship.slug, name: ship.name, tagline: ship.tagline, imageUrl: ship.imageUrl, owner: owner ?? null }
+  return {
+    shipId,
+    slug: ship.slug,
+    name: ship.name,
+    tagline: ship.tagline,
+    imageUrl: ship.imageUrl,
+    owner: owner ?? null,
+  }
 }
 
 /** Sends a pending Ship back to its owner's drafts with a note explaining why. */
@@ -165,7 +196,11 @@ export async function sendShipBack(shipId: string, note: string) {
   const db = database()
   const [ship] = await db
     .update(ships)
-    .set({ status: "draft", reviewNote: note.trim().slice(0, 500) || null, updatedAt: new Date().toISOString() })
+    .set({
+      status: "draft",
+      reviewNote: note.trim().slice(0, 500) || null,
+      updatedAt: new Date().toISOString(),
+    })
     .where(and(eq(ships.id, shipId), eq(ships.status, "pending")))
     .returning({ id: ships.id })
   return Boolean(ship)
@@ -186,7 +221,11 @@ export async function setShipHidden(shipId: string, hidden: boolean) {
   const db = database()
   const [ship] = await db
     .update(ships)
-    .set({ status: hidden ? "hidden" : "published", updatedAt: new Date().toISOString(), ...(hidden ? { featuredAt: null } : {}) })
+    .set({
+      status: hidden ? "hidden" : "published",
+      updatedAt: new Date().toISOString(),
+      ...(hidden ? { featuredAt: null } : {}),
+    })
     .where(and(eq(ships.id, shipId), eq(ships.status, hidden ? "published" : "hidden")))
     .returning({ id: ships.id })
   return Boolean(ship)
@@ -209,5 +248,8 @@ export async function blockMember(memberId: string) {
 
 export async function setMemberTrusted(memberId: string) {
   const db = database()
-  await db.update(members).set({ trust: "trusted", updatedAt: new Date().toISOString() }).where(eq(members.id, memberId))
+  await db
+    .update(members)
+    .set({ trust: "trusted", updatedAt: new Date().toISOString() })
+    .where(eq(members.id, memberId))
 }

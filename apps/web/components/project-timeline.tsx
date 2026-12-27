@@ -203,10 +203,7 @@ function formatWeek(value: string, locale: string) {
   return `${startLabel} - ${endLabel}`
 }
 
-function contributorCount(
-  contributor: TimelineContributor,
-  startIndex: number,
-) {
+function contributorCount(contributor: TimelineContributor, startIndex: number) {
   return sum(contributor.weeks.slice(startIndex))
 }
 
@@ -226,17 +223,12 @@ function ContributorAvatar({
     contributor?.login ??
     "?"
   const image =
-    coreMember?.image ??
-    contributor?.coreMember?.image ??
-    contributor?.avatarUrl ??
-    undefined
+    coreMember?.image ?? contributor?.coreMember?.image ?? contributor?.avatarUrl ?? undefined
 
   return (
     <Avatar className={cn("size-7 border border-background bg-secondary", className)}>
       {image ? <AvatarImage src={image} alt="" className="object-cover" /> : null}
-      <AvatarFallback className="font-label text-xs uppercase">
-        {initials(label)}
-      </AvatarFallback>
+      <AvatarFallback className="font-label text-xs uppercase">{initials(label)}</AvatarFallback>
     </Avatar>
   )
 }
@@ -266,8 +258,7 @@ function ProjectDetailSheet({
 
   const selectedContributor = selectedLogin
     ? project.contributors.find(
-        (contributor) =>
-          contributor.login.toLowerCase() === selectedLogin.toLowerCase(),
+        (contributor) => contributor.login.toLowerCase() === selectedLogin.toLowerCase(),
       )
     : null
   const activity = (selectedContributor?.weeks ?? project.weeks).slice(startIndex)
@@ -289,19 +280,14 @@ function ProjectDetailSheet({
           }))
           .filter((item) => item.count > 0)
           .sort((a, b) => b.count - a.count)
-  const selectedWeekCount =
-    selectedWeek === null ? 0 : (project.weeks[selectedWeek] ?? 0)
+  const selectedWeekCount = selectedWeek === null ? 0 : (project.weeks[selectedWeek] ?? 0)
   const selectedWeekTeamCommits = selectedWeekContributors
     .filter((item) => item.contributor.coreMember)
     .reduce((total, item) => total + item.count, 0)
   const visibleTotal = sum(project.weeks.slice(startIndex))
   const visibleTeamTotal = project.contributors
     .filter((contributor) => contributor.coreMember)
-    .reduce(
-      (total, contributor) =>
-        total + contributorCount(contributor, startIndex),
-      0,
-    )
+    .reduce((total, contributor) => total + contributorCount(contributor, startIndex), 0)
   const displayedTotal = selectedContributor ? sum(activity) : visibleTotal
   const displayedTeamTotal = selectedContributor
     ? selectedContributor.coreMember
@@ -320,24 +306,16 @@ function ProjectDetailSheet({
               style={{ "--timeline-color": color } as TimelineStyle}
               aria-hidden
             />
-            <p className="home-label-sm">
-              {project.fullName}
-            </p>
+            <p className="home-label-sm">{project.fullName}</p>
             <Badge variant="outline" className="gap-1 font-label font-normal">
               <Star aria-hidden className="size-3" />
               {compactNumber(project.stars, locale)}
               <span className="sr-only">{copy.stars}</span>
             </Badge>
-            {project.archived ? (
-              <Badge variant="secondary">{copy.archivedBadge}</Badge>
-            ) : null}
-            {!project.complete ? (
-              <Badge variant="outline">{copy.incomplete}</Badge>
-            ) : null}
+            {project.archived ? <Badge variant="secondary">{copy.archivedBadge}</Badge> : null}
+            {!project.complete ? <Badge variant="outline">{copy.incomplete}</Badge> : null}
           </div>
-          <SheetTitle className="pt-2 text-3xl tracking-[-0.04em]">
-            {project.name}
-          </SheetTitle>
+          <SheetTitle className="pt-2 text-3xl tracking-[-0.04em]">{project.name}</SheetTitle>
           <SheetDescription className="max-w-md pt-1 leading-relaxed">
             {project.description ?? project.fullName}
           </SheetDescription>
@@ -347,9 +325,7 @@ function ProjectDetailSheet({
           <section className="border-b border-line bg-secondary/30 px-6 py-5 sm:px-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="home-label-sm">
-                  {copy.weekOf}
-                </p>
+                <p className="home-label-sm">{copy.weekOf}</p>
                 <p className="mt-1 text-sm font-medium">
                   {formatWeek(visibleWeeks[selectedWeek - startIndex], locale)}
                 </p>
@@ -422,9 +398,7 @@ function ProjectDetailSheet({
 
           <section>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h3 className="home-label-sm">
-                {copy.activity}
-              </h3>
+              <h3 className="home-label-sm">{copy.activity}</h3>
               <span className="font-label text-xs text-muted-foreground">
                 {visibleWeeks.length}w
               </span>
@@ -434,22 +408,22 @@ function ProjectDetailSheet({
                 <span
                   key={visibleWeeks[index]}
                   className="timeline-data-bar min-w-px flex-1 rounded-t-[2px]"
-                  style={{
-                    "--timeline-color": color,
-                    "--timeline-height": count
-                      ? `${Math.max(8, (count / maxActivity) * 100)}%`
-                      : "2px",
-                    "--timeline-opacity": count ? "0.85" : "0.12",
-                  } as TimelineStyle}
+                  style={
+                    {
+                      "--timeline-color": color,
+                      "--timeline-height": count
+                        ? `${Math.max(8, (count / maxActivity) * 100)}%`
+                        : "2px",
+                      "--timeline-opacity": count ? "0.85" : "0.12",
+                    } as TimelineStyle
+                  }
                 />
               ))}
             </div>
           </section>
 
           <section>
-            <h3 className="home-label-sm">
-              {copy.contributorBreakdown}
-            </h3>
+            <h3 className="home-label-sm">{copy.contributorBreakdown}</h3>
             <div className="mt-4 divide-y divide-line border-y border-line">
               {contributors.length ? (
                 contributors.map(({ contributor, count }) => (
@@ -464,7 +438,10 @@ function ProjectDetailSheet({
                           {contributor.coreMember?.name ?? contributor.name}
                         </span>
                         {contributor.coreMember ? (
-                          <Badge variant="secondary" className="px-1.5 py-0 font-label text-xs uppercase">
+                          <Badge
+                            variant="secondary"
+                            className="px-1.5 py-0 font-label text-xs uppercase"
+                          >
                             {copy.teamBadge}
                           </Badge>
                         ) : null}
@@ -533,13 +510,7 @@ function ProjectDetailSheet({
             </Button>
             {project.homepageUrl ? (
               <Button
-                render={
-                  <a
-                    href={project.homepageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
+                render={<a href={project.homepageUrl} target="_blank" rel="noopener noreferrer" />}
                 variant="outline"
                 className="transition-transform duration-150 active:scale-[0.97]"
               >
@@ -590,8 +561,7 @@ export function ProjectTimeline({
     .map((project) => {
       const selectedContributor = selectedLogin
         ? project.contributors.find(
-            (contributor) =>
-              contributor.login.toLowerCase() === selectedLogin.toLowerCase(),
+            (contributor) => contributor.login.toLowerCase() === selectedLogin.toLowerCase(),
           )
         : null
       const teamActivity = Array<number>(visibleWeeks.length).fill(0)
@@ -604,8 +574,8 @@ export function ProjectTimeline({
       }
 
       const activity = selectedLogin
-        ? selectedContributor?.weeks.slice(startIndex) ??
-          Array<number>(visibleWeeks.length).fill(0)
+        ? (selectedContributor?.weeks.slice(startIndex) ??
+          Array<number>(visibleWeeks.length).fill(0))
         : teamActivity
 
       const contributors = project.contributors
@@ -671,7 +641,7 @@ export function ProjectTimeline({
     .sort((a, b) => b.contributions - a.contributions)
 
   const selectedProject = selectedProjectName
-    ? data.projects.find((project) => project.fullName === selectedProjectName) ?? null
+    ? (data.projects.find((project) => project.fullName === selectedProjectName) ?? null)
     : null
 
   const monthGroups: { key: string; label: string; start: number; span: number }[] = []
@@ -696,7 +666,7 @@ export function ProjectTimeline({
   }
 
   const hoveredProject = hoveredWeek
-    ? data.projects.find((project) => project.fullName === hoveredWeek.projectName) ?? null
+    ? (data.projects.find((project) => project.fullName === hoveredWeek.projectName) ?? null)
     : null
   const hoveredContributors =
     hoveredWeek && hoveredProject
@@ -755,9 +725,7 @@ export function ProjectTimeline({
 
   function syncTimelineLabels(node: HTMLDivElement) {
     const transform = `translate3d(${node.scrollLeft}px, 0, 0)`
-    for (const label of node.querySelectorAll<HTMLElement>(
-      "[data-timeline-sticky]",
-    )) {
+    for (const label of node.querySelectorAll<HTMLElement>("[data-timeline-sticky]")) {
       label.style.transform = transform
     }
   }
@@ -812,17 +780,12 @@ export function ProjectTimeline({
   }
 
   function showWeekTooltip(
-    event:
-      | ReactPointerEvent<HTMLButtonElement>
-      | ReactFocusEvent<HTMLButtonElement>,
+    event: ReactPointerEvent<HTMLButtonElement> | ReactFocusEvent<HTMLButtonElement>,
     projectName: string,
     weekIndex: number,
   ) {
     const rect = event.currentTarget.getBoundingClientRect()
-    const x = Math.min(
-      Math.max(rect.left + rect.width / 2, 152),
-      window.innerWidth - 152,
-    )
+    const x = Math.min(Math.max(rect.left + rect.width / 2, 152), window.innerWidth - 152)
     const above = rect.top > 210
     setHoveredWeek({
       projectName,
@@ -848,12 +811,8 @@ export function ProjectTimeline({
       <section className="border-b border-line px-4 py-5 sm:px-6 md:px-10">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="home-label-sm">
-              {copy.coreTeam}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {copy.allContributors}
-            </p>
+            <p className="home-label-sm">{copy.coreTeam}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{copy.allContributors}</p>
           </div>
           <div className="hidden items-center gap-2 font-label text-xs text-muted-foreground md:flex">
             <span className="size-1.5 rounded-full bg-foreground/60" aria-hidden />
@@ -872,26 +831,21 @@ export function ProjectTimeline({
             type="button"
             aria-pressed={selectedLogin === null}
             onClick={() => selectContributor(null)}
-            className={cn(
-              "flex shrink-0 items-center gap-2 text-xs",
-            )}
+            className={cn("flex shrink-0 items-center gap-2 text-xs")}
           >
             <Users aria-hidden className="size-3.5" />
             {copy.filters.all}
           </button>
 
           {coreMembers.map(({ member, contributions }) => {
-            const selected =
-              selectedLogin?.toLowerCase() === member.login.toLowerCase()
+            const selected = selectedLogin?.toLowerCase() === member.login.toLowerCase()
             return (
               <button
                 key={member.login}
                 type="button"
                 aria-pressed={selected}
                 onClick={() => selectContributor(selected ? null : member.login)}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 text-left text-xs",
-                )}
+                className={cn("flex shrink-0 items-center gap-2 text-left text-xs")}
               >
                 <ContributorAvatar coreMember={member} className="size-8" />
                 <span className="max-w-24 truncate text-xs">{member.name.split(" ")[0]}</span>
@@ -966,12 +920,8 @@ export function ProjectTimeline({
                 className="home-tabs w-max"
               >
                 <ToggleGroupItem value="all">{copy.orgs.all}</ToggleGroupItem>
-                <ToggleGroupItem value="crafter-station">
-                  {copy.orgs.station}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="crafter-research">
-                  {copy.orgs.research}
-                </ToggleGroupItem>
+                <ToggleGroupItem value="crafter-station">{copy.orgs.station}</ToggleGroupItem>
+                <ToggleGroupItem value="crafter-research">{copy.orgs.research}</ToggleGroupItem>
                 <ToggleGroupItem value="team">{copy.orgs.team}</ToggleGroupItem>
               </ToggleGroup>
             </div>
@@ -993,7 +943,9 @@ export function ProjectTimeline({
               </SelectTrigger>
               <SelectContent align="end">
                 {sortItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -1031,9 +983,7 @@ export function ProjectTimeline({
             className="z-20 flex h-12 will-change-transform items-center justify-between gap-3 border-b border-r border-line bg-background px-4 sm:px-5"
             role="columnheader"
           >
-            <span className="home-label-sm">
-              {copy.projectColumn}
-            </span>
+            <span className="home-label-sm">{copy.projectColumn}</span>
             <button
               type="button"
               onClick={jumpToToday}
@@ -1048,19 +998,14 @@ export function ProjectTimeline({
             role="columnheader"
             aria-label={copy.timelineColumn}
           >
-            <div
-              className="grid h-full"
-              style={timelineGridStyle}
-            >
+            <div className="grid h-full" style={timelineGridStyle}>
               {monthGroups.map((group) => (
                 <div
                   key={group.key}
                   className="flex items-center border-l border-line px-2 first:border-l-0"
                   style={{ gridColumn: `${group.start + 1} / span ${group.span}` }}
                 >
-                  <span className="home-label-sm">
-                    {group.label}
-                  </span>
+                  <span className="home-label-sm">{group.label}</span>
                 </div>
               ))}
             </div>
@@ -1135,9 +1080,7 @@ export function ProjectTimeline({
                           ))}
                         </span>
                       ) : (
-                        <span className="home-label-sm">
-                          {copy.noCommits}
-                        </span>
+                        <span className="home-label-sm">{copy.noCommits}</span>
                       )}
                     </span>
                   </button>
@@ -1165,14 +1108,14 @@ export function ProjectTimeline({
                     {visibleWeeks.map((week, index) => {
                       const startsMonth =
                         index === 0 ||
-                        monthKeyForWeek(week) !==
-                          monthKeyForWeek(visibleWeeks[index - 1])
+                        monthKeyForWeek(week) !== monthKeyForWeek(visibleWeeks[index - 1])
                       return (
                         <span
                           key={week}
                           className={cn(
                             startsMonth && index > 0 && "border-l border-line",
-                            index === visibleWeeks.length - 1 && "border-r border-accent-surface/30",
+                            index === visibleWeeks.length - 1 &&
+                              "border-r border-accent-surface/30",
                           )}
                         />
                       )
@@ -1182,11 +1125,13 @@ export function ProjectTimeline({
                   {first >= 0 && last >= first ? (
                     <span
                       className="timeline-project-span pointer-events-none absolute top-1/2 h-7 -translate-y-1/2 rounded-md opacity-[0.12] transition-opacity duration-150 group-hover/row:opacity-[0.18]"
-                      style={{
-                        "--timeline-color": color,
-                        "--timeline-left": `${((first / visibleWeeks.length) * 100).toFixed(4)}%`,
-                        "--timeline-width": `${(((last - first + 1) / visibleWeeks.length) * 100).toFixed(4)}%`,
-                      } as TimelineStyle}
+                      style={
+                        {
+                          "--timeline-color": color,
+                          "--timeline-left": `${((first / visibleWeeks.length) * 100).toFixed(4)}%`,
+                          "--timeline-width": `${(((last - first + 1) / visibleWeeks.length) * 100).toFixed(4)}%`,
+                        } as TimelineStyle
+                      }
                       aria-hidden
                     />
                   ) : null}
@@ -1199,8 +1144,7 @@ export function ProjectTimeline({
                       const count = row.activity[index] ?? 0
                       const inSpan = first >= 0 && index >= first && index <= last
                       const intensity = count
-                        ? 0.28 +
-                          (Math.log(count + 1) / Math.log(maxActivity + 1)) * 0.72
+                        ? 0.28 + (Math.log(count + 1) / Math.log(maxActivity + 1)) * 0.72
                         : 0
                       const globalWeekIndex = startIndex + index
 
@@ -1213,24 +1157,14 @@ export function ProjectTimeline({
                           key={week}
                           type="button"
                           onPointerEnter={(event) =>
-                            showWeekTooltip(
-                              event,
-                              row.project.fullName,
-                              globalWeekIndex,
-                            )
+                            showWeekTooltip(event, row.project.fullName, globalWeekIndex)
                           }
                           onPointerLeave={() => setHoveredWeek(null)}
                           onFocus={(event) =>
-                            showWeekTooltip(
-                              event,
-                              row.project.fullName,
-                              globalWeekIndex,
-                            )
+                            showWeekTooltip(event, row.project.fullName, globalWeekIndex)
                           }
                           onBlur={() => setHoveredWeek(null)}
-                          onClick={() =>
-                            inspectProject(row.project.fullName, globalWeekIndex)
-                          }
+                          onClick={() => inspectProject(row.project.fullName, globalWeekIndex)}
                           className={cn(
                             "group/week relative h-8 focus-visible:z-20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                             inSpan && "cursor-pointer",
@@ -1244,10 +1178,12 @@ export function ProjectTimeline({
                                 index === first && "rounded-l-[4px]",
                                 index === last && "rounded-r-[4px]",
                               )}
-                              style={{
-                                "--timeline-color": color,
-                                "--timeline-opacity": intensity.toFixed(4),
-                              } as TimelineStyle}
+                              style={
+                                {
+                                  "--timeline-color": color,
+                                  "--timeline-opacity": intensity.toFixed(4),
+                                } as TimelineStyle
+                              }
                               aria-hidden
                             />
                           ) : null}
@@ -1275,9 +1211,7 @@ export function ProjectTimeline({
             type="button"
             variant="outline"
             onClick={() =>
-              startTransition(() =>
-                setVisibleCount((count) => count + INITIAL_VISIBLE_PROJECTS),
-              )
+              startTransition(() => setVisibleCount((count) => count + INITIAL_VISIBLE_PROJECTS))
             }
             className="transition-transform duration-150 active:scale-[0.97]"
           >
@@ -1312,9 +1246,7 @@ export function ProjectTimeline({
           style={{
             left: hoveredWeek.x,
             top: hoveredWeek.y,
-            transform: hoveredWeek.above
-              ? "translate(-50%, -100%)"
-              : "translate(-50%, 0)",
+            transform: hoveredWeek.above ? "translate(-50%, -100%)" : "translate(-50%, 0)",
           }}
           aria-hidden
         >
@@ -1329,9 +1261,7 @@ export function ProjectTimeline({
               <div className="shrink-0 text-right">
                 <p className="font-label text-sm">{hoveredTotal || "0"}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {hoveredTotal === 1
-                    ? copy.teamCommit
-                    : copy.stats.teamCommits.toLowerCase()}
+                  {hoveredTotal === 1 ? copy.teamCommit : copy.stats.teamCommits.toLowerCase()}
                 </p>
               </div>
             </div>
@@ -1351,9 +1281,7 @@ export function ProjectTimeline({
                     .slice(0, 2)
                     .map(({ contributor }) => contributor.coreMember?.name ?? contributor.name)
                     .join(", ")}
-                  {hoveredContributors.length > 2
-                    ? ` +${hoveredContributors.length - 2}`
-                    : ""}
+                  {hoveredContributors.length > 2 ? ` +${hoveredContributors.length - 2}` : ""}
                 </p>
               </div>
             ) : (

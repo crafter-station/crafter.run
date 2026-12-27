@@ -37,7 +37,13 @@ export function HotReloadMark() {
   return (
     <div className="hot-reload-mark" onMouseEnter={spin} onClick={spin}>
       {/* biome-ignore lint/performance/noImgElement: images are unoptimized site-wide */}
-      <img src="/events/hot-reload/wordmark.webp" alt="Hot Reload" width={SIZE} height={SIZE} fetchPriority="high" />
+      <img
+        src="/events/hot-reload/wordmark.webp"
+        alt="Hot Reload"
+        width={SIZE}
+        height={SIZE}
+        fetchPriority="high"
+      />
       <div
         ref={crema}
         aria-hidden="true"
@@ -74,7 +80,12 @@ function Steam() {
         </linearGradient>
         <filter id="steam-air" x="-50%" y="-20%" width="200%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.02 0.06" numOctaves="2" seed="3">
-            <animate attributeName="baseFrequency" dur="9s" values="0.02 0.06;0.03 0.09;0.02 0.06" repeatCount="indefinite" />
+            <animate
+              attributeName="baseFrequency"
+              dur="9s"
+              values="0.02 0.06;0.03 0.09;0.02 0.06"
+              repeatCount="indefinite"
+            />
           </feTurbulence>
           <feDisplacementMap in="SourceGraphic" scale="12" />
           <feGaussianBlur stdDeviation="1.8" />
@@ -82,7 +93,15 @@ function Steam() {
       </defs>
       <g filter="url(#steam-air)">
         {WISPS.map((w) => (
-          <path key={w.d} d={w.d} fill="none" stroke="url(#steam-fade)" strokeWidth="7" strokeLinecap="round" style={{ animationDelay: w.delay }} />
+          <path
+            key={w.d}
+            d={w.d}
+            fill="none"
+            stroke="url(#steam-fade)"
+            strokeWidth="7"
+            strokeLinecap="round"
+            style={{ animationDelay: w.delay }}
+          />
         ))}
       </g>
     </svg>

@@ -23,7 +23,8 @@ export function GET() {
     "## Hackathons",
     "",
     ...hackathons.map(
-      (hackathon) => `- [${hackathon.name}](${baseUrl}${hackathonPath("en", hackathon)}): ${hackathon.copy.en.summary}`,
+      (hackathon) =>
+        `- [${hackathon.name}](${baseUrl}${hackathonPath("en", hackathon)}): ${hackathon.copy.en.summary}`,
     ),
     "",
     "## hack0, our calendar",

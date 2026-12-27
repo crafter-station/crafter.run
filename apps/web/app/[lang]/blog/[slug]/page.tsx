@@ -8,7 +8,13 @@ import { AvatarGroup } from "@/components/blog/avatar"
 import { BandChrome } from "@/components/blog/band-chrome"
 import { blogCopy } from "@/components/blog/copy"
 import { BlogCta } from "@/components/blog/cta"
-import { byline, dateLabel, entryAuthors, readingMinutes, toEntryViews } from "@/components/blog/format"
+import {
+  byline,
+  dateLabel,
+  entryAuthors,
+  readingMinutes,
+  toEntryViews,
+} from "@/components/blog/format"
 import { EventPromo } from "@/components/blog/event-promo"
 import { BlogBody } from "@/components/blog/mdx"
 import { HomeHead } from "@/components/home-head"
@@ -19,7 +25,12 @@ import { blogFeedPath, blogPath, blogPostMarkdownPath } from "@/lib/blog-paths"
 import { isLocale, type Locale } from "@/lib/i18n"
 import { absoluteUrl, baseUrl, localizedUrl, ogImageUrl, serpDescription } from "@/lib/seo"
 import { siteConfig } from "@/lib/site"
-import { blogPostingSchema, breadcrumbList, sourceVideos, videoObjectSchema } from "@/lib/structured-data"
+import {
+  blogPostingSchema,
+  breadcrumbList,
+  sourceVideos,
+  videoObjectSchema,
+} from "@/lib/structured-data"
 
 export const dynamic = "force-static"
 export const dynamicParams = false
@@ -29,11 +40,17 @@ export function generateStaticParams() {
   return getSlugs().flatMap((slug) => postLocales(slug).map((lang) => ({ lang, slug })))
 }
 
-function cardImage(post: { slug: string; title: string; summary: string; og?: string }, locale: Locale) {
+function cardImage(
+  post: { slug: string; title: string; summary: string; og?: string },
+  locale: Locale,
+) {
   if (post.og) return post.og.startsWith("https://") ? post.og : absoluteUrl(post.og)
-  return absoluteUrl(ogImageUrl(post.title, locale, "Crafter Journal", {
-    path: `/blog/${post.slug}`, description: post.summary,
-  }))
+  return absoluteUrl(
+    ogImageUrl(post.title, locale, "Crafter Journal", {
+      path: `/blog/${post.slug}`,
+      description: post.summary,
+    }),
+  )
 }
 
 export async function generateMetadata({
@@ -86,7 +103,11 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ lang: string; slug: string }>
+}) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
   const post = getPost(slug, lang)
@@ -100,7 +121,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
   // Posts written up from a talk cite the recording; most posts have none.
   const video = sourceVideos[slug]
   const more = toEntryViews(
-    getIndexPosts(lang).filter((other) => other.slug !== slug).slice(0, 3),
+    getIndexPosts(lang)
+      .filter((other) => other.slug !== slug)
+      .slice(0, 3),
     lang,
   )
 
@@ -110,7 +133,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
         data={[
           blogPostingSchema({
             post,
-            authors: authors.map((a) => ({ username: a.id, name: a.name, role: a.role, image: a.avatar })),
+            authors: authors.map((a) => ({
+              username: a.id,
+              name: a.name,
+              role: a.role,
+              image: a.avatar,
+            })),
             locale: lang,
             url,
             imageUrl: cardImage(post, lang),
@@ -126,7 +154,11 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 
       <main className="journal-article">
         <BandChrome />
-        <header className="journal-band" data-chrome-band style={post.band ? ({ "--band": post.band } as CSSProperties) : undefined}>
+        <header
+          className="journal-band"
+          data-chrome-band
+          style={post.band ? ({ "--band": post.band } as CSSProperties) : undefined}
+        >
           <nav aria-label="Breadcrumb" className="journal-band-crumbs">
             <Link href={blogPath(lang)}>{t.breadcrumbBlog}</Link>
             <span aria-hidden>/</span>
@@ -189,22 +221,30 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
                   >
                     {entry.image && (
                       <div className="journal-related-media">
-                        <Image src={entry.image} alt="" width={1536} height={1024} sizes="(min-width: 1024px) 50vw, 100vw" />
+                        <Image
+                          src={entry.image}
+                          alt=""
+                          width={1536}
+                          height={1024}
+                          sizes="(min-width: 1024px) 50vw, 100vw"
+                        />
                       </div>
                     )}
                     <div className="journal-related-body">
-                    <p className="home-label-sm">
-                      {entry.kindLabel}
-                      {entry.languageNote ? ` · ${entry.languageNote}` : ""}
-                    </p>
-                    <h3 className="mt-5 text-balance">{entry.title}</h3>
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{entry.summary}</p>
-                    <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6">
-                      <time dateTime={entry.date} className="home-label-sm">
-                        {entry.dateLong}
-                      </time>
-                      <span className="text-sm">{t.readPost}</span>
-                    </div>
+                      <p className="home-label-sm">
+                        {entry.kindLabel}
+                        {entry.languageNote ? ` · ${entry.languageNote}` : ""}
+                      </p>
+                      <h3 className="mt-5 text-balance">{entry.title}</h3>
+                      <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                        {entry.summary}
+                      </p>
+                      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6">
+                        <time dateTime={entry.date} className="home-label-sm">
+                          {entry.dateLong}
+                        </time>
+                        <span className="text-sm">{t.readPost}</span>
+                      </div>
                     </div>
                   </Link>
                 ))}
@@ -215,7 +255,6 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 
         <BlogCta locale={lang} t={t} markdownHref={blogPostMarkdownPath(lang, slug)} />
       </main>
-
     </>
   )
 }

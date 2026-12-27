@@ -23,14 +23,20 @@ export function generateMetadata({ params }: { params: Promise<{ lang: string }>
   return pageMetadata({ params, path: "/services", namespace: "pages.services" })
 }
 
-const pastSponsors = collaborations.filter((item) => (pastSponsorNames as readonly string[]).includes(item.name))
+const pastSponsors = collaborations.filter((item) =>
+  (pastSponsorNames as readonly string[]).includes(item.name),
+)
 
 /** What companies hire Crafter Station for, grouped by category, with the proof behind each group. */
 export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = servicesCopy[lang]
-  const money = new Intl.NumberFormat(lang, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+  const money = new Intl.NumberFormat(lang, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  })
 
   return (
     <main className="station-home svc flex-1">
@@ -41,22 +47,39 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <div className="inner-hero-side">
             <p>{t.lede}</p>
             <div className="inner-hero-actions">
-              <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="hero-cta">{t.book}</a>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="hero-cta-ghost">{t.email}</a>
+              <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="hero-cta">
+                {t.book}
+              </a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="hero-cta-ghost">
+                {t.email}
+              </a>
             </div>
           </div>
         </div>
         <nav className="svc-jump" aria-label={t.label}>
           {t.categories.map((category) => (
-            <a key={category.id} href={`#${category.id}`}>{category.label}</a>
+            <a key={category.id} href={`#${category.id}`}>
+              {category.label}
+            </a>
           ))}
           <a href="#proof">{t.proofLabel}</a>
         </nav>
       </section>
 
       {t.categories.map((category, i) => (
-        <section key={category.id} id={category.id} className="svc-cat" aria-labelledby={`svc-${category.id}-title`}>
-          <HomeHead id={`svc-${category.id}-title`} index={i + 1} label={category.label} title={category.title} lede={category.lede} />
+        <section
+          key={category.id}
+          id={category.id}
+          className="svc-cat"
+          aria-labelledby={`svc-${category.id}-title`}
+        >
+          <HomeHead
+            id={`svc-${category.id}-title`}
+            index={i + 1}
+            label={category.label}
+            title={category.title}
+            lede={category.lede}
+          />
           <ul className="svc-grid home-frame">
             {category.services.map((service) => (
               <li key={service.title}>
@@ -72,7 +95,13 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
       ))}
 
       <section id="proof" className="svc-proof-section" aria-labelledby="svc-proof-title">
-        <HomeHead id="svc-proof-title" index={5} label={t.proofLabel} title={t.proofTitle} lede={t.proofLede} />
+        <HomeHead
+          id="svc-proof-title"
+          index={5}
+          label={t.proofLabel}
+          title={t.proofTitle}
+          lede={t.proofLede}
+        />
         <ul className="svc-stats home-frame">
           {t.stats.map(([value, label]) => (
             <li key={label}>
@@ -83,7 +112,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
         </ul>
 
         <div className="home-backers svc-editions">
-          <div className="home-backers-head"><h3>{t.editionsTitle}</h3></div>
+          <div className="home-backers-head">
+            <h3>{t.editionsTitle}</h3>
+          </div>
           <ol className="svc-editions-list">
             {hackathonEditions.map((edition, i) => (
               <li key={edition.name}>
@@ -91,7 +122,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                   <span className="home-label-sm">{String(i + 1).padStart(2, "0")}</span>
                   <span className="svc-edition-main">
                     <strong>{edition.name}</strong>
-                    <span className="home-label-sm">{t.places[i]} · {edition.year} · {edition.duration}</span>
+                    <span className="home-label-sm">
+                      {t.places[i]} · {edition.year} · {edition.duration}
+                    </span>
                   </span>
                   <span className="svc-edition-figure">
                     <strong>{money.format(edition.raised)}</strong>
@@ -101,7 +134,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                     <strong>{money.format(edition.prize)}</strong>
                     <span className="home-label-sm">{t.prize}</span>
                   </span>
-                  <span className="home-backers-arrow" aria-hidden="true">↗</span>
+                  <span className="home-backers-arrow" aria-hidden="true">
+                    ↗
+                  </span>
                 </a>
               </li>
             ))}

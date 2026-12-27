@@ -9,12 +9,12 @@ description: Agent-friendly CLI for Neon Postgres. Per-project consumption histo
 
 The official `neonctl` is great for resource management but does not expose the consumption history endpoint. This CLI hits the same v2 consumption endpoint Neon uses for billing (`/consumption_history/v2/projects`), so the numbers match your invoice, and `neon invoice` proves it down to the cent.
 
-| | neonctl | @crafter/neon-cli |
-|---|---|---|
-| Projects, branches, endpoints | Yes | Read-only (writes on the roadmap) |
-| Per-project consumption history | No | Yes |
-| Invoice reconciliation | No | Yes |
-| JSON output for agents | Partial | Every command |
+|                                 | neonctl | @crafter/neon-cli                 |
+| ------------------------------- | ------- | --------------------------------- |
+| Projects, branches, endpoints   | Yes     | Read-only (writes on the roadmap) |
+| Per-project consumption history | No      | Yes                               |
+| Invoice reconciliation          | No      | Yes                               |
+| JSON output for agents          | Partial | Every command                     |
 
 ## Install
 
@@ -52,14 +52,14 @@ Granularity limits (per Neon's API): `hourly` covers the last 168 hours, `daily`
 
 ## Commands
 
-| Command | Description |
-|---|---|
-| `neon usage` | Per-project consumption history (compute, storage, egress) |
-| `neon billing` | Current-period running totals |
-| `neon invoice` | Reconcile your bill against the API, to the cent |
-| `neon projects` | List projects |
-| `neon orgs` | List organizations |
-| `neon auth` | login / status / whoami / logout |
+| Command         | Description                                                |
+| --------------- | ---------------------------------------------------------- |
+| `neon usage`    | Per-project consumption history (compute, storage, egress) |
+| `neon billing`  | Current-period running totals                              |
+| `neon invoice`  | Reconcile your bill against the API, to the cent           |
+| `neon projects` | List projects                                              |
+| `neon orgs`     | List organizations                                         |
+| `neon auth`     | login / status / whoami / logout                           |
 
 ## Links
 

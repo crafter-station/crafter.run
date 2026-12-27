@@ -29,7 +29,9 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
     },
     ...navSections.map((section) => ({
       title: nav[section.key],
-      links: section.items.filter((item) => item.href !== "/ships").map((item) => ({ label: nav[item.key], href: item.href })),
+      links: section.items
+        .filter((item) => item.href !== "/ships")
+        .map((item) => ({ label: nav[item.key], href: item.href })),
     })),
     {
       title: t("build"),
@@ -53,9 +55,20 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
               <ul>
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    {link.external
-                      ? <a href={link.href} {...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{link.label}</a>
-                      : <LocalizedLink href={link.href} locale={locale}>{link.label}</LocalizedLink>}
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        {...(link.href.startsWith("http")
+                          ? { target: "_blank", rel: "noopener noreferrer" }
+                          : {})}
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <LocalizedLink href={link.href} locale={locale}>
+                        {link.label}
+                      </LocalizedLink>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -63,9 +76,21 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
           ))}
         </div>
         <div className="station-footer-signature">
-          <LocalizedLink href="/" locale={locale}><SiteWordmark /></LocalizedLink>
-          <p>{t("copyright", { year: new Date().getFullYear(), tagline: siteConfig.tagline[locale] })}</p>
-          <LanguageSwitcher currentLocale={locale} label={nav.language} compact className="station-footer-language" />
+          <LocalizedLink href="/" locale={locale}>
+            <SiteWordmark />
+          </LocalizedLink>
+          <p>
+            {t("copyright", {
+              year: new Date().getFullYear(),
+              tagline: siteConfig.tagline[locale],
+            })}
+          </p>
+          <LanguageSwitcher
+            currentLocale={locale}
+            label={nav.language}
+            compact
+            className="station-footer-language"
+          />
         </div>
       </div>
     </footer>

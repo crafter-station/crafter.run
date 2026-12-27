@@ -19,7 +19,14 @@ import type {
 import { toProfileLocation } from "@crafter/contracts"
 import { randomUUID } from "node:crypto"
 import { createDatabase } from "@crafter/db"
-import { members, shipLinks, shipProvenance, ships, shipUpdates, shipVotes } from "@crafter/db/schema"
+import {
+  members,
+  shipLinks,
+  shipProvenance,
+  ships,
+  shipUpdates,
+  shipVotes,
+} from "@crafter/db/schema"
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
 
 import { pageWindow, summarizeActivity } from "./activity"
@@ -32,7 +39,10 @@ function getDatabase() {
   return createDatabase(databaseUrl)
 }
 
-function locationFromRow(row: typeof members.$inferSelect, prefix: "origin" | "based"): ProfileLocation | null {
+function locationFromRow(
+  row: typeof members.$inferSelect,
+  prefix: "origin" | "based",
+): ProfileLocation | null {
   if (prefix === "origin") {
     return toProfileLocation({
       city: row.originCity,
@@ -60,7 +70,10 @@ function locationFromRow(row: typeof members.$inferSelect, prefix: "origin" | "b
   })
 }
 
-function locationColumns(location: ProfileLocationInput | null | undefined, prefix: "origin" | "based") {
+function locationColumns(
+  location: ProfileLocationInput | null | undefined,
+  prefix: "origin" | "based",
+) {
   if (location === undefined) return {}
   if (prefix === "origin") {
     if (location === null) {
@@ -129,9 +142,10 @@ export function memberProfile(row: typeof members.$inferSelect): MemberProfile {
 export function privateMemberProfile(row: typeof members.$inferSelect): PrivateMemberProfile {
   return {
     ...memberProfile(row),
-    salaryRange: row.salaryMin === null || row.salaryMax === null || row.salaryCurrency === null
-      ? null
-      : { min: row.salaryMin, max: row.salaryMax, currency: row.salaryCurrency },
+    salaryRange:
+      row.salaryMin === null || row.salaryMax === null || row.salaryCurrency === null
+        ? null
+        : { min: row.salaryMin, max: row.salaryMax, currency: row.salaryCurrency },
     workArrangements: row.workArrangements as PrivateMemberProfile["workArrangements"],
     onsiteCity: row.onsiteCity,
     resumeUrl: row.resumeUrl,
@@ -140,11 +154,17 @@ export function privateMemberProfile(row: typeof members.$inferSelect): PrivateM
 
 export async function findMemberByClerkId(clerkUserId: string) {
   const db = getDatabase()
-  const [member] = await db.select().from(members).where(eq(members.clerkUserId, clerkUserId)).limit(1)
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.clerkUserId, clerkUserId))
+    .limit(1)
   return member ?? null
 }
 
-export async function getMemberByClerkId(clerkUserId: string): Promise<PrivateMemberProfile | null> {
+export async function getMemberByClerkId(
+  clerkUserId: string,
+): Promise<PrivateMemberProfile | null> {
   const member = await findMemberByClerkId(clerkUserId)
   return member ? privateMemberProfile(member) : null
 }
@@ -161,7 +181,11 @@ export async function isHandleTaken(handle: string): Promise<boolean> {
 
 export async function getMemberByHandle(handle: string): Promise<MemberProfile | null> {
   const db = getDatabase()
-  const [member] = await db.select().from(members).where(eq(members.handle, handle.toLowerCase())).limit(1)
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.handle, handle.toLowerCase()))
+    .limit(1)
   return member ? memberProfile(member) : null
 }
 
@@ -183,20 +207,30 @@ export async function upsertMember(
     ...(Object.hasOwn(input, "linkedinUrl") ? { linkedinUrl: input.linkedinUrl ?? null } : {}),
     ...(Object.hasOwn(input, "instagramUrl") ? { instagramUrl: input.instagramUrl ?? null } : {}),
     ...(Object.hasOwn(input, "xUrl") ? { xUrl: input.xUrl ?? null } : {}),
-    ...(Object.hasOwn(input, "primaryWebsiteUrl") ? { primaryWebsiteUrl: input.primaryWebsiteUrl ?? null } : {}),
-    ...(Object.hasOwn(input, "secondaryWebsiteUrl") ? { secondaryWebsiteUrl: input.secondaryWebsiteUrl ?? null } : {}),
+    ...(Object.hasOwn(input, "primaryWebsiteUrl")
+      ? { primaryWebsiteUrl: input.primaryWebsiteUrl ?? null }
+      : {}),
+    ...(Object.hasOwn(input, "secondaryWebsiteUrl")
+      ? { secondaryWebsiteUrl: input.secondaryWebsiteUrl ?? null }
+      : {}),
     ...(Object.hasOwn(input, "currentRole") ? { currentRole: input.currentRole ?? null } : {}),
     ...(Object.hasOwn(input, "rolesOpenTo") ? { rolesOpenTo: input.rolesOpenTo ?? [] } : {}),
     ...(Object.hasOwn(input, "isJobSeeking") ? { isJobSeeking: input.isJobSeeking ?? false } : {}),
-    ...(Object.hasOwn(input, "salaryRange") ? {
-      salaryMin: input.salaryRange?.min ?? null,
-      salaryMax: input.salaryRange?.max ?? null,
-      salaryCurrency: input.salaryRange?.currency ?? null,
-    } : {}),
-    ...(Object.hasOwn(input, "workArrangements") ? { workArrangements: input.workArrangements ?? [] } : {}),
+    ...(Object.hasOwn(input, "salaryRange")
+      ? {
+          salaryMin: input.salaryRange?.min ?? null,
+          salaryMax: input.salaryRange?.max ?? null,
+          salaryCurrency: input.salaryRange?.currency ?? null,
+        }
+      : {}),
+    ...(Object.hasOwn(input, "workArrangements")
+      ? { workArrangements: input.workArrangements ?? [] }
+      : {}),
     ...(Object.hasOwn(input, "onsiteCity") ? { onsiteCity: input.onsiteCity ?? null } : {}),
     ...(Object.hasOwn(input, "resumeUrl") ? { resumeUrl: input.resumeUrl ?? null } : {}),
-    ...(Object.hasOwn(input, "originLocation") ? locationColumns(input.originLocation, "origin") : {}),
+    ...(Object.hasOwn(input, "originLocation")
+      ? locationColumns(input.originLocation, "origin")
+      : {}),
     ...(Object.hasOwn(input, "basedLocation") ? locationColumns(input.basedLocation, "based") : {}),
   }
   const [member] = await db
@@ -245,7 +279,12 @@ export async function upsertMember(
 async function linksForShips(db: ReturnType<typeof getDatabase>, shipIds: string[]) {
   if (shipIds.length === 0) return new Map<string, ShipLink[]>()
   const rows = await db
-    .select({ shipId: shipLinks.shipId, type: shipLinks.type, url: shipLinks.url, verifiedAt: shipLinks.verifiedAt })
+    .select({
+      shipId: shipLinks.shipId,
+      type: shipLinks.type,
+      url: shipLinks.url,
+      verifiedAt: shipLinks.verifiedAt,
+    })
     .from(shipLinks)
     .where(inArray(shipLinks.shipId, shipIds))
   const result = new Map<string, ShipLink[]>()
@@ -360,37 +399,51 @@ export async function listPublishedShipsPage(
     shipIds.length === 0
       ? Promise.resolve([])
       : db
-          .select({ shipId: shipUpdates.shipId, title: shipUpdates.title, publishedAt: shipUpdates.publishedAt })
+          .select({
+            shipId: shipUpdates.shipId,
+            title: shipUpdates.title,
+            publishedAt: shipUpdates.publishedAt,
+          })
           .from(shipUpdates)
           .where(inArray(shipUpdates.shipId, shipIds)),
   ])
   const activity = summarizeActivity(
-    rows.flatMap((ship) => (ship.publishedAt ? [{ id: ship.id, publishedAt: ship.publishedAt }] : [])),
+    rows.flatMap((ship) =>
+      ship.publishedAt ? [{ id: ship.id, publishedAt: ship.publishedAt }] : [],
+    ),
     updateRows,
   )
   const summaries = rows.flatMap((ship) => {
     const summary = activity.get(ship.id)
     if (!ship.publishedAt || !summary) return []
-    return [{
-      id: ship.id,
-      slug: ship.slug,
-      name: ship.name,
-      tagline: ship.tagline,
-      imageUrl: ship.imageUrl,
-      socialPostUrl: ship.socialPostUrl,
-      publishedAt: new Date(ship.publishedAt).toISOString(),
-      featuredAt: ship.featuredAt ? new Date(ship.featuredAt).toISOString() : null,
-      owner: {
-        handle: ship.ownerHandle,
-        displayName: ship.ownerDisplayName,
-        avatarUrl: ship.ownerAvatarUrl,
+    return [
+      {
+        id: ship.id,
+        slug: ship.slug,
+        name: ship.name,
+        tagline: ship.tagline,
+        imageUrl: ship.imageUrl,
+        socialPostUrl: ship.socialPostUrl,
+        publishedAt: new Date(ship.publishedAt).toISOString(),
+        featuredAt: ship.featuredAt ? new Date(ship.featuredAt).toISOString() : null,
+        owner: {
+          handle: ship.ownerHandle,
+          displayName: ship.ownerDisplayName,
+          avatarUrl: ship.ownerAvatarUrl,
+        },
+        links: links.get(ship.id) ?? [],
+        voteCount: voteCounts.get(ship.id) ?? 0,
+        ...summary,
       },
-      links: links.get(ship.id) ?? [],
-      voteCount: voteCounts.get(ship.id) ?? 0,
-      ...summary,
-    }]
+    ]
   })
-  return { ships: summaries, total: totals?.total ?? 0, crafterCount: totals?.crafterCount ?? 0, limit, offset }
+  return {
+    ships: summaries,
+    total: totals?.total ?? 0,
+    crafterCount: totals?.crafterCount ?? 0,
+    limit,
+    offset,
+  }
 }
 
 export async function listPublishedShips(ownerHandle?: string): Promise<ShipSummary[]> {
@@ -411,7 +464,9 @@ async function hydrateShips(
   const shipIds = rows.map((ship) => ship.id)
   const [links, provenance, updates, voteCounts] = await Promise.all([
     linksForShips(db, shipIds),
-    includeProvenance ? provenanceForShips(db, shipIds) : Promise.resolve(new Map<string, string[]>()),
+    includeProvenance
+      ? provenanceForShips(db, shipIds)
+      : Promise.resolve(new Map<string, string[]>()),
     updatesForShips(db, shipIds),
     voteCountsForShips(db, shipIds),
   ])
@@ -452,7 +507,11 @@ export async function listShipVoteIds(clerkUserId: string): Promise<string[]> {
   return rows.map((row) => row.shipId)
 }
 
-export async function setShipVote(clerkUserId: string, slug: string, active: boolean): Promise<ShipVote | null> {
+export async function setShipVote(
+  clerkUserId: string,
+  slug: string,
+  active: boolean,
+): Promise<ShipVote | null> {
   const db = getDatabase()
   const [ship] = await db
     .select({ id: ships.id })
@@ -462,7 +521,10 @@ export async function setShipVote(clerkUserId: string, slug: string, active: boo
   if (!ship) return null
 
   if (active) {
-    await db.insert(shipVotes).values({ shipId: ship.id, voterClerkUserId: clerkUserId }).onConflictDoNothing()
+    await db
+      .insert(shipVotes)
+      .values({ shipId: ship.id, voterClerkUserId: clerkUserId })
+      .onConflictDoNothing()
   } else {
     await db
       .delete(shipVotes)
@@ -567,7 +629,10 @@ export async function getOwnedShip(memberId: string, shipId: string): Promise<Sh
   return (await hydrateShips(db, rows, true))[0] ?? null
 }
 
-export async function getOwnedShipBySlug(memberId: string, slug: string): Promise<ShipDetail | null> {
+export async function getOwnedShipBySlug(
+  memberId: string,
+  slug: string,
+): Promise<ShipDetail | null> {
   const db = getDatabase()
   const rows = await db
     .select(shipSelection)
@@ -600,7 +665,10 @@ export async function updateDraft(
     ? db.execute(sql`
         insert into ship_links (ship_id, type, url)
         select ${shipId}::uuid, values_to_insert.type::ship_link_type, values_to_insert.url
-        from (values ${sql.join(input.links.map((link) => sql`(${link.type}, ${link.url})`), sql`, `)})
+        from (values ${sql.join(
+          input.links.map((link) => sql`(${link.type}, ${link.url})`),
+          sql`, `,
+        )})
           as values_to_insert(type, url)
         where exists (
           select 1 from ships
@@ -622,7 +690,10 @@ export async function updateDraft(
     ? db.execute(sql`
         insert into ship_provenance (ship_id, value)
         select ${shipId}::uuid, values_to_insert.value
-        from (values ${sql.join(input.provenance.map((value) => sql`(${value})`), sql`, `)})
+        from (values ${sql.join(
+          input.provenance.map((value) => sql`(${value})`),
+          sql`, `,
+        )})
           as values_to_insert(value)
         where exists (
           select 1 from ships
@@ -632,9 +703,18 @@ export async function updateDraft(
     : null
 
   if (input.links && input.provenance) {
-    if (insertLinks && insertProvenance) await db.batch([updateShip, guardedDeleteLinks, insertLinks, guardedDeleteProvenance, insertProvenance])
-    else if (insertLinks) await db.batch([updateShip, guardedDeleteLinks, insertLinks, guardedDeleteProvenance])
-    else if (insertProvenance) await db.batch([updateShip, guardedDeleteLinks, guardedDeleteProvenance, insertProvenance])
+    if (insertLinks && insertProvenance)
+      await db.batch([
+        updateShip,
+        guardedDeleteLinks,
+        insertLinks,
+        guardedDeleteProvenance,
+        insertProvenance,
+      ])
+    else if (insertLinks)
+      await db.batch([updateShip, guardedDeleteLinks, insertLinks, guardedDeleteProvenance])
+    else if (insertProvenance)
+      await db.batch([updateShip, guardedDeleteLinks, guardedDeleteProvenance, insertProvenance])
     else await db.batch([updateShip, guardedDeleteLinks, guardedDeleteProvenance])
   } else if (input.links) {
     if (insertLinks) await db.batch([updateShip, guardedDeleteLinks, insertLinks])
@@ -655,7 +735,9 @@ export async function updatePublishedShip(
   input: UpdatePublishedShipRequest,
 ): Promise<ShipDetail | null> {
   const db = getDatabase()
-  const updatedAt = new Date(Math.max(Date.now(), Date.parse(input.expectedUpdatedAt) + 1)).toISOString()
+  const updatedAt = new Date(
+    Math.max(Date.now(), Date.parse(input.expectedUpdatedAt) + 1),
+  ).toISOString()
   const changes: Partial<typeof ships.$inferInsert> = { updatedAt }
   for (const key of ["slug", "name", "tagline", "description"] as const) {
     if (input[key] !== undefined) changes[key] = input[key]
@@ -665,21 +747,25 @@ export async function updatePublishedShip(
   const editableShip = db
     .select({ id: ships.id })
     .from(ships)
-    .where(and(
-      eq(ships.id, shipId),
-      eq(ships.ownerMemberId, memberId),
-      eq(ships.status, "published"),
-      eq(ships.updatedAt, input.expectedUpdatedAt),
-    ))
+    .where(
+      and(
+        eq(ships.id, shipId),
+        eq(ships.ownerMemberId, memberId),
+        eq(ships.status, "published"),
+        eq(ships.updatedAt, input.expectedUpdatedAt),
+      ),
+    )
   const updateShip = db
     .update(ships)
     .set(changes)
-    .where(and(
-      eq(ships.id, shipId),
-      eq(ships.ownerMemberId, memberId),
-      eq(ships.status, "published"),
-      eq(ships.updatedAt, input.expectedUpdatedAt),
-    ))
+    .where(
+      and(
+        eq(ships.id, shipId),
+        eq(ships.ownerMemberId, memberId),
+        eq(ships.status, "published"),
+        eq(ships.updatedAt, input.expectedUpdatedAt),
+      ),
+    )
   const guardedDeleteLinks = db
     .delete(shipLinks)
     .where(and(eq(shipLinks.shipId, shipId), inArray(shipLinks.shipId, editableShip)))
@@ -687,7 +773,10 @@ export async function updatePublishedShip(
     ? db.execute(sql`
         insert into ship_links (ship_id, type, url)
         select ${shipId}::uuid, values_to_insert.type::ship_link_type, values_to_insert.url
-        from (values ${sql.join(input.links.map((link) => sql`(${link.type}, ${link.url})`), sql`, `)})
+        from (values ${sql.join(
+          input.links.map((link) => sql`(${link.type}, ${link.url})`),
+          sql`, `,
+        )})
           as values_to_insert(type, url)
         where exists (
           select 1 from ships
@@ -703,7 +792,10 @@ export async function updatePublishedShip(
     ? db.execute(sql`
         insert into ship_provenance (ship_id, value)
         select ${shipId}::uuid, values_to_insert.value
-        from (values ${sql.join(input.provenance.map((value) => sql`(${value})`), sql`, `)})
+        from (values ${sql.join(
+          input.provenance.map((value) => sql`(${value})`),
+          sql`, `,
+        )})
           as values_to_insert(value)
         where exists (
           select 1 from ships
@@ -714,9 +806,18 @@ export async function updatePublishedShip(
     : null
 
   if (input.links && input.provenance) {
-    if (insertLinks && insertProvenance) await db.batch([guardedDeleteLinks, insertLinks, guardedDeleteProvenance, insertProvenance, updateShip])
-    else if (insertLinks) await db.batch([guardedDeleteLinks, insertLinks, guardedDeleteProvenance, updateShip])
-    else if (insertProvenance) await db.batch([guardedDeleteLinks, guardedDeleteProvenance, insertProvenance, updateShip])
+    if (insertLinks && insertProvenance)
+      await db.batch([
+        guardedDeleteLinks,
+        insertLinks,
+        guardedDeleteProvenance,
+        insertProvenance,
+        updateShip,
+      ])
+    else if (insertLinks)
+      await db.batch([guardedDeleteLinks, insertLinks, guardedDeleteProvenance, updateShip])
+    else if (insertProvenance)
+      await db.batch([guardedDeleteLinks, guardedDeleteProvenance, insertProvenance, updateShip])
     else await db.batch([guardedDeleteLinks, guardedDeleteProvenance, updateShip])
   } else if (input.links) {
     if (insertLinks) await db.batch([guardedDeleteLinks, insertLinks, updateShip])
@@ -728,7 +829,9 @@ export async function updatePublishedShip(
     await updateShip
   }
   const result = await getOwnedShip(memberId, shipId)
-  return result?.status === "published" && result.updatedAt !== input.expectedUpdatedAt ? result : null
+  return result?.status === "published" && result.updatedAt !== input.expectedUpdatedAt
+    ? result
+    : null
 }
 
 // "pending" leaves publishedAt empty until an admin approves the Ship.
@@ -771,7 +874,9 @@ export async function createShipUpdate(
   const [ship] = await db
     .select({ id: ships.id })
     .from(ships)
-    .where(and(eq(ships.slug, slug), eq(ships.ownerMemberId, memberId), eq(ships.status, "published")))
+    .where(
+      and(eq(ships.slug, slug), eq(ships.ownerMemberId, memberId), eq(ships.status, "published")),
+    )
     .limit(1)
   if (!ship) return null
 
@@ -793,5 +898,8 @@ export async function createShipUpdate(
 
 export async function setMemberTrust(memberId: string, trust: "new" | "trusted" | "blocked") {
   const db = getDatabase()
-  await db.update(members).set({ trust, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId))
+  await db
+    .update(members)
+    .set({ trust, updatedAt: new Date().toISOString() })
+    .where(eq(members.id, memberId))
 }

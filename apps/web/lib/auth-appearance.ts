@@ -3,8 +3,23 @@
 export const authAppearance = {
   elements: {
     rootBox: "w-full",
-    cardBox: { width: "100%", maxWidth: "none", border: "none", boxShadow: "none", backgroundColor: "transparent", borderRadius: "0" },
-    card: { width: "100%", maxWidth: "none", padding: "0", gap: "20px", backgroundColor: "transparent", boxShadow: "none", border: "none" },
+    cardBox: {
+      width: "100%",
+      maxWidth: "none",
+      border: "none",
+      boxShadow: "none",
+      backgroundColor: "transparent",
+      borderRadius: "0",
+    },
+    card: {
+      width: "100%",
+      maxWidth: "none",
+      padding: "0",
+      gap: "20px",
+      backgroundColor: "transparent",
+      boxShadow: "none",
+      border: "none",
+    },
     main: { width: "100%" },
     header: { display: "none" },
     footer: { display: "none" },
@@ -14,7 +29,8 @@ export const authAppearance = {
     dividerLine: "bg-line",
     dividerText: "text-xs uppercase tracking-[0.08em] text-muted-foreground",
     formFieldLabel: "text-sm font-medium text-foreground",
-    formFieldInput: "h-11 rounded-none border-line bg-transparent text-[15px] shadow-none focus:border-foreground",
+    formFieldInput:
+      "h-11 rounded-none border-line bg-transparent text-[15px] shadow-none focus:border-foreground",
     formButtonPrimary:
       "h-11 rounded-none bg-foreground text-[15px] font-medium normal-case text-background shadow-none transition-opacity hover:opacity-90",
     buttonArrowIcon: { display: "none" },

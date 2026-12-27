@@ -12,10 +12,7 @@
   "extractionScriptSha256": "ded0fe82335382ba794c4491228158aabcc5b3aff2056c776304eeaf7553b80b",
   "webEncoding": {
     "format": "WebP",
-    "size": [
-      768,
-      768
-    ],
+    "size": [768, 768],
     "quality": 88,
     "alpha": true
   },
@@ -38,16 +35,8 @@
       "web": "liz-cutout-v1.webp",
       "webSha256": "06d0c2e443c56c105001844278505670320051633058f5db7d6c65379d0b24d8",
       "webBytes": 90266,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        152,
-        41,
-        976,
-        1001
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [152, 41, 976, 1001],
       "transparentPercent": 48.94
     },
     {
@@ -67,16 +56,8 @@
       "web": "cris-cutout-v1.webp",
       "webSha256": "b355b2f3a27e6ca4c1b2b6753bfcaf02bdc7f15c6bf0dd0121a26e4f3db2f21b",
       "webBytes": 91922,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        139,
-        38,
-        992,
-        1008
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [139, 38, 992, 1008],
       "transparentPercent": 53.59
     },
     {
@@ -96,16 +77,8 @@
       "web": "nicolas-cutout-v1.webp",
       "webSha256": "d2081c7ad9a5cea8f305354e9fe814153acd7ec8e43da80882abc0766d605ec0",
       "webBytes": 95364,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        138,
-        55,
-        954,
-        980
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [138, 55, 954, 980],
       "transparentPercent": 55.67
     },
     {
@@ -125,16 +98,8 @@
       "web": "nacho-cutout-v1.webp",
       "webSha256": "87612a44b8bcf1a64ce6a00e76cc57b835093606d75e9fafc60b7d2b39dcbb82",
       "webBytes": 100630,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        100,
-        51,
-        1008,
-        1004
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [100, 51, 1008, 1004],
       "transparentPercent": 50.7
     },
     {
@@ -154,16 +119,8 @@
       "web": "tarmeno-cutout-v1.webp",
       "webSha256": "99dc5659de04e9b13f8b6e09282e821f84fb8ab6eeabcf7fd3be6b5b944d41b1",
       "webBytes": 97930,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        100,
-        38,
-        996,
-        994
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [100, 38, 996, 994],
       "transparentPercent": 50.99
     },
     {
@@ -183,16 +140,8 @@
       "web": "henryjing-cutout-v1.webp",
       "webSha256": "04437ddd9bade780d3d5523742b82358433ecc8a05602c669aa74194891a36d7",
       "webBytes": 92958,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        157,
-        32,
-        997,
-        999
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [157, 32, 997, 999],
       "transparentPercent": 53.61
     }
   ]

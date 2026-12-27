@@ -33,8 +33,7 @@ export default async function Page(props: Props) {
 
   const MDX = page.data.body
 
-  const path =
-    page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs"
+  const path = page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs"
   const locale = isLocale(lang) ? lang : defaultLocale
   // A page that documents a published package describes the package too, not
   // only the article about it, so the npm install target is machine-readable.
@@ -117,10 +116,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const page = source.getPage(slug, lang)
   if (!page) notFound()
 
-  const metaPath =
-    page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs"
+  const metaPath = page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs"
   const locale = isLocale(lang) ? lang : defaultLocale
-  const ogImage = ogImageUrl(page.data.title, locale, undefined, { path: metaPath, description: page.data.description })
+  const ogImage = ogImageUrl(page.data.title, locale, undefined, {
+    path: metaPath,
+    description: page.data.description,
+  })
 
   return {
     metadataBase: new URL(baseUrl),

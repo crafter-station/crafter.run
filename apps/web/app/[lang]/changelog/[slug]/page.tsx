@@ -22,11 +22,7 @@ import {
   getNeighbors,
   getSlugs,
 } from "@/lib/changelog"
-import {
-  changelogEntryMarkdownPath,
-  changelogFeedPath,
-  changelogPath,
-} from "@/lib/changelog-paths"
+import { changelogEntryMarkdownPath, changelogFeedPath, changelogPath } from "@/lib/changelog-paths"
 import { isLocale, withLocale } from "@/lib/i18n"
 import { absoluteUrl, baseUrl, localizedUrl, ogImageUrl, serpDescription } from "@/lib/seo"
 import { siteConfig } from "@/lib/site"
@@ -47,7 +43,10 @@ function cardImage(
 ) {
   if (entry.image) return absoluteUrl(changelogSocialCard(entry.slug, entry.locale))
   return absoluteUrl(
-    ogImageUrl(entry.title, locale, "Crafter Changelog", { path: `/changelog/${entry.slug}`, description: entry.summary }),
+    ogImageUrl(entry.title, locale, "Crafter Changelog", {
+      path: `/changelog/${entry.slug}`,
+      description: entry.summary,
+    }),
   )
 }
 
@@ -95,7 +94,11 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ lang: string; slug: string }>
+}) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
   const entry = getEntry(slug, lang)
@@ -106,7 +109,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
   const url = localizedUrl(`/changelog/${slug}`, lang)
   const crafters = crafterAuthors(entry.crafters)
   const { newer, older } = getNeighbors(slug, lang)
-  const hasFacts = (entry.ships?.length ?? 0) + (entry.repos?.length ?? 0) + (entry.links?.length ?? 0) > 0
+  const hasFacts =
+    (entry.ships?.length ?? 0) + (entry.repos?.length ?? 0) + (entry.links?.length ?? 0) > 0
 
   return (
     <>
@@ -114,7 +118,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
         data={[
           changelogEntrySchema({
             entry,
-            crafters: crafters.map((c) => ({ username: c.id, name: c.name, role: c.role, image: c.avatar })),
+            crafters: crafters.map((c) => ({
+              username: c.id,
+              name: c.name,
+              role: c.role,
+              image: c.avatar,
+            })),
             locale: lang,
             url,
             imageUrl: entry.image ? absoluteUrl(entry.image) : cardImage(entry, lang),
@@ -128,10 +137,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 
       <main className="journal-article changelog-article" data-area={entry.area}>
         <BandChrome />
-        <header
-          className="journal-band"
-          data-chrome-band
-        >
+        <header className="journal-band" data-chrome-band>
           <nav aria-label="Breadcrumb" className="journal-band-crumbs">
             <Link href={changelogPath(lang)}>{page("title")}</Link>
             <span aria-hidden>/</span>
@@ -152,26 +158,26 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
           </div>
           {(entry.video || entry.image) && (
             <div className="journal-band-art-frame home-frame">
-          {entry.video ? (
-            <video
-              className="journal-band-art"
-              src={entry.video}
-              poster={entry.image}
-              controls
-              playsInline
-              preload="metadata"
-            />
-          ) : entry.image ? (
-            <Image
-              src={entry.image}
-              alt=""
-              width={1600}
-              height={1000}
-              priority
-              sizes="(min-width: 1024px) 1040px, 100vw"
-              className="journal-band-art"
-            />
-          ) : null}
+              {entry.video ? (
+                <video
+                  className="journal-band-art"
+                  src={entry.video}
+                  poster={entry.image}
+                  controls
+                  playsInline
+                  preload="metadata"
+                />
+              ) : entry.image ? (
+                <Image
+                  src={entry.image}
+                  alt=""
+                  width={1600}
+                  height={1000}
+                  priority
+                  sizes="(min-width: 1024px) 1040px, 100vw"
+                  className="journal-band-art"
+                />
+              ) : null}
             </div>
           )}
         </header>
@@ -207,7 +213,13 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
                   <ul>
                     {entry.repos!.map((repo) => (
                       <li key={repo}>
-                        <a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer">{repo}</a>
+                        <a
+                          href={`https://github.com/${repo}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {repo}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -219,7 +231,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
                   <ul>
                     {entry.links!.map((link) => (
                       <li key={link.url}>
-                        <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+                        <a href={link.url} target="_blank" rel="noopener noreferrer">
+                          {link.label}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -235,7 +249,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
             <ul>
               {entry.evidence.map((source) => (
                 <li key={source}>
-                  <a href={source} target="_blank" rel="noopener noreferrer">{evidenceLabel(source)}</a>
+                  <a href={source} target="_blank" rel="noopener noreferrer">
+                    {evidenceLabel(source)}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -244,18 +260,33 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
 
         <nav className="changelog-pager" aria-label={t.allChanges}>
           {newer ? (
-            <Link href={withLocale(`/changelog/${newer.slug}`, newer.locale)} hrefLang={newer.locale} rel="next">
+            <Link
+              href={withLocale(`/changelog/${newer.slug}`, newer.locale)}
+              hrefLang={newer.locale}
+              rel="next"
+            >
               <span>{t.newer}</span>
               <strong>{newer.title}</strong>
             </Link>
-          ) : <span />}
-          <Link href={changelogPath(lang)} className="changelog-pager-all">{t.allChanges}</Link>
+          ) : (
+            <span />
+          )}
+          <Link href={changelogPath(lang)} className="changelog-pager-all">
+            {t.allChanges}
+          </Link>
           {older ? (
-            <Link href={withLocale(`/changelog/${older.slug}`, older.locale)} hrefLang={older.locale} rel="prev" className="changelog-pager-older">
+            <Link
+              href={withLocale(`/changelog/${older.slug}`, older.locale)}
+              hrefLang={older.locale}
+              rel="prev"
+              className="changelog-pager-older"
+            >
               <span>{t.older}</span>
               <strong>{older.title}</strong>
             </Link>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
         </nav>
 
         <ChangelogCta locale={lang} t={t} markdownHref={changelogEntryMarkdownPath(lang, slug)} />

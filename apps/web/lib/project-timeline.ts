@@ -263,12 +263,7 @@ function getCoreMembers(): TimelineCoreMember[] {
 }
 
 function timelineOwners() {
-  return [
-    ...new Set([
-      ...ORGANIZATION_OWNERS,
-      ...getCoreMembers().map((member) => member.login),
-    ]),
-  ]
+  return [...new Set([...ORGANIZATION_OWNERS, ...getCoreMembers().map((member) => member.login)])]
 }
 
 async function githubGraphQL<T>(
@@ -315,9 +310,7 @@ async function githubGraphQL<T>(
     }
 
     if (!payload.data || payload.errors?.length) {
-      throw new Error(
-        payload.errors?.[0]?.message ?? "GitHub GraphQL returned no data",
-      )
+      throw new Error(payload.errors?.[0]?.message ?? "GitHub GraphQL returned no data")
     }
 
     return payload.data
@@ -330,21 +323,17 @@ function historyFor(repository: GitHubRepository) {
   return repository.defaultBranchRef?.target?.history ?? null
 }
 
-async function fetchOwnerRepositories(
-  token: string,
-  since: string,
-  owner: string,
-) {
+async function fetchOwnerRepositories(token: string, since: string, owner: string) {
   const repositories: GitHubRepository[] = []
   let cursor: string | null = null
   let hasNextPage = true
 
   while (hasNextPage) {
-    const data: RepositoryPage = await githubGraphQL<RepositoryPage>(
-      token,
-      REPOSITORIES_QUERY,
-      { owner, cursor, since },
-    )
+    const data: RepositoryPage = await githubGraphQL<RepositoryPage>(token, REPOSITORIES_QUERY, {
+      owner,
+      cursor,
+      since,
+    })
     const page = data.repositoryOwner?.repositories
     if (!page) {
       console.warn(`GitHub repository owner ${owner} was not found`)
@@ -352,12 +341,14 @@ async function fetchOwnerRepositories(
     }
 
     repositories.push(
-      ...page.nodes.filter((repository) => repository.pushedAt >= since && isListedRepository(repository.nameWithOwner)),
+      ...page.nodes.filter(
+        (repository) =>
+          repository.pushedAt >= since && isListedRepository(repository.nameWithOwner),
+      ),
     )
     const oldestRepository = page.nodes[page.nodes.length - 1]
     hasNextPage =
-      page.pageInfo.hasNextPage &&
-      Boolean(oldestRepository && oldestRepository.pushedAt >= since)
+      page.pageInfo.hasNextPage && Boolean(oldestRepository && oldestRepository.pushedAt >= since)
     cursor = page.pageInfo.endCursor
     if (hasNextPage && !cursor) break
   }
@@ -371,46 +362,30 @@ async function fetchRepositories(token: string, since: string) {
 
   for (let index = 0; index < owners.length; index += 3) {
     const ownerRepositories = await Promise.all(
-      owners
-        .slice(index, index + 3)
-        .map((owner) => fetchOwnerRepositories(token, since, owner)),
+      owners.slice(index, index + 3).map((owner) => fetchOwnerRepositories(token, since, owner)),
     )
     repositories.push(...ownerRepositories.flat())
   }
 
   return [
-    ...new Map(
-      repositories.map((repository) => [repository.nameWithOwner, repository]),
-    ).values(),
+    ...new Map(repositories.map((repository) => [repository.nameWithOwner, repository])).values(),
   ]
 }
 
-async function completeHistory(
-  token: string,
-  repository: GitHubRepository,
-  since: string,
-) {
+async function completeHistory(token: string, repository: GitHubRepository, since: string) {
   const history = historyFor(repository)
   if (!history?.pageInfo.hasNextPage) return
 
   let cursor = history.pageInfo.endCursor
   let hasNextPage: boolean = history.pageInfo.hasNextPage
 
-  while (
-    hasNextPage &&
-    cursor &&
-    history.nodes.length < MAX_COMMITS_PER_REPOSITORY
-  ) {
-    const data: HistoryPage = await githubGraphQL<HistoryPage>(
-      token,
-      HISTORY_QUERY,
-      {
-        owner: repository.nameWithOwner.split("/")[0],
-        name: repository.name,
-        since,
-        cursor,
-      },
-    )
+  while (hasNextPage && cursor && history.nodes.length < MAX_COMMITS_PER_REPOSITORY) {
+    const data: HistoryPage = await githubGraphQL<HistoryPage>(token, HISTORY_QUERY, {
+      owner: repository.nameWithOwner.split("/")[0],
+      name: repository.name,
+      since,
+      cursor,
+    })
     const page = data.repository?.defaultBranchRef?.target?.history
     if (!page) break
 
@@ -440,22 +415,14 @@ async function completeRepositoryHistories(
   }
 }
 
-function createTimelineData(
-  repositories: GitHubRepository[],
-  now: Date,
-): ProjectTimelineData {
+function createTimelineData(repositories: GitHubRepository[], now: Date): ProjectTimelineData {
   const { start, weeks } = timelineDates(now)
   const coreMembers = getCoreMembers()
-  const coreByLogin = new Map(
-    coreMembers.map((member) => [member.login.toLowerCase(), member]),
-  )
+  const coreByLogin = new Map(coreMembers.map((member) => [member.login.toLowerCase(), member]))
 
   const projects = repositories.map((repository): TimelineProject => {
     const projectWeeks = Array<number>(TIMELINE_WEEKS).fill(0)
-    const contributors = new Map<
-      string,
-      Omit<TimelineContributor, "contributions">
-    >()
+    const contributors = new Map<string, Omit<TimelineContributor, "contributions">>()
     const history = historyFor(repository)
 
     for (const commit of history?.nodes ?? []) {
@@ -473,7 +440,7 @@ function createTimelineData(
         avatarUrl: user?.avatarUrl ?? commit.author?.avatarUrl ?? null,
         url: user?.url ?? null,
         weeks: Array<number>(TIMELINE_WEEKS).fill(0),
-        coreMember: user ? coreByLogin.get(user.login.toLowerCase()) ?? null : null,
+        coreMember: user ? (coreByLogin.get(user.login.toLowerCase()) ?? null) : null,
       }
       current.weeks[weekIndex] += 1
       contributors.set(key, current)
@@ -485,10 +452,7 @@ function createTimelineData(
         contributions: contributor.weeks.reduce((total, count) => total + count, 0),
       }))
       .sort((a, b) => b.contributions - a.contributions)
-    const capturedContributions = projectWeeks.reduce(
-      (total, count) => total + count,
-      0,
-    )
+    const capturedContributions = projectWeeks.reduce((total, count) => total + count, 0)
     const coreContributions = timelineContributors
       .filter((contributor) => contributor.coreMember)
       .reduce((total, contributor) => total + contributor.contributions, 0)
@@ -509,16 +473,14 @@ function createTimelineData(
       language: repository.primaryLanguage?.name ?? null,
       languageColor: repository.primaryLanguage?.color ?? null,
       license: repository.licenseInfo?.spdxId ?? null,
-      topics:
-        repository.repositoryTopics?.nodes.map((node) => node.topic.name) ?? [],
+      topics: repository.repositoryTopics?.nodes.map((node) => node.topic.name) ?? [],
       weeks: projectWeeks,
       totalContributions: history?.totalCount ?? 0,
       capturedContributions,
       coreContributions,
       contributors: timelineContributors,
       complete:
-        !history?.pageInfo.hasNextPage ||
-        capturedContributions >= (history?.totalCount ?? 0),
+        !history?.pageInfo.hasNextPage || capturedContributions >= (history?.totalCount ?? 0),
     }
   })
 

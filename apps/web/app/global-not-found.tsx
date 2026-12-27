@@ -81,14 +81,17 @@ export default async function GlobalNotFound() {
         className={`flex min-h-full flex-col bg-background font-sans text-foreground antialiased`}
       >
         <ClerkProvider localization={authLocalizations[locale]}>
-        <ThemeProvider>
-          <SiteShell locale={locale} footer={<SiteFooter locale={locale} />}
-            event={<StationEventTeaser locale={locale} />}>
-            <main className="station-not-found flex-1">
-              <NotFoundView locale={locale} />
-            </main>
-          </SiteShell>
-        </ThemeProvider>
+          <ThemeProvider>
+            <SiteShell
+              locale={locale}
+              footer={<SiteFooter locale={locale} />}
+              event={<StationEventTeaser locale={locale} />}
+            >
+              <main className="station-not-found flex-1">
+                <NotFoundView locale={locale} />
+              </main>
+            </SiteShell>
+          </ThemeProvider>
         </ClerkProvider>
       </body>
     </html>

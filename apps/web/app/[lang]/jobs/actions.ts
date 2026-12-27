@@ -20,13 +20,17 @@ export async function postRole(_state: PostRoleState, formData: FormData): Promi
     const db = getDb()
     if (ip && db) {
       try {
-        if (!(await consumeRateLimit(db, `jobs-post:ip:${ip}`, MAX_ROLES_PER_IP_PER_HOUR, 60 * 60))) return { status: "limited" }
+        if (!(await consumeRateLimit(db, `jobs-post:ip:${ip}`, MAX_ROLES_PER_IP_PER_HOUR, 60 * 60)))
+          return { status: "limited" }
       } catch {
         return { status: "unavailable" }
       }
     }
   }
 
-  const result = await submitRole(input, { apiKey: env.RESEND_API_KEY, nodeEnv: process.env.NODE_ENV })
+  const result = await submitRole(input, {
+    apiKey: env.RESEND_API_KEY,
+    nodeEnv: process.env.NODE_ENV,
+  })
   return { status: result.status }
 }

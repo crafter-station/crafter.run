@@ -27,11 +27,18 @@ type Roundup = { slug: string; ships: Ship[] }
 
 function run(cmd: string[]) {
   const out = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "pipe" })
-  if (out.exitCode !== 0) throw new Error(`${cmd[0]} ${cmd[1] ?? ""} failed: ${out.stderr.toString()}`)
+  if (out.exitCode !== 0)
+    throw new Error(`${cmd[0]} ${cmd[1] ?? ""} failed: ${out.stderr.toString()}`)
 }
 const ab = (...args: string[]) => run(["agent-browser", "--session", session, ...args])
 
-function shoot(params: URLSearchParams, width: number, height: number, out: string, quality: string) {
+function shoot(
+  params: URLSearchParams,
+  width: number,
+  height: number,
+  out: string,
+  quality: string,
+) {
   const png = join("/tmp", `roundup-art-${Bun.hash(out)}.png`)
   ab("set", "viewport", String(width), String(height), "1")
   ab("open", `file://${template}?${params}`)
@@ -48,7 +55,9 @@ function setImage(slug: string, locale: string, image: string) {
   const raw = readFileSync(path, "utf8")
   const end = raw.indexOf("\n---", 4)
   let head = raw.slice(0, end)
-  head = /^image: .*$/m.test(head) ? head.replace(/^image: .*$/m, `image: ${image}`) : `${head}\nimage: ${image}`
+  head = /^image: .*$/m.test(head)
+    ? head.replace(/^image: .*$/m, `image: ${image}`)
+    : `${head}\nimage: ${image}`
   writeFileSync(path, head + raw.slice(end))
 }
 
@@ -60,8 +69,20 @@ try {
     const data = JSON.stringify({ ships: roundup.ships })
     for (const locale of locales) {
       const base = { data, locale, thumbs: `file://${join(coverDir, "thumbs")}` }
-      shoot(new URLSearchParams({ ...base, mode: "cover" }), 1600, 1000, join(publicDir, roundup.slug, `cover-${locale}.webp`), "84")
-      shoot(new URLSearchParams({ ...base, mode: "og" }), 1200, 630, join(publicDir, roundup.slug, `og-${locale}.jpg`), "88")
+      shoot(
+        new URLSearchParams({ ...base, mode: "cover" }),
+        1600,
+        1000,
+        join(publicDir, roundup.slug, `cover-${locale}.webp`),
+        "84",
+      )
+      shoot(
+        new URLSearchParams({ ...base, mode: "og" }),
+        1200,
+        630,
+        join(publicDir, roundup.slug, `og-${locale}.jpg`),
+        "88",
+      )
       setImage(roundup.slug, locale, `/changelog/${roundup.slug}/cover-${locale}.webp`)
     }
     console.log(`art ${roundup.slug}`)

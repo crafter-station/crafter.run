@@ -6,7 +6,12 @@ import { env } from "@/env"
 function bucket() {
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = env
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) return null
-  const client = new AwsClient({ accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, service: "s3", region: "auto" })
+  const client = new AwsClient({
+    accessKeyId: R2_ACCESS_KEY_ID,
+    secretAccessKey: R2_SECRET_ACCESS_KEY,
+    service: "s3",
+    region: "auto",
+  })
   return { client, base: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}` }
 }
 
@@ -24,7 +29,12 @@ export async function r2Put(key: string, body: Uint8Array, contentType: string) 
     headers: { "Content-Type": contentType, "Content-Length": String(body.byteLength) },
     body,
   })
-  const response = await fetch(signed.url, { method: "PUT", headers: signed.headers, body, cache: "no-store" })
+  const response = await fetch(signed.url, {
+    method: "PUT",
+    headers: signed.headers,
+    body,
+    cache: "no-store",
+  })
   if (!response.ok) throw new Error(`R2 put failed with ${response.status}`)
 }
 

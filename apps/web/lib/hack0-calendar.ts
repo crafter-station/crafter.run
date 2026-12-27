@@ -35,7 +35,8 @@ async function linkHack0Pages(events: Hack0Event[]) {
       const index = next++
       const event = linked[index]
       const slug = hack0EventSlug(event.title, event.url)
-      if (slug && (await hack0PageExists(slug))) linked[index] = { ...event, href: hack0EventUrl(slug) }
+      if (slug && (await hack0PageExists(slug)))
+        linked[index] = { ...event, href: hack0EventUrl(slug) }
     }
   }
   await Promise.all(Array.from({ length: 8 }, worker))
@@ -64,7 +65,10 @@ export const fetchHack0Calendar = cache(async (): Promise<Hack0Calendar> => {
  * Only https images on Luma's CDN are accepted; the 800×420 social crop is requested larger. */
 export const fetchHack0EventImage = cache(async (url: string): Promise<string | null> => {
   try {
-    const response = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(5000) })
+    const response = await fetch(url, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000),
+    })
     if (!response.ok) return null
     const html = await response.text()
     const tag = html.match(/<meta\b[^>]*\bproperty="og:image"[^>]*>/)?.[0]

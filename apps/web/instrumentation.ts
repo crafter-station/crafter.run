@@ -1,7 +1,4 @@
-import {
-  createOnRequestError,
-  registerCrafterTelemetry,
-} from "@crafter/telemetry/next"
+import { createOnRequestError, registerCrafterTelemetry } from "@crafter/telemetry/next"
 
 export function register() {
   registerCrafterTelemetry({

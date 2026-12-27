@@ -1,4 +1,31 @@
-import{ca as i0}from"./entry2-7d66xwe6.js";import{Aa as r0,Ba as n0,Ca as C0,ga as I0,ra as T0,sa as J0,va as s0,wa as B0,xa as S0}from"./entry2-tqhcj7s1.js";import{Fa as o0,Ga as Y0,Ha as o,Ia as q0,Ja as a0,Ka as N0,La as t0,Ma as k0,Na as X0,Oa as e0,Pa as $1,Qa as G1}from"./entry2-sqq9drqx.js";import{Va as i}from"./entry2-73q8pw6v.js";var p0=`// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/bloom.wgsl
+import { ca as i0 } from "./entry2-7d66xwe6.js"
+import {
+  Aa as r0,
+  Ba as n0,
+  Ca as C0,
+  ga as I0,
+  ra as T0,
+  sa as J0,
+  va as s0,
+  wa as B0,
+  xa as S0,
+} from "./entry2-tqhcj7s1.js"
+import {
+  Fa as o0,
+  Ga as Y0,
+  Ha as o,
+  Ia as q0,
+  Ja as a0,
+  Ka as N0,
+  La as t0,
+  Ma as k0,
+  Na as X0,
+  Oa as e0,
+  Pa as $1,
+  Qa as G1,
+} from "./entry2-sqq9drqx.js"
+import { Va as i } from "./entry2-73q8pw6v.js"
+var p0 = `// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/bloom.wgsl
 struct _vgsl_1115c165__Blur {
   direction: vec2f,
   extract: f32,
@@ -19,7 +46,74 @@ fn _vgsl_1115c165__sampleSource(uv: vec2f) -> vec3f {
   color += (_vgsl_1115c165__sampleSource(uv + blur.direction * 3.230769) + _vgsl_1115c165__sampleSource(uv - blur.direction * 3.230769)) * 0.070270;
   return vec4f(color, 1.0);
 }
-`,Q1=["coated","metal","holographic","soft-touch"],Z1=["ribbons","contours","orbits","grain","chromatic-flow"];function _0(J){let H=new Uint8Array(12288),E=[0,0];if(J){let{width:D,height:p}=I0(J);for(let[T,a]of["front","back"].entries()){let X=J[a].layers.filter((F)=>F.kind==="effect"&&F.visible!==!1);E[T]=X.length,X.forEach((F,j)=>{let N=(T*24+j)*256;[F.x/D,F.y/p,F.w/D,F.h/p,(Z1.indexOf(F.effect)+1)/8,F.scale/6,F.opacity,1].forEach((L,_)=>{H[N+_]=Math.round(L*255)}),F.colors.forEach((L,_)=>{let R=N+8+_*4;H[R]=Number.parseInt(L.slice(1,3),16),H[R+1]=Number.parseInt(L.slice(3,5),16),H[R+2]=Number.parseInt(L.slice(5,7),16),H[R+3]=255})})}}if(J?.product==="card")L1(H,J.material.optics);return{bytes:H,mode:[J?.material.recipe?2:J?1:0,...E,J?.product==="card"?1+Q1.indexOf(J.material.stock??"coated"):0]}}var A1=["none","linear","radial","concentric"],F1=(J)=>[1,3,5].map((H)=>Number.parseInt(J.slice(H,H+2),16));function L1(J,H={}){let E=(X,F)=>F.forEach((j,N)=>{J[X*4+N]=Math.round(Math.min(1,Math.max(0,j))*255)}),D=(X,F,j)=>E(X,[...F?F1(F).map((N)=>N/255):[1,1,1],j]);E(8,[A1.indexOf(H.grain??"none")/4,(H.angle??0)/180,H.center?.x??0.5,H.center?.y??0.5]),D(9,H.foil,H.foil?1:0),D(10,H.light,H.light?1:0);let[p,T,a]=H.spectrum??[];D(11,p,H.spectrum?1:0),D(12,T,H.sparkle??0),D(13,a,H.relief??0.5),E(14,[H.grainStrength??0.5,H.sheen??0.5,H.diffraction==="radial"?1:0,1])}var j1=`// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/present.wgsl
+`,
+  Q1 = ["coated", "metal", "holographic", "soft-touch"],
+  Z1 = ["ribbons", "contours", "orbits", "grain", "chromatic-flow"]
+function _0(J) {
+  let H = new Uint8Array(12288),
+    E = [0, 0]
+  if (J) {
+    let { width: D, height: p } = I0(J)
+    for (let [T, a] of ["front", "back"].entries()) {
+      let X = J[a].layers.filter((F) => F.kind === "effect" && F.visible !== !1)
+      ;((E[T] = X.length),
+        X.forEach((F, j) => {
+          let N = (T * 24 + j) * 256
+          ;([
+            F.x / D,
+            F.y / p,
+            F.w / D,
+            F.h / p,
+            (Z1.indexOf(F.effect) + 1) / 8,
+            F.scale / 6,
+            F.opacity,
+            1,
+          ].forEach((L, _) => {
+            H[N + _] = Math.round(L * 255)
+          }),
+            F.colors.forEach((L, _) => {
+              let R = N + 8 + _ * 4
+              ;((H[R] = Number.parseInt(L.slice(1, 3), 16)),
+                (H[R + 1] = Number.parseInt(L.slice(3, 5), 16)),
+                (H[R + 2] = Number.parseInt(L.slice(5, 7), 16)),
+                (H[R + 3] = 255))
+            }))
+        }))
+    }
+  }
+  if (J?.product === "card") L1(H, J.material.optics)
+  return {
+    bytes: H,
+    mode: [
+      J?.material.recipe ? 2 : J ? 1 : 0,
+      ...E,
+      J?.product === "card" ? 1 + Q1.indexOf(J.material.stock ?? "coated") : 0,
+    ],
+  }
+}
+var A1 = ["none", "linear", "radial", "concentric"],
+  F1 = (J) => [1, 3, 5].map((H) => Number.parseInt(J.slice(H, H + 2), 16))
+function L1(J, H = {}) {
+  let E = (X, F) =>
+      F.forEach((j, N) => {
+        J[X * 4 + N] = Math.round(Math.min(1, Math.max(0, j)) * 255)
+      }),
+    D = (X, F, j) => E(X, [...(F ? F1(F).map((N) => N / 255) : [1, 1, 1]), j])
+  ;(E(8, [
+    A1.indexOf(H.grain ?? "none") / 4,
+    (H.angle ?? 0) / 180,
+    H.center?.x ?? 0.5,
+    H.center?.y ?? 0.5,
+  ]),
+    D(9, H.foil, H.foil ? 1 : 0),
+    D(10, H.light, H.light ? 1 : 0))
+  let [p, T, a] = H.spectrum ?? []
+  ;(D(11, p, H.spectrum ? 1 : 0),
+    D(12, T, H.sparkle ?? 0),
+    D(13, a, H.relief ?? 0.5),
+    E(14, [H.grainStrength ?? 0.5, H.sheen ?? 0.5, H.diffraction === "radial" ? 1 : 0, 1]))
+}
+var j1 = `// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/present.wgsl
 @group(0) @binding(0) var scene: texture_2d<f32>;
 @group(0) @binding(1) var glow: texture_2d<f32>;
 @group(0) @binding(2) var linearSampler: sampler;
@@ -37,7 +131,8 @@ fn _vgsl_097cace2__present(color: vec3f) -> vec3f {
   let grain = (fract(sin(dot(uv * vec2f(textureDimensions(scene)), vec2f(127.1, 311.7))) * 43758.5453) - 0.5) * 0.005;
   return vec4f(clamp(_vgsl_097cace2__present(base.rgb + bloom * 0.38) + grain, vec3f(0.0), vec3f(1.0)), base.a);
 }
-`,_1=`// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/prism.wgsl
+`,
+  _1 = `// vgsl-module: /Users/raillyhugo/Programming/crafter-station/makeables-main-cli/packages/renderer/src/prism.wgsl
 struct _vgsl_a8d28296__Params {
   resolution: vec2f,
   angles: vec2f,
@@ -780,4 +875,562 @@ fn _vgsl_a8d28296__designedCard(p: vec3f, rd: vec3f, geometric: vec3f) -> vec3f 
   color += mist;
   return vec4f(max(color, vec3f(0.0)), 1.0);
 }
-`;function l0(J,H,E){return J.document?.product==="card"&&!J.document.material.recipe?s0(J,E):n0(J,H)}function R1(J,H,E,D,p,T,a,X){let F=I0(E.document??{}),j=[F.width,F.height],N=!1,O,L,_,R,B,w,l,t,Q0,s,Z0,A0,x,I=H,G=E,W=D,S,r,e,$0,U,G0,K0="",b=H.side==="back"?Math.PI:0,w0=0,g=Array.from({length:4},()=>[0,0,0,0]),x0=0,d=0,V0,Y,v=0,U0=performance.now(),f=0,y=0,c=0,u=0,E0=0,R0=0,F0=0,L0=0,P0=0,O0=H.fluid?1:0,b0,v0,f0,h=new AbortController,K=window.matchMedia("(prefers-reduced-motion: reduce)"),y0=T||new URLSearchParams(window.location.search).has("still"),W0=($)=>{if(N)return;c0(),X($ instanceof Error?$.message:"No se pudo iniciar el vidrio.")},h0=($)=>{if(!O||N)return;let Q=r0($,W,!1,G,U);if(!A0)A0=O.device.createTexture({size:j,format:"rgba8unorm",usage:["texture_binding","copy_dst","render_attachment"],label:"portrait-print"});O.gpu.queue.copyExternalImageToTexture({source:Q},{texture:A0.gpu},j)},j0=($)=>{if(!L||!_||!R||!B||!w||!l||!t||!Q0)return;if(W.recipe?.field&&Z0&&s)$.pass(Z0,s);$.pass(R,_),$.pass(B,l),$.pass(w,t),$.pass(L,Q0)},D0=()=>{if(!O||!_||!L||N||T||document.hidden||I.active===!1||x)return;U0=performance.now(),x=a0(O,($)=>{if(!_||!L)return;try{let Q=performance.now(),Z=Math.min((Q-U0)/1000,0.05);U0=Q;let V=I.motion&&!K.matches&&!y0,C=I.side==="back"?Math.PI:0;[b,w0]=i0(b,w0,C,Z,K.matches||y0),J.dataset.side=Math.abs(C-b)<0.002?I.side==="back"?"back":"front":"turning",J.dataset.facing=String(Math.cos(b));for(let H0 of g)H0[2]=V?H0[2]*Math.exp(-Z*1.7):0;if(V)v+=Z*(0.84+i(G.signature).values[1]*0.32)*(W.recipe?W.recipe.motion.speed*2:1);let M=1-Math.exp(-Z*8);c+=(f-c)*M,u+=(y-u)*M;let P=Math.sin(v*0.26)*0.014,n=Math.sin(v*0.21)*0.023,z=K.matches?0:c*0.82+Math.sin(v*0.31)*0.19,m=K.matches?0:u*0.58+Math.sin(v*0.23)*0.14,A=Math.max(1,Math.ceil(Z/0.008333333333333333)),q=Z/A;for(let H0=0;H0<A;H0++)F0+=((z-E0)*48-F0*12)*q,L0+=((m-R0)*48-L0*12)*q,E0+=F0*q,R0+=L0*q;P0+=(Math.min(1,Math.hypot(F0,L0)*0.65)-P0)*(1-Math.exp(-Z*3)),O0=K.matches?I.fluid?1:0:O0+((I.fluid?1:0)-O0)*(1-Math.exp(-Z*5));let z0=Math.sin(b),k=W.recipe?W.recipe.motion.amplitude*2:1,H1=K.matches?0:(u*0.1+P)*k+z0*0.09,J1=(1+Math.cos(b))*0.5,N1=b+(K.matches?0:(c*0.21-0.075+n)*J1*k);_.set({params:{angles:I.flat?[0,b]:[H1,N1],roll:K.matches||I.flat?0:z0*-0.14,heat0:g[0],heat1:g[1],heat2:g[2],heat3:g[3],pointer:K.matches?[0,0]:[c*k,u*k],light:K.matches?[0,0]:[E0*k,R0*k],time:K.matches?0:v,activity:K.matches?0:P0,fluidity:O0,lift:K.matches||I.flat?0:Math.sin(v*0.34)*0.009*k+z0*0.045}}),s?.set({field:{time:K.matches?0:v,pointer:K.matches?[0,0]:W.recipe?.shader?[c,u]:[c*k,u*k]}}),j0($)}catch(Q){$.cancel(),queueMicrotask(()=>W0(Q))}})},m0=()=>{if(document.hidden)x?.stop(),x=void 0;else D0()},g0=($)=>{let Q=J.getBoundingClientRect();if(f=Math.max(-1,Math.min(1,(($.clientX-Q.left)/Q.width-0.5)*2)),y=Math.max(-1,Math.min(1,(($.clientY-Q.top)/Q.height-0.5)*2)),performance.now()-x0>60&&I.motion&&!K.matches&&I.side!=="back"){let Z=Q.width/Q.height,V=2.58*Math.min(1,Z/0.64);g=[[f*Z*3.7/V,-y*3.7/V,1,0],...g.slice(0,3)],x0=performance.now()}},M0=()=>{f=0,y=0},d0=($)=>{if($.key==="ArrowLeft")f=Math.max(-1,f-0.22);else if($.key==="ArrowRight")f=Math.min(1,f+0.22);else if($.key==="ArrowUp")y=Math.max(-1,y-0.22);else if($.key==="ArrowDown")y=Math.min(1,y+0.22);else if($.key==="Home")M0();else return;$.preventDefault()};J.addEventListener("pointermove",g0),J.addEventListener("pointerleave",M0),J.addEventListener("keydown",d0),document.addEventListener("visibilitychange",m0);let c0=()=>{if(N)return;N=!0,h.abort(),d++,S?.close(),S=void 0,J0(U),x?.stop(),x=void 0,b0?.(),v0?.(),f0?.(),J.removeEventListener("pointermove",g0),J.removeEventListener("pointerleave",M0),J.removeEventListener("keydown",d0),document.removeEventListener("visibilitychange",m0),L?.dispose(),O?.dispose()};async function O1(){let $=G.portraitUrl;if(Y&&Y.url!==$)Y.abort.abort(),Y=void 0;if(V0===$)return;if(!Y){let Q=new AbortController,Z={url:$,abort:Q,promise:C0($,AbortSignal.any([h.signal,Q.signal])).then((V)=>{if(N||Q.signal.aborted)throw V.close(),new DOMException("Aborted","AbortError");S?.close(),S=V,V0=$}).finally(()=>{if(Y===Z)Y=void 0})};Y=Z}await Y.promise}async function u0(){let $=d;await O1();let Q=G.document?JSON.stringify(G.imageUrls??{}):"";if(Q!==K0){let Z=await T0(G,h.signal);if(N||$!==d)throw J0(Z),new DOMException("Aborted","AbortError");J0(U),U=Z,K0=Q}if(N||$!==d)throw new DOMException("Aborted","AbortError");if(!O||!_||!r||!e||!S)return;if(h0(S),G0)O.gpu.queue.writeTexture({texture:G0.gpu},_0(G.document).bytes,{bytesPerRow:256},[64,48]);if($0&&G.document)O.gpu.queue.copyExternalImageToTexture({source:B0(G,U)},{texture:$0.gpu},j);O.gpu.queue.copyExternalImageToTexture({source:S0(G,W,S,U)},{texture:e.gpu},j),O.gpu.queue.copyExternalImageToTexture({source:l0(G,W,U)},{texture:r.gpu},j),_.set({params:{topographic:G.design==="andes"||G.document?.material.effect==="topographic"?1:0,designMode:_0(G.document).mode,coating:X0(W.recipe?.field),faceRegion:[W.face.x,W.face.y,W.face.radius,0],spectral:W.recipe?W.recipe.material.iridescence/0.5:I.spectral,surfaceKind:["prism","satin","chrome"].indexOf(W.surface??"prism"),customMaterial:W.recipe?[W.recipe.material.roughness,W.recipe.material.iridescence,1,G.edition?.layout==="ribbon"||G.document?.material.effect==="ribbons"?1:0]:[0,0,0,0],thermal:W.filter==="thermal"?1:0,signature:i(G.signature).values}}),s?.set({field:{...k0(W.recipe?.field),seed:i(G.signature).values}}),l?.set({blur:{threshold:G.design==="andes"||G.edition||G.document?1.1:0.42}}),q0(O,j0)}async function W1(){while(!N){let $=d;try{await u0();return}catch(Q){if($===d)throw Q}}}return(async()=>{try{if(O=await t0(),N)return O.dispose();v0=O.onError(W0);let $=O.gpu,Q=(A)=>{A.preventDefault(),W0(Error(A.error.message))};$.addEventListener("uncapturederror",Q),f0=()=>$.removeEventListener("uncapturederror",Q),$.lost.then((A)=>{if(!N)W0(Error(A.message||"Se perdió la conexión con el vidrio."))});let Z=G.portraitUrl,V=await C0(Z,h.signal);while(!N&&Z!==G.portraitUrl)V.close(),Z=G.portraitUrl,V=await C0(Z,h.signal);if(N){V.close();return}if(S=V,U=await T0(G,h.signal),K0=G.document?JSON.stringify(G.imageUrls??{}):"",N){J0(U);return}if(V0=Z,h0(V),$0=O.device.createTexture({size:j,format:"rgba8unorm",usage:["texture_binding","copy_dst","render_attachment"],label:"design-motion-mask"}),G.document)O.gpu.queue.copyExternalImageToTexture({source:B0(G,U)},{texture:$0.gpu},j);G0=O.device.createTexture({size:[64,48],format:"rgba8unorm",usage:["texture_binding","copy_dst"],label:"design-effects"}),O.gpu.queue.writeTexture({texture:G0.gpu},_0(G.document).bytes,{bytesPerRow:256},[64,48]),r=O.device.createTexture({size:j,format:"rgba8unorm",usage:["texture_binding","copy_dst","render_attachment"],label:"nacre-foil"}),O.gpu.queue.copyExternalImageToTexture({source:l0(G,W,U)},{texture:r.gpu},j),e=O.device.createTexture({size:j,format:"rgba8unorm",usage:["texture_binding","copy_dst","render_attachment"],label:"prism-reverse"}),O.gpu.queue.copyExternalImageToTexture({source:S0(G,W,S,U)},{texture:e.gpu},j);let C=await fetch(`${p.replace(/\/$/,"")}/facets.bin.gz`,{signal:h.signal});if(!C.ok||!C.body)throw Error("No se pudo cargar el cristal.");let M=await new Response(C.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();if(N)return;if(M.byteLength!==6291456)throw Error("El mapa del cristal está incompleto.");let P=O.device.createTexture({size:[1024,1536],format:"rgba8unorm",usage:["texture_binding","copy_dst"],label:"prism-facet-optics"});O.gpu.queue.writeTexture({texture:P.gpu},M,{bytesPerRow:4096},[1024,1536]),L=o0(O,J,{...T?{size:F.id==="card"?[1600,1100]:[1080,1440],autoResize:!1,dpr:1}:{dpr:H.dpr??[1.5,2]},alphaMode:"premultiplied"}),Z0=N0(O,{size:F.id==="card"?[576,363]:[384,576],format:"rgba16float",label:"procedural-material-field"});let n=e0;if(W.recipe?.shader)try{if(await G1(W.recipe,h.signal),N)return;n=$1(W.recipe.shader.code),J.dataset.labStatus="ready"}catch{if(N)return;J.dataset.labStatus="fallback"}else delete J.dataset.labStatus;s=o(O,n,{set:{field:{time:0,pointer:[0,0],seed:i(G.signature).values,...k0(W.recipe?.field)}}}),_=o(O,_1,{label:"prism-glass",set:{params:{topographic:G.design==="andes"||G.document?.material.effect==="topographic"?1:0,designMode:_0(G.document).mode,resolution:L.size,coating:X0(W.recipe?.field),angles:[0,H.side==="back"?Math.PI:T||H.flat?0:-0.075],roll:0,heat0:[0,0,0,0],heat1:[0,0,0,0],heat2:[0,0,0,0],heat3:[0,0,0,0],faceRegion:[W.face.x,W.face.y,W.face.radius,0],surfaceKind:["prism","satin","chrome"].indexOf(W.surface??"prism"),customMaterial:W.recipe?[W.recipe.material.roughness,W.recipe.material.iridescence,1,G.edition?.layout==="ribbon"||G.document?.material.effect==="ribbons"?1:0]:[0,0,0,0],thermal:W.filter==="thermal"?1:0,signature:i(G.signature).values,pointer:[0,0],light:[0,0],spectral:W.recipe?W.recipe.material.iridescence/0.5:I.spectral,finish:I.finish,time:0,lift:0,activity:0,fluidity:O0},designMask:$0,designEffects:G0,portrait:A0,foil:r,reversePrint:e,materialField:Z0,opticalAtlas:P,printSampler:Y0(O,{minFilter:"linear",magFilter:"linear"})}});let z=(A,q)=>[Math.max(1,Math.round(A/4)),Math.max(1,Math.round(q/4))],m=Y0(O,{minFilter:"linear",magFilter:"linear",addressModeU:"clamp-to-edge",addressModeV:"clamp-to-edge"});if(R=N0(O,{size:L.size,format:"rgba16float",label:"prism-hdr"}),B=N0(O,{size:z(...L.size),format:"rgba16float",label:"prism-glow-x"}),w=N0(O,{size:B.size,format:"rgba16float",label:"prism-glow-y"}),l=o(O,p0,{set:{blur:{direction:[1/B.size[0],0],extract:1,threshold:G.design==="andes"||G.edition||G.document?1.1:0.42},source:R,linearSampler:m}}),t=o(O,p0,{set:{blur:{direction:[0,1/w.size[1]],extract:0,threshold:0.42},source:B,linearSampler:m}}),Q0=o(O,j1,{set:{scene:R,glow:w,linearSampler:m}}),b0=L.onResize(({width:A,height:q})=>{if(_?.set({params:{resolution:[A,q]}}),R?.resize([A,q]),B?.resize(z(A,q)),w?.resize(z(A,q)),B&&w)l?.set({blur:{direction:[1/B.size[0],0]}}),t?.set({blur:{direction:[0,1/w.size[1]]}})}),await Promise.all([s.compile({colors:["rgba16float"]}),_.compile({colors:["rgba16float"]}),l.compile({colors:["rgba16float"]}),t.compile({colors:["rgba16float"]}),Q0.compile({colors:[L.format]})]),await O.settled(),await W1(),N)return;q0(O,j0),J.dataset.ready="true",a(),D0()}catch($){if(!N)W0($)}})(),{setOptions($){if(N)return;if(I=$,$.active===!1)x?.stop(),x=void 0;else D0();_?.set({params:{finish:$.finish,spectral:W.recipe?W.recipe.material.iridescence/0.5:$.spectral}})},async setContent($,Q){if(N)throw new DOMException("Aborted","AbortError");if(G=$,W=Q,d++,!_||!O||!r)return;await u0()},async exportImage(){if(!O||!L||!_||N)throw Error("El badge no está listo.");q0(O,j0);let[$,Q]=L.size,Z=G.design==="andes"||G.edition||G.document?"#050406":W.surface&&W.surface!=="prism"?"#efeeea":["#efeeea","#ece8f0","#0e0f12"][I.finish],V=await L.read();if(N)throw Error("El badge se cerró.");let C=document.createElement("canvas");C.width=$,C.height=Q;let M=C.getContext("2d");if(!M)throw Error("No se pudo guardar la imagen.");let P=new Uint8ClampedArray(V);for(let A=0;A<P.length;A+=4){let q=P[A+3]/255;if(q>0&&q<1)P[A]/=q,P[A+1]/=q,P[A+2]/=q}let n=new ImageData(P,C.width,C.height),z=document.createElement("canvas");z.width=C.width,z.height=C.height,z.getContext("2d")?.putImageData(n,0,0),M.fillStyle=Z,M.fillRect(0,0,C.width,C.height),M.drawImage(z,0,0);let m=await new Promise((A)=>C.toBlob(A));if(!m||N)throw Error("No se pudo exportar el badge.");return m},dispose:c0}}export{R1 as startPrism};
+`
+function l0(J, H, E) {
+  return J.document?.product === "card" && !J.document.material.recipe ? s0(J, E) : n0(J, H)
+}
+function R1(J, H, E, D, p, T, a, X) {
+  let F = I0(E.document ?? {}),
+    j = [F.width, F.height],
+    N = !1,
+    O,
+    L,
+    _,
+    R,
+    B,
+    w,
+    l,
+    t,
+    Q0,
+    s,
+    Z0,
+    A0,
+    x,
+    I = H,
+    G = E,
+    W = D,
+    S,
+    r,
+    e,
+    $0,
+    U,
+    G0,
+    K0 = "",
+    b = H.side === "back" ? Math.PI : 0,
+    w0 = 0,
+    g = Array.from({ length: 4 }, () => [0, 0, 0, 0]),
+    x0 = 0,
+    d = 0,
+    V0,
+    Y,
+    v = 0,
+    U0 = performance.now(),
+    f = 0,
+    y = 0,
+    c = 0,
+    u = 0,
+    E0 = 0,
+    R0 = 0,
+    F0 = 0,
+    L0 = 0,
+    P0 = 0,
+    O0 = H.fluid ? 1 : 0,
+    b0,
+    v0,
+    f0,
+    h = new AbortController(),
+    K = window.matchMedia("(prefers-reduced-motion: reduce)"),
+    y0 = T || new URLSearchParams(window.location.search).has("still"),
+    W0 = ($) => {
+      if (N) return
+      ;(c0(), X($ instanceof Error ? $.message : "No se pudo iniciar el vidrio."))
+    },
+    h0 = ($) => {
+      if (!O || N) return
+      let Q = r0($, W, !1, G, U)
+      if (!A0)
+        A0 = O.device.createTexture({
+          size: j,
+          format: "rgba8unorm",
+          usage: ["texture_binding", "copy_dst", "render_attachment"],
+          label: "portrait-print",
+        })
+      O.gpu.queue.copyExternalImageToTexture({ source: Q }, { texture: A0.gpu }, j)
+    },
+    j0 = ($) => {
+      if (!L || !_ || !R || !B || !w || !l || !t || !Q0) return
+      if (W.recipe?.field && Z0 && s) $.pass(Z0, s)
+      ;($.pass(R, _), $.pass(B, l), $.pass(w, t), $.pass(L, Q0))
+    },
+    D0 = () => {
+      if (!O || !_ || !L || N || T || document.hidden || I.active === !1 || x) return
+      ;((U0 = performance.now()),
+        (x = a0(O, ($) => {
+          if (!_ || !L) return
+          try {
+            let Q = performance.now(),
+              Z = Math.min((Q - U0) / 1000, 0.05)
+            U0 = Q
+            let V = I.motion && !K.matches && !y0,
+              C = I.side === "back" ? Math.PI : 0
+            ;(([b, w0] = i0(b, w0, C, Z, K.matches || y0)),
+              (J.dataset.side =
+                Math.abs(C - b) < 0.002 ? (I.side === "back" ? "back" : "front") : "turning"),
+              (J.dataset.facing = String(Math.cos(b))))
+            for (let H0 of g) H0[2] = V ? H0[2] * Math.exp(-Z * 1.7) : 0
+            if (V)
+              v +=
+                Z *
+                (0.84 + i(G.signature).values[1] * 0.32) *
+                (W.recipe ? W.recipe.motion.speed * 2 : 1)
+            let M = 1 - Math.exp(-Z * 8)
+            ;((c += (f - c) * M), (u += (y - u) * M))
+            let P = Math.sin(v * 0.26) * 0.014,
+              n = Math.sin(v * 0.21) * 0.023,
+              z = K.matches ? 0 : c * 0.82 + Math.sin(v * 0.31) * 0.19,
+              m = K.matches ? 0 : u * 0.58 + Math.sin(v * 0.23) * 0.14,
+              A = Math.max(1, Math.ceil(Z / 0.008333333333333333)),
+              q = Z / A
+            for (let H0 = 0; H0 < A; H0++)
+              ((F0 += ((z - E0) * 48 - F0 * 12) * q),
+                (L0 += ((m - R0) * 48 - L0 * 12) * q),
+                (E0 += F0 * q),
+                (R0 += L0 * q))
+            ;((P0 += (Math.min(1, Math.hypot(F0, L0) * 0.65) - P0) * (1 - Math.exp(-Z * 3))),
+              (O0 = K.matches
+                ? I.fluid
+                  ? 1
+                  : 0
+                : O0 + ((I.fluid ? 1 : 0) - O0) * (1 - Math.exp(-Z * 5))))
+            let z0 = Math.sin(b),
+              k = W.recipe ? W.recipe.motion.amplitude * 2 : 1,
+              H1 = K.matches ? 0 : (u * 0.1 + P) * k + z0 * 0.09,
+              J1 = (1 + Math.cos(b)) * 0.5,
+              N1 = b + (K.matches ? 0 : (c * 0.21 - 0.075 + n) * J1 * k)
+            ;(_.set({
+              params: {
+                angles: I.flat ? [0, b] : [H1, N1],
+                roll: K.matches || I.flat ? 0 : z0 * -0.14,
+                heat0: g[0],
+                heat1: g[1],
+                heat2: g[2],
+                heat3: g[3],
+                pointer: K.matches ? [0, 0] : [c * k, u * k],
+                light: K.matches ? [0, 0] : [E0 * k, R0 * k],
+                time: K.matches ? 0 : v,
+                activity: K.matches ? 0 : P0,
+                fluidity: O0,
+                lift: K.matches || I.flat ? 0 : Math.sin(v * 0.34) * 0.009 * k + z0 * 0.045,
+              },
+            }),
+              s?.set({
+                field: {
+                  time: K.matches ? 0 : v,
+                  pointer: K.matches ? [0, 0] : W.recipe?.shader ? [c, u] : [c * k, u * k],
+                },
+              }),
+              j0($))
+          } catch (Q) {
+            ;($.cancel(), queueMicrotask(() => W0(Q)))
+          }
+        })))
+    },
+    m0 = () => {
+      if (document.hidden) (x?.stop(), (x = void 0))
+      else D0()
+    },
+    g0 = ($) => {
+      let Q = J.getBoundingClientRect()
+      if (
+        ((f = Math.max(-1, Math.min(1, (($.clientX - Q.left) / Q.width - 0.5) * 2))),
+        (y = Math.max(-1, Math.min(1, (($.clientY - Q.top) / Q.height - 0.5) * 2))),
+        performance.now() - x0 > 60 && I.motion && !K.matches && I.side !== "back")
+      ) {
+        let Z = Q.width / Q.height,
+          V = 2.58 * Math.min(1, Z / 0.64)
+        ;((g = [[(f * Z * 3.7) / V, (-y * 3.7) / V, 1, 0], ...g.slice(0, 3)]),
+          (x0 = performance.now()))
+      }
+    },
+    M0 = () => {
+      ;((f = 0), (y = 0))
+    },
+    d0 = ($) => {
+      if ($.key === "ArrowLeft") f = Math.max(-1, f - 0.22)
+      else if ($.key === "ArrowRight") f = Math.min(1, f + 0.22)
+      else if ($.key === "ArrowUp") y = Math.max(-1, y - 0.22)
+      else if ($.key === "ArrowDown") y = Math.min(1, y + 0.22)
+      else if ($.key === "Home") M0()
+      else return
+      $.preventDefault()
+    }
+  ;(J.addEventListener("pointermove", g0),
+    J.addEventListener("pointerleave", M0),
+    J.addEventListener("keydown", d0),
+    document.addEventListener("visibilitychange", m0))
+  let c0 = () => {
+    if (N) return
+    ;((N = !0),
+      h.abort(),
+      d++,
+      S?.close(),
+      (S = void 0),
+      J0(U),
+      x?.stop(),
+      (x = void 0),
+      b0?.(),
+      v0?.(),
+      f0?.(),
+      J.removeEventListener("pointermove", g0),
+      J.removeEventListener("pointerleave", M0),
+      J.removeEventListener("keydown", d0),
+      document.removeEventListener("visibilitychange", m0),
+      L?.dispose(),
+      O?.dispose())
+  }
+  async function O1() {
+    let $ = G.portraitUrl
+    if (Y && Y.url !== $) (Y.abort.abort(), (Y = void 0))
+    if (V0 === $) return
+    if (!Y) {
+      let Q = new AbortController(),
+        Z = {
+          url: $,
+          abort: Q,
+          promise: C0($, AbortSignal.any([h.signal, Q.signal]))
+            .then((V) => {
+              if (N || Q.signal.aborted)
+                throw (V.close(), new DOMException("Aborted", "AbortError"))
+              ;(S?.close(), (S = V), (V0 = $))
+            })
+            .finally(() => {
+              if (Y === Z) Y = void 0
+            }),
+        }
+      Y = Z
+    }
+    await Y.promise
+  }
+  async function u0() {
+    let $ = d
+    await O1()
+    let Q = G.document ? JSON.stringify(G.imageUrls ?? {}) : ""
+    if (Q !== K0) {
+      let Z = await T0(G, h.signal)
+      if (N || $ !== d) throw (J0(Z), new DOMException("Aborted", "AbortError"))
+      ;(J0(U), (U = Z), (K0 = Q))
+    }
+    if (N || $ !== d) throw new DOMException("Aborted", "AbortError")
+    if (!O || !_ || !r || !e || !S) return
+    if ((h0(S), G0))
+      O.gpu.queue.writeTexture(
+        { texture: G0.gpu },
+        _0(G.document).bytes,
+        { bytesPerRow: 256 },
+        [64, 48],
+      )
+    if ($0 && G.document)
+      O.gpu.queue.copyExternalImageToTexture({ source: B0(G, U) }, { texture: $0.gpu }, j)
+    ;(O.gpu.queue.copyExternalImageToTexture({ source: S0(G, W, S, U) }, { texture: e.gpu }, j),
+      O.gpu.queue.copyExternalImageToTexture({ source: l0(G, W, U) }, { texture: r.gpu }, j),
+      _.set({
+        params: {
+          topographic:
+            G.design === "andes" || G.document?.material.effect === "topographic" ? 1 : 0,
+          designMode: _0(G.document).mode,
+          coating: X0(W.recipe?.field),
+          faceRegion: [W.face.x, W.face.y, W.face.radius, 0],
+          spectral: W.recipe ? W.recipe.material.iridescence / 0.5 : I.spectral,
+          surfaceKind: ["prism", "satin", "chrome"].indexOf(W.surface ?? "prism"),
+          customMaterial: W.recipe
+            ? [
+                W.recipe.material.roughness,
+                W.recipe.material.iridescence,
+                1,
+                G.edition?.layout === "ribbon" || G.document?.material.effect === "ribbons" ? 1 : 0,
+              ]
+            : [0, 0, 0, 0],
+          thermal: W.filter === "thermal" ? 1 : 0,
+          signature: i(G.signature).values,
+        },
+      }),
+      s?.set({ field: { ...k0(W.recipe?.field), seed: i(G.signature).values } }),
+      l?.set({ blur: { threshold: G.design === "andes" || G.edition || G.document ? 1.1 : 0.42 } }),
+      q0(O, j0))
+  }
+  async function W1() {
+    while (!N) {
+      let $ = d
+      try {
+        await u0()
+        return
+      } catch (Q) {
+        if ($ === d) throw Q
+      }
+    }
+  }
+  return (
+    (async () => {
+      try {
+        if (((O = await t0()), N)) return O.dispose()
+        v0 = O.onError(W0)
+        let $ = O.gpu,
+          Q = (A) => {
+            ;(A.preventDefault(), W0(Error(A.error.message)))
+          }
+        ;($.addEventListener("uncapturederror", Q),
+          (f0 = () => $.removeEventListener("uncapturederror", Q)),
+          $.lost.then((A) => {
+            if (!N) W0(Error(A.message || "Se perdió la conexión con el vidrio."))
+          }))
+        let Z = G.portraitUrl,
+          V = await C0(Z, h.signal)
+        while (!N && Z !== G.portraitUrl)
+          (V.close(), (Z = G.portraitUrl), (V = await C0(Z, h.signal)))
+        if (N) {
+          V.close()
+          return
+        }
+        if (
+          ((S = V),
+          (U = await T0(G, h.signal)),
+          (K0 = G.document ? JSON.stringify(G.imageUrls ?? {}) : ""),
+          N)
+        ) {
+          J0(U)
+          return
+        }
+        if (
+          ((V0 = Z),
+          h0(V),
+          ($0 = O.device.createTexture({
+            size: j,
+            format: "rgba8unorm",
+            usage: ["texture_binding", "copy_dst", "render_attachment"],
+            label: "design-motion-mask",
+          })),
+          G.document)
+        )
+          O.gpu.queue.copyExternalImageToTexture({ source: B0(G, U) }, { texture: $0.gpu }, j)
+        ;((G0 = O.device.createTexture({
+          size: [64, 48],
+          format: "rgba8unorm",
+          usage: ["texture_binding", "copy_dst"],
+          label: "design-effects",
+        })),
+          O.gpu.queue.writeTexture(
+            { texture: G0.gpu },
+            _0(G.document).bytes,
+            { bytesPerRow: 256 },
+            [64, 48],
+          ),
+          (r = O.device.createTexture({
+            size: j,
+            format: "rgba8unorm",
+            usage: ["texture_binding", "copy_dst", "render_attachment"],
+            label: "nacre-foil",
+          })),
+          O.gpu.queue.copyExternalImageToTexture({ source: l0(G, W, U) }, { texture: r.gpu }, j),
+          (e = O.device.createTexture({
+            size: j,
+            format: "rgba8unorm",
+            usage: ["texture_binding", "copy_dst", "render_attachment"],
+            label: "prism-reverse",
+          })),
+          O.gpu.queue.copyExternalImageToTexture({ source: S0(G, W, S, U) }, { texture: e.gpu }, j))
+        let C = await fetch(`${p.replace(/\/$/, "")}/facets.bin.gz`, { signal: h.signal })
+        if (!C.ok || !C.body) throw Error("No se pudo cargar el cristal.")
+        let M = await new Response(
+          C.body.pipeThrough(new DecompressionStream("gzip")),
+        ).arrayBuffer()
+        if (N) return
+        if (M.byteLength !== 6291456) throw Error("El mapa del cristal está incompleto.")
+        let P = O.device.createTexture({
+          size: [1024, 1536],
+          format: "rgba8unorm",
+          usage: ["texture_binding", "copy_dst"],
+          label: "prism-facet-optics",
+        })
+        ;(O.gpu.queue.writeTexture({ texture: P.gpu }, M, { bytesPerRow: 4096 }, [1024, 1536]),
+          (L = o0(O, J, {
+            ...(T
+              ? { size: F.id === "card" ? [1600, 1100] : [1080, 1440], autoResize: !1, dpr: 1 }
+              : { dpr: H.dpr ?? [1.5, 2] }),
+            alphaMode: "premultiplied",
+          })),
+          (Z0 = N0(O, {
+            size: F.id === "card" ? [576, 363] : [384, 576],
+            format: "rgba16float",
+            label: "procedural-material-field",
+          })))
+        let n = e0
+        if (W.recipe?.shader)
+          try {
+            if ((await G1(W.recipe, h.signal), N)) return
+            ;((n = $1(W.recipe.shader.code)), (J.dataset.labStatus = "ready"))
+          } catch {
+            if (N) return
+            J.dataset.labStatus = "fallback"
+          }
+        else delete J.dataset.labStatus
+        ;((s = o(O, n, {
+          set: {
+            field: {
+              time: 0,
+              pointer: [0, 0],
+              seed: i(G.signature).values,
+              ...k0(W.recipe?.field),
+            },
+          },
+        })),
+          (_ = o(O, _1, {
+            label: "prism-glass",
+            set: {
+              params: {
+                topographic:
+                  G.design === "andes" || G.document?.material.effect === "topographic" ? 1 : 0,
+                designMode: _0(G.document).mode,
+                resolution: L.size,
+                coating: X0(W.recipe?.field),
+                angles: [0, H.side === "back" ? Math.PI : T || H.flat ? 0 : -0.075],
+                roll: 0,
+                heat0: [0, 0, 0, 0],
+                heat1: [0, 0, 0, 0],
+                heat2: [0, 0, 0, 0],
+                heat3: [0, 0, 0, 0],
+                faceRegion: [W.face.x, W.face.y, W.face.radius, 0],
+                surfaceKind: ["prism", "satin", "chrome"].indexOf(W.surface ?? "prism"),
+                customMaterial: W.recipe
+                  ? [
+                      W.recipe.material.roughness,
+                      W.recipe.material.iridescence,
+                      1,
+                      G.edition?.layout === "ribbon" || G.document?.material.effect === "ribbons"
+                        ? 1
+                        : 0,
+                    ]
+                  : [0, 0, 0, 0],
+                thermal: W.filter === "thermal" ? 1 : 0,
+                signature: i(G.signature).values,
+                pointer: [0, 0],
+                light: [0, 0],
+                spectral: W.recipe ? W.recipe.material.iridescence / 0.5 : I.spectral,
+                finish: I.finish,
+                time: 0,
+                lift: 0,
+                activity: 0,
+                fluidity: O0,
+              },
+              designMask: $0,
+              designEffects: G0,
+              portrait: A0,
+              foil: r,
+              reversePrint: e,
+              materialField: Z0,
+              opticalAtlas: P,
+              printSampler: Y0(O, { minFilter: "linear", magFilter: "linear" }),
+            },
+          })))
+        let z = (A, q) => [Math.max(1, Math.round(A / 4)), Math.max(1, Math.round(q / 4))],
+          m = Y0(O, {
+            minFilter: "linear",
+            magFilter: "linear",
+            addressModeU: "clamp-to-edge",
+            addressModeV: "clamp-to-edge",
+          })
+        if (
+          ((R = N0(O, { size: L.size, format: "rgba16float", label: "prism-hdr" })),
+          (B = N0(O, { size: z(...L.size), format: "rgba16float", label: "prism-glow-x" })),
+          (w = N0(O, { size: B.size, format: "rgba16float", label: "prism-glow-y" })),
+          (l = o(O, p0, {
+            set: {
+              blur: {
+                direction: [1 / B.size[0], 0],
+                extract: 1,
+                threshold: G.design === "andes" || G.edition || G.document ? 1.1 : 0.42,
+              },
+              source: R,
+              linearSampler: m,
+            },
+          })),
+          (t = o(O, p0, {
+            set: {
+              blur: { direction: [0, 1 / w.size[1]], extract: 0, threshold: 0.42 },
+              source: B,
+              linearSampler: m,
+            },
+          })),
+          (Q0 = o(O, j1, { set: { scene: R, glow: w, linearSampler: m } })),
+          (b0 = L.onResize(({ width: A, height: q }) => {
+            if (
+              (_?.set({ params: { resolution: [A, q] } }),
+              R?.resize([A, q]),
+              B?.resize(z(A, q)),
+              w?.resize(z(A, q)),
+              B && w)
+            )
+              (l?.set({ blur: { direction: [1 / B.size[0], 0] } }),
+                t?.set({ blur: { direction: [0, 1 / w.size[1]] } }))
+          })),
+          await Promise.all([
+            s.compile({ colors: ["rgba16float"] }),
+            _.compile({ colors: ["rgba16float"] }),
+            l.compile({ colors: ["rgba16float"] }),
+            t.compile({ colors: ["rgba16float"] }),
+            Q0.compile({ colors: [L.format] }),
+          ]),
+          await O.settled(),
+          await W1(),
+          N)
+        )
+          return
+        ;(q0(O, j0), (J.dataset.ready = "true"), a(), D0())
+      } catch ($) {
+        if (!N) W0($)
+      }
+    })(),
+    {
+      setOptions($) {
+        if (N) return
+        if (((I = $), $.active === !1)) (x?.stop(), (x = void 0))
+        else D0()
+        _?.set({
+          params: {
+            finish: $.finish,
+            spectral: W.recipe ? W.recipe.material.iridescence / 0.5 : $.spectral,
+          },
+        })
+      },
+      async setContent($, Q) {
+        if (N) throw new DOMException("Aborted", "AbortError")
+        if (((G = $), (W = Q), d++, !_ || !O || !r)) return
+        await u0()
+      },
+      async exportImage() {
+        if (!O || !L || !_ || N) throw Error("El badge no está listo.")
+        q0(O, j0)
+        let [$, Q] = L.size,
+          Z =
+            G.design === "andes" || G.edition || G.document
+              ? "#050406"
+              : W.surface && W.surface !== "prism"
+                ? "#efeeea"
+                : ["#efeeea", "#ece8f0", "#0e0f12"][I.finish],
+          V = await L.read()
+        if (N) throw Error("El badge se cerró.")
+        let C = document.createElement("canvas")
+        ;((C.width = $), (C.height = Q))
+        let M = C.getContext("2d")
+        if (!M) throw Error("No se pudo guardar la imagen.")
+        let P = new Uint8ClampedArray(V)
+        for (let A = 0; A < P.length; A += 4) {
+          let q = P[A + 3] / 255
+          if (q > 0 && q < 1) ((P[A] /= q), (P[A + 1] /= q), (P[A + 2] /= q))
+        }
+        let n = new ImageData(P, C.width, C.height),
+          z = document.createElement("canvas")
+        ;((z.width = C.width),
+          (z.height = C.height),
+          z.getContext("2d")?.putImageData(n, 0, 0),
+          (M.fillStyle = Z),
+          M.fillRect(0, 0, C.width, C.height),
+          M.drawImage(z, 0, 0))
+        let m = await new Promise((A) => C.toBlob(A))
+        if (!m || N) throw Error("No se pudo exportar el badge.")
+        return m
+      },
+      dispose: c0,
+    }
+  )
+}
+export { R1 as startPrism }

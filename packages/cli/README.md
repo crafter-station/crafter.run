@@ -58,7 +58,6 @@ To let your coding agent discover them, install the discovery stub with `npx ski
 }
 ```
 
-
 `crafter profile get` prints your profile (`--json` for agents). `crafter profile update --file <path|->` validates a partial JSON file against the same contract as the API and prints a dry-run diff; add `--confirm` to apply. Without a profile it creates one (needs `handle` and `displayName`), so it covers `crafter onboard --file`, which keeps working. Exit codes: 0 success, 1 runtime or API error, 2 usage or validation error; with `--json`, errors are JSON on stderr listing each field and reason.
 
 Run `crafter login` yourself in a local interactive terminal and keep it open until the browser confirms login. The CLI rejects non-interactive agent command runners because ending that process also ends the localhost OAuth callback server.

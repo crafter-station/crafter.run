@@ -1,7 +1,12 @@
 import type { Database } from "@crafter/db"
 import { sql } from "drizzle-orm"
 
-export async function consumeRateLimit(db: Database, key: string, limit: number, windowSeconds: number) {
+export async function consumeRateLimit(
+  db: Database,
+  key: string,
+  limit: number,
+  windowSeconds: number,
+) {
   const result = await db.execute(sql`
     insert into rate_limits ("key", "count", "reset_at")
     values (${key}, 1, now() + (${windowSeconds} * interval '1 second'))

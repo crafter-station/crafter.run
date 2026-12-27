@@ -109,16 +109,13 @@ async function viaGraphQL(username: string): Promise<BuildingActivity | null> {
 async function viaEvents(username: string): Promise<BuildingActivity | null> {
   let events: GitHubEvent[]
   try {
-    const res = await fetch(
-      `https://api.github.com/users/${username}/events/public?per_page=100`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "crafter-station-website",
-        },
-        next: { revalidate: 86400 },
+    const res = await fetch(`https://api.github.com/users/${username}/events/public?per_page=100`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "crafter-station-website",
       },
-    )
+      next: { revalidate: 86400 },
+    })
     if (!res.ok) return null
     events = (await res.json()) as GitHubEvent[]
   } catch {
@@ -145,9 +142,7 @@ async function viaEvents(username: string): Promise<BuildingActivity | null> {
  * falls back to the tokenless events API. Returns null when there is no
  * username, no activity, or the request fails (the section is hidden then).
  */
-export async function getBuildingActivity(
-  githubUrl?: string,
-): Promise<BuildingActivity | null> {
+export async function getBuildingActivity(githubUrl?: string): Promise<BuildingActivity | null> {
   const username = usernameFromUrl(githubUrl)
   if (!username) return null
   return process.env.GITHUB_TOKEN ? viaGraphQL(username) : viaEvents(username)

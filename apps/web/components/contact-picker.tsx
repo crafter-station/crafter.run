@@ -33,12 +33,8 @@ export function ContactPicker({
   return (
     <>
       <Container innerClassName="border-y px-6 py-10 md:px-10">
-        <p className="font-label text-xs uppercase tracking-[0.3em] text-accent">
-          {eyebrow}
-        </p>
-        <h2 className="mt-3 max-w-3xl text-3xl tracking-tight md:text-4xl">
-          {title}
-        </h2>
+        <p className="font-label text-xs uppercase tracking-[0.3em] text-accent">{eyebrow}</p>
+        <h2 className="mt-3 max-w-3xl text-3xl tracking-tight md:text-4xl">{title}</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
@@ -72,9 +68,7 @@ export function ContactPicker({
                 <span className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
                   {withLabel} {track.host}
                 </span>
-                <span className="mt-3 text-lg tracking-tight text-foreground">
-                  {track.label}
-                </span>
+                <span className="mt-3 text-lg tracking-tight text-foreground">{track.label}</span>
                 <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {track.blurb}
                 </span>
@@ -83,11 +77,7 @@ export function ContactPicker({
           })}
         </div>
       </Container>
-      <CalEmbed
-        key={active.id}
-        calLink={active.calLink}
-        namespace={`contact-${active.id}`}
-      />
+      <CalEmbed key={active.id} calLink={active.calLink} namespace={`contact-${active.id}`} />
     </>
   )
 }

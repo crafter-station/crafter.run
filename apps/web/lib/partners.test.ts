@@ -22,9 +22,14 @@ describe("partners", () => {
 
   test("newest event first, repeat backers first, then by name", () => {
     const groups = partnersByEvent()
-    expect(groups.map((group) => group.event.id)).toEqual(["the-next-craft-2026", "ia-hackathon-peru-2025"])
+    expect(groups.map((group) => group.event.id)).toEqual([
+      "the-next-craft-2026",
+      "ia-hackathon-peru-2025",
+    ])
     const names = groups[0].partners.map((partner) => partner.name)
-    const repeat = names.filter((name) => partners.find((partner) => partner.name === name)!.events.length > 1)
+    const repeat = names.filter(
+      (name) => partners.find((partner) => partner.name === name)!.events.length > 1,
+    )
     expect(names.slice(0, repeat.length)).toEqual([...repeat].sort((a, b) => a.localeCompare(b)))
   })
 })

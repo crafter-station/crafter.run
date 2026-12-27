@@ -32,11 +32,19 @@ const FILE = "2026-11-15-example.en.mdx"
 describe("changelog entry validation", () => {
   test("accepts a well-formed entry and keeps the body without frontmatter", () => {
     const entry = parseEntry(FILE, valid())
-    expect(entry).toMatchObject({ slug: "example", locale: "en", date: "2026-11-15", crafters: ["railly"], body: "Body." })
+    expect(entry).toMatchObject({
+      slug: "example",
+      locale: "en",
+      date: "2026-11-15",
+      crafters: ["railly"],
+      body: "Body.",
+    })
   })
 
   test("fails on an unknown crafter username", () => {
-    expect(() => parseEntry(FILE, valid().replace("- railly", "- nobody"))).toThrow(/unknown crafter "nobody"/)
+    expect(() => parseEntry(FILE, valid().replace("- railly", "- nobody"))).toThrow(
+      /unknown crafter "nobody"/,
+    )
   })
 
   test("fails on an alumni username", () => {
@@ -44,7 +52,9 @@ describe("changelog entry validation", () => {
   })
 
   test("allows an entry with no crafters", () => {
-    expect(parseEntry(FILE, valid().replace("crafters:\n  - railly", "crafters: []")).crafters).toEqual([])
+    expect(
+      parseEntry(FILE, valid().replace("crafters:\n  - railly", "crafters: []")).crafters,
+    ).toEqual([])
   })
 
   test("rejects a locale the changelog does not publish", () => {
@@ -52,12 +62,16 @@ describe("changelog entry validation", () => {
   })
 
   test("rejects a filename date that disagrees with the frontmatter", () => {
-    expect(() => parseEntry("2026-11-14-example.en.mdx", valid())).toThrow(/does not match the filename date/)
+    expect(() => parseEntry("2026-11-14-example.en.mdx", valid())).toThrow(
+      /does not match the filename date/,
+    )
   })
 
   test("rejects an unknown area, a non-https source and a malformed repo", () => {
     expect(() => parseEntry(FILE, valid().replace("area: station", "area: moon"))).toThrow(/area/)
-    expect(() => parseEntry(FILE, valid().replace("https://github", "http://github"))).toThrow(/https/)
+    expect(() => parseEntry(FILE, valid().replace("https://github", "http://github"))).toThrow(
+      /https/,
+    )
     expect(() => parseEntry(FILE, valid("repos:\n  - not-a-repo\n"))).toThrow(/repos/)
   })
 
@@ -70,7 +84,9 @@ describe("changelog entry validation", () => {
   test("rejects body media that does not exist", () => {
     const withClip = `${valid()}\n<Clip src="/changelog/example/demo.mp4" poster="/changelog/example/demo.webp" size="1280x800" alt="Demo" />\n`
     expect(() => parseEntry(FILE, withClip, () => false)).toThrow(/demo\.mp4/)
-    expect(() => parseEntry(FILE, withClip, (asset) => asset !== "/changelog/example/demo.webp")).toThrow(/demo\.webp/)
+    expect(() =>
+      parseEntry(FILE, withClip, (asset) => asset !== "/changelog/example/demo.webp"),
+    ).toThrow(/demo\.webp/)
     expect(() => parseEntry(FILE, withClip, () => true)).not.toThrow()
   })
 
@@ -101,7 +117,9 @@ describe("changelog ordering and filters", () => {
     expect(parseArea(["games", "lab"])).toBe("games")
     expect(parseArea("nope")).toBeUndefined()
     expect(parseArea(undefined)).toBeUndefined()
-    expect(filterByArea([{ area: "lab" as const }, { area: "games" as const }], "lab")).toHaveLength(1)
+    expect(
+      filterByArea([{ area: "lab" as const }, { area: "games" as const }], "lab"),
+    ).toHaveLength(1)
   })
 })
 
@@ -127,7 +145,10 @@ describe("published entries", () => {
     expect(getNeighbors(slugs[0]!, "en").newer).toBeUndefined()
     expect(getNeighbors(slugs.at(-1)!, "en").older).toBeUndefined()
     for (let i = 1; i < slugs.length - 1; i++) {
-      expect(getNeighbors(slugs[i]!, "en")).toMatchObject({ newer: { slug: slugs[i - 1] }, older: { slug: slugs[i + 1] } })
+      expect(getNeighbors(slugs[i]!, "en")).toMatchObject({
+        newer: { slug: slugs[i - 1] },
+        older: { slug: slugs[i + 1] },
+      })
     }
   })
 })
