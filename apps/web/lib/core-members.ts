@@ -14,7 +14,8 @@ const githubHandle = (url: string) => url.replace(/\/+$/, "").split("/").pop()?.
  */
 export function findCoreMember(user: Account): TeamMember | null {
   const pinned = user.publicMetadata?.member
-  if (typeof pinned === "string") return coreMembers.find((member) => member.username === pinned) ?? null
+  if (typeof pinned === "string")
+    return coreMembers.find((member) => member.username === pinned) ?? null
   const handles = new Set(
     user.externalAccounts
       .filter((account) => account.provider.endsWith("github") && account.username)

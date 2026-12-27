@@ -71,7 +71,9 @@ async function optionalFile(path: string): Promise<string | undefined> {
 
 async function gitRemote(): Promise<string | undefined> {
   try {
-    const { stdout } = await execFileAsync("git", ["config", "--get", "remote.origin.url"], { encoding: "utf8" })
+    const { stdout } = await execFileAsync("git", ["config", "--get", "remote.origin.url"], {
+      encoding: "utf8",
+    })
     return stdout.trim() || undefined
   } catch {
     return undefined
@@ -100,7 +102,9 @@ async function main(args: string[]): Promise<void> {
     return
   }
   if (command === "version" || command === "--version" || command === "-v") {
-    const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+    const packageJson = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string }
     console.log(packageJson.version)
     return
   }
@@ -155,7 +159,9 @@ async function main(args: string[]): Promise<void> {
     }
     const [fileFlag, file, confirmFlag] = rest
     if (fileFlag !== "--file" || !file || confirmFlag !== "--confirm") {
-      throw new Error("Creating or updating a profile requires explicit confirmation: crafter onboard --file <json-file> --confirm")
+      throw new Error(
+        "Creating or updating a profile requires explicit confirmation: crafter onboard --file <json-file> --confirm",
+      )
     }
     const input = upsertMemberRequestSchema.parse(JSON.parse(await readFile(file, "utf8")))
     const response = privateMemberResponseSchema.parse(
@@ -167,7 +173,11 @@ async function main(args: string[]): Promise<void> {
   if (command === "handle") {
     const [handle, ...extra] = rest
     if (!handle || extra.length > 0) throw new Error("Usage: crafter handle <handle>")
-    print(handleAvailabilityResponseSchema.parse(await publicApi(`/v1/handles/${encodeURIComponent(handle)}`)))
+    print(
+      handleAvailabilityResponseSchema.parse(
+        await publicApi(`/v1/handles/${encodeURIComponent(handle)}`),
+      ),
+    )
     return
   }
   if (command === "ships") {
@@ -176,12 +186,19 @@ async function main(args: string[]): Promise<void> {
   }
   if (command === "ship") {
     const fileIndex = rest.indexOf("--file")
-    if ((fileIndex === -1 && rest.length !== 0) || (fileIndex !== -1 && (fileIndex !== 0 || rest.length !== 2))) {
+    if (
+      (fileIndex === -1 && rest.length !== 0) ||
+      (fileIndex !== -1 && (fileIndex !== 0 || rest.length !== 2))
+    ) {
       throw new Error("Usage: crafter ship [--file <json-file>]")
     }
-    const input = fileIndex >= 0
-      ? shipDraftInputSchema.parse({ ...JSON.parse(await readFile(rest[fileIndex + 1]!, "utf8")), source: "cli" })
-      : await inferredDraft()
+    const input =
+      fileIndex >= 0
+        ? shipDraftInputSchema.parse({
+            ...JSON.parse(await readFile(rest[fileIndex + 1]!, "utf8")),
+            source: "cli",
+          })
+        : await inferredDraft()
     const { source: _source, ...request } = input
     const response = shipResponseSchema.parse(
       await api("/v1/ship-drafts", {
@@ -196,7 +213,9 @@ async function main(args: string[]): Promise<void> {
   if (command === "publish") {
     const [id, revisionFlag, expectedUpdatedAt, confirmFlag] = rest
     if (!id || revisionFlag !== "--revision" || !expectedUpdatedAt || confirmFlag !== "--confirm") {
-      throw new Error("Publishing requires the reviewed revision and explicit confirmation: crafter publish <id> --revision <updated-at> --confirm")
+      throw new Error(
+        "Publishing requires the reviewed revision and explicit confirmation: crafter publish <id> --revision <updated-at> --confirm",
+      )
     }
     const body = publishShipRequestSchema.parse({ confirm: true, expectedUpdatedAt })
     const response = shipResponseSchema.parse(
@@ -209,7 +228,8 @@ async function main(args: string[]): Promise<void> {
     if (response.ship.status === "pending") {
       print({
         ...response,
-        review: "Your first Ship waits for a Crafter Station admin. It goes public once approved, and your next Ships publish directly.",
+        review:
+          "Your first Ship waits for a Crafter Station admin. It goes public once approved, and your next Ships publish directly.",
       })
       return
     }
@@ -219,7 +239,9 @@ async function main(args: string[]): Promise<void> {
   if (command === "update") {
     const [slug, fileFlag, file, confirmFlag] = rest
     if (!slug || fileFlag !== "--file" || !file || confirmFlag !== "--confirm") {
-      throw new Error("Publishing an update requires explicit confirmation: crafter update <ship-slug> --file <json-file> --confirm")
+      throw new Error(
+        "Publishing an update requires explicit confirmation: crafter update <ship-slug> --file <json-file> --confirm",
+      )
     }
     const input = createShipUpdateRequestSchema.parse(JSON.parse(await readFile(file, "utf8")))
     const response = shipUpdateResponseSchema.parse(
@@ -234,8 +256,17 @@ async function main(args: string[]): Promise<void> {
   }
   if (command === "edit") {
     const [slug, fileFlag, file, revisionFlag, expectedUpdatedAt, confirmFlag] = rest
-    if (!slug || fileFlag !== "--file" || !file || revisionFlag !== "--revision" || !expectedUpdatedAt || confirmFlag !== "--confirm") {
-      throw new Error("Editing requires the current revision and explicit confirmation: crafter edit <ship-slug> --file <json-file> --revision <updated-at> --confirm")
+    if (
+      !slug ||
+      fileFlag !== "--file" ||
+      !file ||
+      revisionFlag !== "--revision" ||
+      !expectedUpdatedAt ||
+      confirmFlag !== "--confirm"
+    ) {
+      throw new Error(
+        "Editing requires the current revision and explicit confirmation: crafter edit <ship-slug> --file <json-file> --revision <updated-at> --confirm",
+      )
     }
     const input = updatePublishedShipRequestSchema.parse({
       ...JSON.parse(await readFile(file, "utf8")),

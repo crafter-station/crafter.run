@@ -48,9 +48,14 @@ export function LiquidHero({
   className?: string
 }) {
   const paint = useCallback(
-    ({ ctx, width, height, dpr, viewportWidth, images }: LiquidPaintContext):
-      | LiquidFocus
-      | void => {
+    ({
+      ctx,
+      width,
+      height,
+      dpr,
+      viewportWidth,
+      images,
+    }: LiquidPaintContext): LiquidFocus | void => {
       const mark = images.mark
       if (!mark || !mark.complete || mark.naturalWidth === 0) return
 
@@ -71,8 +76,7 @@ export function LiquidHero({
         centerX = width * 0.74
         centerY = height * 0.5
       } else {
-        const bandMax =
-          viewportWidth >= WIDE_BAND_PX ? MARK_BAND_MAX_WIDE : MARK_BAND_MAX
+        const bandMax = viewportWidth >= WIDE_BAND_PX ? MARK_BAND_MAX_WIDE : MARK_BAND_MAX
         const band = Math.max(150 * dpr, Math.min(height * 0.42, bandMax * dpr))
         // 0.82 leaves the mark short of the band's edges, which is what keeps
         // it clear of the copy even when a long translation grows the hero.

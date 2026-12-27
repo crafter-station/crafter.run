@@ -9,13 +9,13 @@ description: macOS CLI + menu bar app that keeps the laptop awake with the lid c
 
 macOS force-sleeps a laptop the moment the lid closes, no matter which assertions are held. The only switch that survives a closed lid is `pmset disablesleep`, which needs root and ships with zero guardrails. awake wraps exactly that switch with the ergonomics it deserves.
 
-| | caffeinate | @crafter/awake |
-|---|---|---|
-| Prevent idle sleep | Yes | Yes |
-| Survive a closed lid | No | Yes |
-| Auto-off timer | No | Yes (default 1h) |
-| Visible state in the menu bar | No | Yes |
-| JSON output for agents | No | Every command |
+|                               | caffeinate | @crafter/awake   |
+| ----------------------------- | ---------- | ---------------- |
+| Prevent idle sleep            | Yes        | Yes              |
+| Survive a closed lid          | No         | Yes              |
+| Auto-off timer                | No         | Yes (default 1h) |
+| Visible state in the menu bar | No         | Yes              |
+| JSON output for agents        | No         | Every command    |
 
 ## Install
 
@@ -53,12 +53,12 @@ awake off --json     # done early, restore normal sleep
 
 ## Commands
 
-| Command | Description |
-|---|---|
+| Command               | Description                                                       |
+| --------------------- | ----------------------------------------------------------------- |
 | `awake on [duration]` | Keep the Mac awake (default 1h, re-running reschedules the timer) |
-| `awake off` | Restore normal sleep (idempotent) |
-| `awake status` | Current state, timer, battery |
-| `awake setup` | One-time passwordless authorization (`--check`, `--uninstall`) |
+| `awake off`           | Restore normal sleep (idempotent)                                 |
+| `awake status`        | Current state, timer, battery                                     |
+| `awake setup`         | One-time passwordless authorization (`--check`, `--uninstall`)    |
 
 ## Menu bar app
 

@@ -21,7 +21,9 @@ function hueDistance(a: number, b: number) {
 }
 
 export function nearestTone(hue: number): Exclude<ShipTone, "paper"> {
-  return FAMILY_HUES.reduce((best, family) => (hueDistance(hue, family.hue) < hueDistance(hue, best.hue) ? family : best)).tone
+  return FAMILY_HUES.reduce((best, family) =>
+    hueDistance(hue, family.hue) < hueDistance(hue, best.hue) ? family : best,
+  ).tone
 }
 
 /**
@@ -45,7 +47,11 @@ export function toneFromPixels(pixels: Uint8Array | Buffer, channels = 3): ShipT
     if (delta === 0) continue
     const saturation = delta / (1 - Math.abs(2 * lightness - 1))
     const hue =
-      max === r ? 60 * (((g - b) / delta) % 6) : max === g ? 60 * ((b - r) / delta + 2) : 60 * ((r - g) / delta + 4)
+      max === r
+        ? 60 * (((g - b) / delta) % 6)
+        : max === g
+          ? 60 * ((b - r) / delta + 2)
+          : 60 * ((r - g) / delta + 4)
     const w = saturation * (1 - Math.abs(2 * lightness - 1))
     const radians = (hue * Math.PI) / 180
     x += Math.cos(radians) * w

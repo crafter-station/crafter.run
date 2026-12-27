@@ -7,10 +7,7 @@ import { Container, SectionGap } from "@/components/grid-container"
 import { HomeHead } from "@/components/home-head"
 import { StationPageHero } from "@/components/station-page-hero"
 import { LocalizedLink } from "@/components/localized-link"
-import {
-  ProjectTimeline,
-  type ProjectTimelineCopy,
-} from "@/components/project-timeline"
+import { ProjectTimeline, type ProjectTimelineCopy } from "@/components/project-timeline"
 import { isLocale, locales } from "@/lib/i18n"
 import { getProjectTimeline } from "@/lib/project-timeline-cache"
 import { pageMetadata } from "@/lib/seo"
@@ -31,11 +28,7 @@ export function generateMetadata({ params }: { params: Promise<{ lang: string }>
   return pageMetadata({ params, path: "/timeline", namespace: "pages.timeline" })
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ lang: string }>
-}) {
+export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
 
@@ -60,10 +53,7 @@ export default async function Page({
   }
   const maxWeek = Math.max(1, ...weeklyTotals)
   const teamCommits = weeklyTotals.reduce((total, count) => total + count, 0)
-  const githubStars = data.projects.reduce(
-    (total, project) => total + project.stars,
-    0,
-  )
+  const githubStars = data.projects.reduce((total, project) => total + project.stars, 0)
   const formatNumber = (value: number) =>
     new Intl.NumberFormat(lang, {
       notation: value >= 1000 ? "compact" : "standard",
@@ -144,7 +134,6 @@ export default async function Page({
 
   return (
     <>
-
       <main className="flex-1">
         <StationPageHero
           eyebrow={t("eyebrow")}
@@ -152,9 +141,25 @@ export default async function Page({
           description={t("description")}
           actions={
             <>
-              <a href="#timeline" className="hero-cta">{t("exploreCta")}</a>
-              <Link href="https://github.com/crafter-station" target="_blank" rel="noopener noreferrer" className="home-secondary-link">{t("githubCta")} ↗</Link>
-              <Link href="https://github.com/crafter-research" target="_blank" rel="noopener noreferrer" className="home-secondary-link">{t("githubResearchCta")} ↗</Link>
+              <a href="#timeline" className="hero-cta">
+                {t("exploreCta")}
+              </a>
+              <Link
+                href="https://github.com/crafter-station"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="home-secondary-link"
+              >
+                {t("githubCta")} ↗
+              </Link>
+              <Link
+                href="https://github.com/crafter-research"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="home-secondary-link"
+              >
+                {t("githubResearchCta")} ↗
+              </Link>
             </>
           }
         >
@@ -168,12 +173,14 @@ export default async function Page({
                 <span
                   key={data.weeks[index]}
                   className="timeline-signal-bar min-w-px flex-1 rounded-t-[1px] bg-foreground"
-                  style={{
-                    "--timeline-height": count
-                      ? `${Math.max(5, (count / maxWeek) * 100).toFixed(2)}%`
-                      : "1px",
-                    "--timeline-opacity": count ? "0.75" : "0.12",
-                  } as SignalStyle}
+                  style={
+                    {
+                      "--timeline-height": count
+                        ? `${Math.max(5, (count / maxWeek) * 100).toFixed(2)}%`
+                        : "1px",
+                      "--timeline-opacity": count ? "0.75" : "0.12",
+                    } as SignalStyle
+                  }
                   title={`${data.weeks[index]}: ${count}`}
                 />
               ))}
@@ -195,7 +202,13 @@ export default async function Page({
 
         <div id="timeline" className="scroll-mt-24">
           <Container innerClassName="timeline-head">
-            <HomeHead id="timeline-title" index={1} label={t("timelineEyebrow")} title={t("timelineTitle")} lede={t("timelineDescription")} />
+            <HomeHead
+              id="timeline-title"
+              index={1}
+              label={t("timelineEyebrow")}
+              title={t("timelineTitle")}
+              lede={t("timelineDescription")}
+            />
           </Container>
           <Container>
             <ProjectTimeline data={data} locale={lang} copy={copy} />
@@ -227,15 +240,18 @@ export default async function Page({
             <div>
               <p className="home-label">{t("catalogEyebrow")}</p>
               <h2 className="mt-4 text-3xl tracking-tight md:text-4xl">{t("catalogTitle")}</h2>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("catalogDescription")}</p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                {t("catalogDescription")}
+              </p>
             </div>
             <div>
-              <LocalizedLink href="/oss" locale={lang} className="home-action-link">{t("catalogCta")} →</LocalizedLink>
+              <LocalizedLink href="/oss" locale={lang} className="home-action-link">
+                {t("catalogCta")} →
+              </LocalizedLink>
             </div>
           </section>
         </Container>
       </main>
-
     </>
   )
 }

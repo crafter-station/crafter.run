@@ -9,7 +9,9 @@ function readPalette(): FieldPalette {
   document.body.append(probe)
   const rgb = (token: string, alpha: number): [number, number, number, number] => {
     probe.style.color = `hsl(var(${token}))`
-    const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g)!.map(Number)
+    const [r, g, b] = getComputedStyle(probe)
+      .color.match(/[\d.]+/g)!
+      .map(Number)
     return [r / 255, g / 255, b / 255, alpha]
   }
   const dark = document.documentElement.classList.contains("dark")
@@ -38,11 +40,29 @@ export function FontField() {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
     const renderer = createFieldRenderer({ canvas: element, palette: readPalette(), still })
     let cancelled = false
-    renderer.ready.then(() => { if (!cancelled) setReady(true) }).catch(() => {})
+    renderer.ready
+      .then(() => {
+        if (!cancelled) setReady(true)
+      })
+      .catch(() => {})
     const theme = new MutationObserver(() => renderer.setPalette(readPalette()))
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] })
-    return () => { cancelled = true; theme.disconnect(); renderer.dispose() }
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    })
+    return () => {
+      cancelled = true
+      theme.disconnect()
+      renderer.dispose()
+    }
   }, [])
 
-  return <canvas ref={canvas} aria-hidden="true" className="font-field" data-ready={ready || undefined} />
+  return (
+    <canvas
+      ref={canvas}
+      aria-hidden="true"
+      className="font-field"
+      data-ready={ready || undefined}
+    />
+  )
 }

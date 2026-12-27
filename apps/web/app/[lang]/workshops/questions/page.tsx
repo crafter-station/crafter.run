@@ -14,21 +14,20 @@ export function generateStaticParams() {
 }
 
 export function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  return pageMetadata({ params, path: "/workshops/questions", namespace: "pages.workshopQuestions" })
+  return pageMetadata({
+    params,
+    path: "/workshops/questions",
+    namespace: "pages.workshopQuestions",
+  })
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ lang: string }>
-}) {
+export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = await getTranslations({ locale: lang, namespace: "pages.workshopQuestions" })
 
   return (
     <>
-
       <main className="flex-1">
         <StationPageHero
           eyebrow={t("eyebrow")}
@@ -41,7 +40,6 @@ export default async function Page({
           <WorkshopQuestionsBoard />
         </Container>
       </main>
-
     </>
   )
 }

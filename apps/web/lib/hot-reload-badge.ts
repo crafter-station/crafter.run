@@ -22,13 +22,19 @@ export type BadgeError = "auth" | "approval" | "early" | "name" | "image" | "una
 
 /** Makeables material per variant: holder, strap, lanyard and card finish. */
 export type BadgeMaterial = {
-  holder: string; strap: string; surface: string; roughness: number; iridescence: number; speed: number
+  holder: string
+  strap: string
+  surface: string
+  roughness: number
+  iridescence: number
+  speed: number
   lanyard: { ink: string; text?: string } & Record<string, unknown>
   card: Record<string, unknown>
 }
 export type BadgeVariants = Record<BadgeVariant, BadgeMaterial>
 
-export const isBadgeVariant = (value: unknown): value is BadgeVariant => value === "a" || value === "b" || value === "c"
+export const isBadgeVariant = (value: unknown): value is BadgeVariant =>
+  value === "a" || value === "b" || value === "c"
 
 /** Layers of the "ASISTÍ" stamp; the print leaves them out until attendance is confirmed. */
 export const isStampLayer = (id: string) => id.startsWith("stamp-")

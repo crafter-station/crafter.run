@@ -60,8 +60,7 @@ const seeds: Seed[] = [
     repo: "crafter-station/elements",
     stars: 519,
     openIssues: 4,
-    description:
-      "Full-stack shadcn/ui blocks for auth, payments, AI, logos, and more",
+    description: "Full-stack shadcn/ui blocks for auth, payments, AI, logos, and more",
     language: "TypeScript",
     accent: "from-neutral-300 via-neutral-500 to-neutral-800",
   },
@@ -77,8 +76,7 @@ const seeds: Seed[] = [
     repo: "Railly/one-hunter-vscode",
     stars: 386,
     openIssues: 13,
-    description:
-      "A stylish theme inspired by Vercel Theme ▲ and One Dark Pro 🎨. Powered by Tinte",
+    description: "A stylish theme inspired by Vercel Theme ▲ and One Dark Pro 🎨. Powered by Tinte",
     language: "TypeScript",
     accent: "from-pink-500 via-fuchsia-500 to-blue-400",
   },
@@ -206,7 +204,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/sunat-cli",
     stars: 104,
     openIssues: 0,
-    description: "Agent-first CLI for SUNAT tax automation - gov-tech tool for Peruvian freelancers",
+    description:
+      "Agent-first CLI for SUNAT tax automation - gov-tech tool for Peruvian freelancers",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -214,7 +213,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/legalize-pe-engine",
     stars: 7,
     openIssues: 0,
-    description: "Engine for legalize-pe: recon CLI, web app, scraper packages. Pre-1.0 — breaking changes expected.",
+    description:
+      "Engine for legalize-pe: recon CLI, web app, scraper packages. Pre-1.0 — breaking changes expected.",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -246,7 +246,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/peru-gov",
     stars: 3,
     openIssues: 0,
-    description: "Hola, Perú: unofficial assistant that routes situations to the right gob.pe procedure",
+    description:
+      "Hola, Perú: unofficial assistant that routes situations to the right gob.pe procedure",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -254,7 +255,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/amicus-eval",
     stars: 2,
     openIssues: 0,
-    description: "Open retrieval benchmark for Spanish-language Peruvian legal QA. Reproduce every metric yourself.",
+    description:
+      "Open retrieval benchmark for Spanish-language Peruvian legal QA. Reproduce every metric yourself.",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -270,7 +272,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/becas-cli",
     stars: 1,
     openIssues: 0,
-    description: "CLI para oportunidades educativas de Perú con perfiles, evidencia oficial y salida JSON.",
+    description:
+      "CLI para oportunidades educativas de Perú con perfiles, evidencia oficial y salida JSON.",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -286,7 +289,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/candidatos",
     stars: 1,
     openIssues: 0,
-    description: "Explorador de candidatos para las Elecciones Generales Peru 2026. Cruza datos JNE + peru-financia + political-graph.",
+    description:
+      "Explorador de candidatos para las Elecciones Generales Peru 2026. Cruza datos JNE + peru-financia + political-graph.",
     language: "Astro",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -294,7 +298,8 @@ const seeds: Seed[] = [
     repo: "crafter-research/muniscan",
     stars: 0,
     openIssues: 0,
-    description: "Automated, census-wide index of the digital surface Peru's 1,794 municipalities declare on gob.pe",
+    description:
+      "Automated, census-wide index of the digital surface Peru's 1,794 municipalities declare on gob.pe",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -302,7 +307,8 @@ const seeds: Seed[] = [
     repo: "crafter-lab/circuitkit",
     stars: 0,
     openIssues: 0,
-    description: "Typed circuit diagrams, linked node annotations and portable SVG for authors and agents.",
+    description:
+      "Typed circuit diagrams, linked node annotations and portable SVG for authors and agents.",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -350,7 +356,8 @@ const seeds: Seed[] = [
     repo: "crafter-games/the-ones-game",
     stars: 1,
     openIssues: 0,
-    description: "THE ONES (選ばれし者) — horror en primera persona en el Japón rural de 1998. Descarga para Windows.",
+    description:
+      "THE ONES (選ばれし者) — horror en primera persona en el Japón rural de 1998. Descarga para Windows.",
     language: "HTML",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },
@@ -358,7 +365,8 @@ const seeds: Seed[] = [
     repo: "crafter-games/craft-ones",
     stars: 0,
     openIssues: 0,
-    description: "Tiny 1v1 turn-based artillery prototype: six Peruvian critters, six tools, 15-second turns.",
+    description:
+      "Tiny 1v1 turn-based artillery prototype: six Peruvian critters, six tools, 15-second turns.",
     language: "TypeScript",
     accent: "from-neutral-200 via-neutral-500 to-neutral-900",
   },

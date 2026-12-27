@@ -1,5 +1,10 @@
 import type { getTranslations } from "next-intl/server"
-import { CHANGELOG_AREAS, CHANGELOG_KINDS, type ChangelogArea, type ChangelogKind } from "@/lib/changelog"
+import {
+  CHANGELOG_AREAS,
+  CHANGELOG_KINDS,
+  type ChangelogArea,
+  type ChangelogKind,
+} from "@/lib/changelog"
 import type { Locale } from "@/lib/i18n"
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>
@@ -37,8 +42,12 @@ export type ChangelogLabels = {
 export function changelogLabels(t: Translator, _locale: Locale): ChangelogLabels {
   const raw = t as unknown as (key: string, values?: Record<string, string | number>) => string
   return {
-    areas: Object.fromEntries(CHANGELOG_AREAS.map((area) => [area, raw(`areas.${area}`)])) as ChangelogLabels["areas"],
-    kinds: Object.fromEntries(CHANGELOG_KINDS.map((kind) => [kind, raw(`kinds.${kind}`)])) as ChangelogLabels["kinds"],
+    areas: Object.fromEntries(
+      CHANGELOG_AREAS.map((area) => [area, raw(`areas.${area}`)]),
+    ) as ChangelogLabels["areas"],
+    kinds: Object.fromEntries(
+      CHANGELOG_KINDS.map((kind) => [kind, raw(`kinds.${kind}`)]),
+    ) as ChangelogLabels["kinds"],
     languages: { en: raw("languages.en"), es: raw("languages.es") },
     availableIn: (language) => raw("availableIn", { language }),
     readEntry: raw("readEntry"),

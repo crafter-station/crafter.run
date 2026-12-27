@@ -26,12 +26,21 @@ export function MemberTabs({ tabs }: { tabs: MemberTab[] }) {
               aria-controls={`${id}-panel`}
               aria-selected={isActive}
               tabIndex={isActive ? 0 : -1}
-              ref={(node) => { buttons.current[index] = node }}
+              ref={(node) => {
+                buttons.current[index] = node
+              }}
               onClick={() => setActive(tab.id)}
               onKeyDown={(event) => {
-                const next = event.key === "ArrowRight" ? (index + 1) % tabs.length
-                  : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
-                    : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : null
+                const next =
+                  event.key === "ArrowRight"
+                    ? (index + 1) % tabs.length
+                    : event.key === "ArrowLeft"
+                      ? (index - 1 + tabs.length) % tabs.length
+                      : event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? tabs.length - 1
+                          : null
                 if (next === null) return
                 event.preventDefault()
                 setActive(tabs[next].id)
@@ -43,7 +52,14 @@ export function MemberTabs({ tabs }: { tabs: MemberTab[] }) {
           )
         })}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${activeTab.id}`} tabIndex={0} className="mt-8" style={{ overflowAnchor: "none" }}>
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-${activeTab.id}`}
+        tabIndex={0}
+        className="mt-8"
+        style={{ overflowAnchor: "none" }}
+      >
         {activeTab.content}
       </div>
     </div>

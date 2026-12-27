@@ -1,4 +1,10 @@
-import { memberSources, memberTrusts, shipLinkTypes, shipSources, shipStatuses } from "@crafter/contracts"
+import {
+  memberSources,
+  memberTrusts,
+  shipLinkTypes,
+  shipSources,
+  shipStatuses,
+} from "@crafter/contracts"
 import { sql } from "drizzle-orm"
 import {
   boolean,
@@ -41,12 +47,18 @@ export const members = pgTable(
     primaryWebsiteUrl: text("primary_website_url"),
     secondaryWebsiteUrl: text("secondary_website_url"),
     currentRole: text("current_role"),
-    rolesOpenTo: text("roles_open_to").array().default(sql`'{}'::text[]`).notNull(),
+    rolesOpenTo: text("roles_open_to")
+      .array()
+      .default(sql`'{}'::text[]`)
+      .notNull(),
     isJobSeeking: boolean("is_job_seeking").default(false).notNull(),
     salaryMin: integer("salary_min"),
     salaryMax: integer("salary_max"),
     salaryCurrency: text("salary_currency"),
-    workArrangements: text("work_arrangements").array().default(sql`'{}'::text[]`).notNull(),
+    workArrangements: text("work_arrangements")
+      .array()
+      .default(sql`'{}'::text[]`)
+      .notNull(),
     onsiteCity: text("onsite_city"),
     resumeUrl: text("resume_url"),
     originCity: text("origin_city"),
@@ -69,25 +81,59 @@ export const members = pgTable(
     basedGeocodeConfidence: doublePrecision("based_geocode_confidence"),
     source: memberSource("source").default("web").notNull(),
     trust: memberTrust("trust").default("new").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("members_handle_lower_idx").on(sql`lower(${table.handle})`),
     index("members_origin_country_city_idx").on(table.originCountryCode, table.originCity),
     index("members_based_country_city_idx").on(table.basedCountryCode, table.basedCity),
     check("members_handle_check", sql`${table.handle} ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'`),
-    check("members_display_name_check", sql`char_length(trim(${table.displayName})) between 1 and 80`),
-    check("members_bio_check", sql`${table.bio} is null or char_length(trim(${table.bio})) between 1 and 280`),
-    check("members_avatar_url_check", sql`${table.avatarUrl} is null or ${table.avatarUrl} ~ '^https?://'`),
-    check("members_github_url_check", sql`${table.githubUrl} is null or ${table.githubUrl} ~ '^https?://'`),
-    check("members_gitlab_url_check", sql`${table.gitlabUrl} is null or ${table.gitlabUrl} ~ '^https?://'`),
-    check("members_linkedin_url_check", sql`${table.linkedinUrl} is null or ${table.linkedinUrl} ~ '^https?://'`),
-    check("members_instagram_url_check", sql`${table.instagramUrl} is null or ${table.instagramUrl} ~ '^https?://'`),
+    check(
+      "members_display_name_check",
+      sql`char_length(trim(${table.displayName})) between 1 and 80`,
+    ),
+    check(
+      "members_bio_check",
+      sql`${table.bio} is null or char_length(trim(${table.bio})) between 1 and 280`,
+    ),
+    check(
+      "members_avatar_url_check",
+      sql`${table.avatarUrl} is null or ${table.avatarUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_github_url_check",
+      sql`${table.githubUrl} is null or ${table.githubUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_gitlab_url_check",
+      sql`${table.gitlabUrl} is null or ${table.gitlabUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_linkedin_url_check",
+      sql`${table.linkedinUrl} is null or ${table.linkedinUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_instagram_url_check",
+      sql`${table.instagramUrl} is null or ${table.instagramUrl} ~ '^https?://'`,
+    ),
     check("members_x_url_check", sql`${table.xUrl} is null or ${table.xUrl} ~ '^https?://'`),
-    check("members_primary_website_url_check", sql`${table.primaryWebsiteUrl} is null or ${table.primaryWebsiteUrl} ~ '^https?://'`),
-    check("members_secondary_website_url_check", sql`${table.secondaryWebsiteUrl} is null or ${table.secondaryWebsiteUrl} ~ '^https?://'`),
-    check("members_current_role_check", sql`${table.currentRole} is null or char_length(trim(${table.currentRole})) between 1 and 120`),
+    check(
+      "members_primary_website_url_check",
+      sql`${table.primaryWebsiteUrl} is null or ${table.primaryWebsiteUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_secondary_website_url_check",
+      sql`${table.secondaryWebsiteUrl} is null or ${table.secondaryWebsiteUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_current_role_check",
+      sql`${table.currentRole} is null or char_length(trim(${table.currentRole})) between 1 and 120`,
+    ),
     check("members_roles_open_to_check", sql`cardinality(${table.rolesOpenTo}) <= 10`),
     check(
       "members_salary_range_check",
@@ -97,34 +143,82 @@ export const members = pgTable(
       "members_work_arrangements_check",
       sql`cardinality(${table.workArrangements}) <= 3 and ${table.workArrangements} <@ array['remote', 'onsite', 'hybrid']::text[]`,
     ),
-    check("members_onsite_city_check", sql`${table.onsiteCity} is null or char_length(trim(${table.onsiteCity})) between 1 and 120`),
+    check(
+      "members_onsite_city_check",
+      sql`${table.onsiteCity} is null or char_length(trim(${table.onsiteCity})) between 1 and 120`,
+    ),
     check(
       "members_onsite_preference_check",
       sql`((${table.workArrangements} && array['onsite', 'hybrid']::text[]) and ${table.onsiteCity} is not null) or (not (${table.workArrangements} && array['onsite', 'hybrid']::text[]) and ${table.onsiteCity} is null)`,
     ),
-    check("members_resume_url_check", sql`${table.resumeUrl} is null or ${table.resumeUrl} ~ '^https?://'`),
-    check("members_origin_city_check", sql`${table.originCity} is null or char_length(trim(${table.originCity})) between 1 and 80`),
-    check("members_origin_region_check", sql`${table.originRegion} is null or char_length(trim(${table.originRegion})) between 1 and 120`),
-    check("members_origin_country_check", sql`${table.originCountry} is null or char_length(trim(${table.originCountry})) between 1 and 80`),
-    check("members_origin_country_code_check", sql`${table.originCountryCode} is null or ${table.originCountryCode} ~ '^[A-Z]{2}$'`),
+    check(
+      "members_resume_url_check",
+      sql`${table.resumeUrl} is null or ${table.resumeUrl} ~ '^https?://'`,
+    ),
+    check(
+      "members_origin_city_check",
+      sql`${table.originCity} is null or char_length(trim(${table.originCity})) between 1 and 80`,
+    ),
+    check(
+      "members_origin_region_check",
+      sql`${table.originRegion} is null or char_length(trim(${table.originRegion})) between 1 and 120`,
+    ),
+    check(
+      "members_origin_country_check",
+      sql`${table.originCountry} is null or char_length(trim(${table.originCountry})) between 1 and 80`,
+    ),
+    check(
+      "members_origin_country_code_check",
+      sql`${table.originCountryCode} is null or ${table.originCountryCode} ~ '^[A-Z]{2}$'`,
+    ),
     check(
       "members_origin_coordinates_check",
       sql`(${table.originLatitude} is null and ${table.originLongitude} is null) or (${table.originLatitude} is not null and ${table.originLongitude} is not null and ${table.originLatitude} between -90 and 90 and ${table.originLongitude} between -180 and 180)`,
     ),
-    check("members_origin_place_id_check", sql`${table.originPlaceId} is null or char_length(trim(${table.originPlaceId})) between 1 and 200`),
-    check("members_origin_geocode_provider_check", sql`${table.originGeocodeProvider} is null or char_length(trim(${table.originGeocodeProvider})) between 1 and 40`),
-    check("members_origin_geocode_confidence_check", sql`${table.originGeocodeConfidence} is null or (${table.originGeocodeConfidence} >= 0 and ${table.originGeocodeConfidence} <= 1)`),
-    check("members_based_city_check", sql`${table.basedCity} is null or char_length(trim(${table.basedCity})) between 1 and 80`),
-    check("members_based_region_check", sql`${table.basedRegion} is null or char_length(trim(${table.basedRegion})) between 1 and 120`),
-    check("members_based_country_check", sql`${table.basedCountry} is null or char_length(trim(${table.basedCountry})) between 1 and 80`),
-    check("members_based_country_code_check", sql`${table.basedCountryCode} is null or ${table.basedCountryCode} ~ '^[A-Z]{2}$'`),
+    check(
+      "members_origin_place_id_check",
+      sql`${table.originPlaceId} is null or char_length(trim(${table.originPlaceId})) between 1 and 200`,
+    ),
+    check(
+      "members_origin_geocode_provider_check",
+      sql`${table.originGeocodeProvider} is null or char_length(trim(${table.originGeocodeProvider})) between 1 and 40`,
+    ),
+    check(
+      "members_origin_geocode_confidence_check",
+      sql`${table.originGeocodeConfidence} is null or (${table.originGeocodeConfidence} >= 0 and ${table.originGeocodeConfidence} <= 1)`,
+    ),
+    check(
+      "members_based_city_check",
+      sql`${table.basedCity} is null or char_length(trim(${table.basedCity})) between 1 and 80`,
+    ),
+    check(
+      "members_based_region_check",
+      sql`${table.basedRegion} is null or char_length(trim(${table.basedRegion})) between 1 and 120`,
+    ),
+    check(
+      "members_based_country_check",
+      sql`${table.basedCountry} is null or char_length(trim(${table.basedCountry})) between 1 and 80`,
+    ),
+    check(
+      "members_based_country_code_check",
+      sql`${table.basedCountryCode} is null or ${table.basedCountryCode} ~ '^[A-Z]{2}$'`,
+    ),
     check(
       "members_based_coordinates_check",
       sql`(${table.basedLatitude} is null and ${table.basedLongitude} is null) or (${table.basedLatitude} is not null and ${table.basedLongitude} is not null and ${table.basedLatitude} between -90 and 90 and ${table.basedLongitude} between -180 and 180)`,
     ),
-    check("members_based_place_id_check", sql`${table.basedPlaceId} is null or char_length(trim(${table.basedPlaceId})) between 1 and 200`),
-    check("members_based_geocode_provider_check", sql`${table.basedGeocodeProvider} is null or char_length(trim(${table.basedGeocodeProvider})) between 1 and 40`),
-    check("members_based_geocode_confidence_check", sql`${table.basedGeocodeConfidence} is null or (${table.basedGeocodeConfidence} >= 0 and ${table.basedGeocodeConfidence} <= 1)`),
+    check(
+      "members_based_place_id_check",
+      sql`${table.basedPlaceId} is null or char_length(trim(${table.basedPlaceId})) between 1 and 200`,
+    ),
+    check(
+      "members_based_geocode_provider_check",
+      sql`${table.basedGeocodeProvider} is null or char_length(trim(${table.basedGeocodeProvider})) between 1 and 40`,
+    ),
+    check(
+      "members_based_geocode_confidence_check",
+      sql`${table.basedGeocodeConfidence} is null or (${table.basedGeocodeConfidence} >= 0 and ${table.basedGeocodeConfidence} <= 1)`,
+    ),
   ],
 )
 
@@ -147,19 +241,34 @@ export const ships = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true, mode: "string" }),
     // Set by an admin to feature the Ship on /ships; the most recent value wins.
     featuredAt: timestamp("featured_at", { withTimezone: true, mode: "string" }),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string", precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string", precision: 3 })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    index("ships_featured_at_idx").on(table.featuredAt.desc()).where(sql`${table.featuredAt} is not null`),
+    index("ships_featured_at_idx")
+      .on(table.featuredAt.desc())
+      .where(sql`${table.featuredAt} is not null`),
     index("ships_owner_created_idx").on(table.ownerMemberId, table.createdAt.desc()),
     index("ships_status_published_idx").on(table.status, table.publishedAt.desc()),
     check("ships_slug_check", sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$'`),
     check("ships_name_check", sql`char_length(trim(${table.name})) between 1 and 100`),
     check("ships_tagline_check", sql`char_length(trim(${table.tagline})) between 4 and 180`),
-    check("ships_description_check", sql`char_length(trim(${table.description})) between 20 and 5000`),
-    check("ships_image_url_check", sql`${table.imageUrl} is null or ${table.imageUrl} ~ '^https?://'`),
-    check("ships_social_post_url_check", sql`${table.socialPostUrl} is null or ${table.socialPostUrl} ~ '^https?://'`),
+    check(
+      "ships_description_check",
+      sql`char_length(trim(${table.description})) between 20 and 5000`,
+    ),
+    check(
+      "ships_image_url_check",
+      sql`${table.imageUrl} is null or ${table.imageUrl} ~ '^https?://'`,
+    ),
+    check(
+      "ships_social_post_url_check",
+      sql`${table.socialPostUrl} is null or ${table.socialPostUrl} ~ '^https?://'`,
+    ),
     check(
       "ships_published_at_check",
       sql`(${table.status} = 'published' and ${table.publishedAt} is not null) or (${table.status} <> 'published')`,
@@ -177,7 +286,9 @@ export const shipLinks = pgTable(
     type: shipLinkType("type").notNull(),
     url: text("url").notNull(),
     verifiedAt: timestamp("verified_at", { withTimezone: true, mode: "string" }),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("ship_links_ship_idx").on(table.shipId),
@@ -203,14 +314,25 @@ export const shipUpdates = pgTable(
     description: text("description").notNull(),
     imageUrl: text("image_url"),
     socialPostUrl: text("social_post_url"),
-    publishedAt: timestamp("published_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("ship_updates_ship_published_idx").on(table.shipId, table.publishedAt.desc()),
     check("ship_updates_title_check", sql`char_length(trim(${table.title})) between 1 and 100`),
-    check("ship_updates_description_check", sql`char_length(trim(${table.description})) between 4 and 5000`),
-    check("ship_updates_image_url_check", sql`${table.imageUrl} is null or ${table.imageUrl} ~ '^https?://'`),
-    check("ship_updates_social_post_url_check", sql`${table.socialPostUrl} is null or ${table.socialPostUrl} ~ '^https?://'`),
+    check(
+      "ship_updates_description_check",
+      sql`char_length(trim(${table.description})) between 4 and 5000`,
+    ),
+    check(
+      "ship_updates_image_url_check",
+      sql`${table.imageUrl} is null or ${table.imageUrl} ~ '^https?://'`,
+    ),
+    check(
+      "ship_updates_social_post_url_check",
+      sql`${table.socialPostUrl} is null or ${table.socialPostUrl} ~ '^https?://'`,
+    ),
   ],
 )
 
@@ -222,7 +344,9 @@ export const shipProvenance = pgTable(
       .notNull()
       .references(() => ships.id, { onDelete: "cascade" }),
     value: text("value").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("ship_provenance_ship_idx").on(table.shipId),
@@ -238,7 +362,9 @@ export const shipVotes = pgTable(
       .notNull()
       .references(() => ships.id, { onDelete: "cascade" }),
     voterClerkUserId: text("voter_clerk_user_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.shipId, table.voterClerkUserId] }),
@@ -258,7 +384,9 @@ export const apiIdempotencyKeys = pgTable(
     requestHash: text("request_hash").notNull().default(""),
     responseStatus: text("response_status"),
     responseBody: jsonb("response_body"),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("api_idempotency_member_key_route_idx").on(table.memberId, table.key, table.route),
@@ -274,7 +402,10 @@ export const apiRateLimits = pgTable(
       .notNull()
       .references(() => members.id, { onDelete: "cascade" }),
     operation: text("operation").notNull(),
-    windowStartedAt: timestamp("window_started_at", { withTimezone: true, mode: "string" }).notNull(),
+    windowStartedAt: timestamp("window_started_at", {
+      withTimezone: true,
+      mode: "string",
+    }).notNull(),
     count: integer("count").notNull().default(1),
   },
   (table) => [
@@ -292,7 +423,9 @@ export const nextProjects = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     idea: text("idea").notNull(),
     alias: text("alias"),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     check("next_projects_idea_length", sql`char_length(trim(${table.idea})) between 4 and 600`),
@@ -310,11 +443,16 @@ export const nextProjectVotes = pgTable(
       .notNull()
       .references(() => nextProjects.id, { onDelete: "cascade" }),
     voterId: text("voter_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.voterId] }),
-    check("next_project_votes_voter_id_length", sql`char_length(${table.voterId}) between 16 and 120`),
+    check(
+      "next_project_votes_voter_id_length",
+      sql`char_length(${table.voterId}) between 16 and 120`,
+    ),
   ],
 )
 
@@ -326,7 +464,9 @@ export const audienceQuestions = pgTable(
     question: text("question").notNull(),
     context: text("context"),
     alias: text("alias"),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("audience_questions_board_created_idx").on(table.boardSlug, table.createdAt.desc()),
@@ -334,7 +474,10 @@ export const audienceQuestions = pgTable(
       "audience_questions_board_slug_check",
       sql`${table.boardSlug} ~ '^[a-z0-9][a-z0-9-]*[a-z0-9]$' and char_length(${table.boardSlug}) between 2 and 80`,
     ),
-    check("audience_questions_question_check", sql`char_length(trim(${table.question})) between 4 and 900`),
+    check(
+      "audience_questions_question_check",
+      sql`char_length(trim(${table.question})) between 4 and 900`,
+    ),
     check(
       "audience_questions_context_check",
       sql`${table.context} is null or char_length(trim(${table.context})) between 1 and 1200`,
@@ -353,11 +496,16 @@ export const audienceQuestionVotes = pgTable(
       .notNull()
       .references(() => audienceQuestions.id, { onDelete: "cascade" }),
     voterId: text("voter_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.questionId, table.voterId] }),
-    check("audience_question_votes_voter_id_check", sql`char_length(${table.voterId}) between 16 and 120`),
+    check(
+      "audience_question_votes_voter_id_check",
+      sql`char_length(${table.voterId}) between 16 and 120`,
+    ),
   ],
 )
 
@@ -394,12 +542,19 @@ export const bountySubmissions = pgTable(
     postUrl: text("post_url").notNull(),
     attendsInPerson: boolean("attends_in_person").notNull(),
     contactConsent: boolean("contact_consent").default(false).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("bounty_submissions_bounty_user_idx").on(table.bountySlug, table.clerkUserId),
-    check("bounty_submissions_whatsapp_contact_check", sql`char_length(${table.whatsappContact}) between 3 and 40`),
+    check(
+      "bounty_submissions_whatsapp_contact_check",
+      sql`char_length(${table.whatsappContact}) between 3 and 40`,
+    ),
     check("bounty_submissions_post_url_check", sql`${table.postUrl} ~ '^https://'`),
   ],
 )
@@ -414,14 +569,19 @@ export const hotReloadTourVotes = pgTable(
     locale: text("locale").notNull(),
     clerkEmailId: text("clerk_email_id"),
     optedInAt: timestamp("opted_in_at", { withTimezone: true, mode: "string" }),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.year, table.voterId] }),
     index("hot_reload_tour_country_idx").on(table.year, table.countryCode),
     check("hot_reload_tour_country_check", sql`${table.countryCode} ~ '^[A-Z]{2}$'`),
     check("hot_reload_tour_city_check", sql`char_length(${table.city}) between 1 and 80`),
-    check("hot_reload_tour_consent_check", sql`(${table.optedInAt} is null and ${table.clerkEmailId} is null) or (${table.voterId} like 'clerk:%' and ${table.optedInAt} is not null and ${table.clerkEmailId} is not null)`),
+    check(
+      "hot_reload_tour_consent_check",
+      sql`(${table.optedInAt} is null and ${table.clerkEmailId} is null) or (${table.voterId} like 'clerk:%' and ${table.optedInAt} is not null and ${table.clerkEmailId} is not null)`,
+    ),
   ],
 )
 
@@ -436,8 +596,12 @@ export const eventOrders = pgTable(
     drinkId: text("drink_id").notNull(),
     foodId: text("food_id").notNull(),
     total: integer("total").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("event_orders_event_user_idx").on(table.eventSlug, table.clerkUserId),
@@ -457,8 +621,12 @@ export const hotReloadBadges = pgTable(
     checkedIn: boolean("checked_in").notNull(),
     /** Lanyard and holder picked by the attendee: a, b or c. */
     variant: text("variant").default("a").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     check("hot_reload_badges_variant_check", sql`${table.variant} in ('a', 'b', 'c')`),
@@ -479,8 +647,12 @@ export const eventBadges = pgTable(
     name: text("name").notNull(),
     checkedIn: boolean("checked_in").notNull(),
     variant: text("variant").default("a").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     check("event_badges_variant_check", sql`${table.variant} in ('a', 'b', 'c')`),
@@ -503,16 +675,28 @@ export const eventAccess = pgTable(
     documentNumber: text("document_number").notNull(),
     vehiclePlate: text("vehicle_plate"),
     equipment: jsonb("equipment").$type<string[]>().notNull(),
-    consentedAt: timestamp("consented_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    consentedAt: timestamp("consented_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("event_access_event_user_idx").on(table.eventSlug, table.clerkUserId),
     check("event_access_name_check", sql`char_length(trim(${table.fullName})) between 2 and 120`),
-    check("event_access_document_type_check", sql`${table.documentType} in ('dni', 'foreign', 'passport')`),
+    check(
+      "event_access_document_type_check",
+      sql`${table.documentType} in ('dni', 'foreign', 'passport')`,
+    ),
     check("event_access_document_check", sql`${table.documentNumber} ~ '^[A-Z0-9-]{6,20}$'`),
-    check("event_access_equipment_check", sql`jsonb_typeof(${table.equipment}) = 'array' and jsonb_array_length(${table.equipment}) <= 10`),
+    check(
+      "event_access_equipment_check",
+      sql`jsonb_typeof(${table.equipment}) = 'array' and jsonb_array_length(${table.equipment}) <= 10`,
+    ),
   ],
 )
 
@@ -525,8 +709,12 @@ export const eventGuest = pgTable(
     email: text("email").notNull(),
     name: text("name"),
     approvalStatus: text("approval_status").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("event_guest_event_email_idx").on(table.lumaEventId, table.email),
@@ -544,7 +732,9 @@ export const eventCreditRound = pgTable(
     openedAt: timestamp("opened_at", { withTimezone: true, mode: "string" }),
     closedAt: timestamp("closed_at", { withTimezone: true, mode: "string" }),
   },
-  (table) => [check("event_credit_round_state_check", sql`${table.state} in ('idle', 'open', 'closed')`)],
+  (table) => [
+    check("event_credit_round_state_check", sql`${table.state} in ('idle', 'open', 'closed')`),
+  ],
 )
 
 /** Who checked in for credits: listed Luma guests and the walk-in waitlist. */
@@ -561,7 +751,9 @@ export const eventCreditEntry = pgTable(
     attempts: integer("attempts").default(0).notNull(),
     lockedUntil: timestamp("locked_until", { withTimezone: true, mode: "string" }),
     reportedAt: timestamp("reported_at", { withTimezone: true, mode: "string" }),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("event_credit_entry_event_user_idx").on(table.eventSlug, table.clerkUserId),
@@ -586,7 +778,9 @@ export const eventCreditCode = pgTable(
   },
   (table) => [
     uniqueIndex("event_credit_code_event_code_idx").on(table.eventSlug, table.code),
-    uniqueIndex("event_credit_code_assigned_idx").on(table.eventSlug, table.assignedTo).where(sql`${table.status} = 'assigned'`),
+    uniqueIndex("event_credit_code_assigned_idx")
+      .on(table.eventSlug, table.assignedTo)
+      .where(sql`${table.status} = 'assigned'`),
     check("event_credit_code_status_check", sql`${table.status} in ('free', 'assigned', 'burned')`),
   ],
 )
@@ -604,8 +798,12 @@ export const coreMeetings = pgTable(
     attendees: jsonb("attendees").$type<string[]>().notNull(),
     body: text("body").notNull(),
     transcript: text("transcript"),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("core_meetings_slug_idx").on(table.slug),
@@ -636,8 +834,12 @@ export const teamAssets = pgTable(
     secretRef: text("secret_ref"),
     verifiedAt: timestamp("verified_at", { withTimezone: true, mode: "string" }),
     verifiedBy: text("verified_by"),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     uniqueIndex("team_assets_slug_idx").on(table.slug),
@@ -671,13 +873,7 @@ export const hotReloadPrints = pgTable(
       columns: [table.edition, table.number],
       foreignColumns: [hotReloadBadges.edition, hotReloadBadges.number],
     }).onDelete("cascade"),
-    check(
-      "hot_reload_prints_front_check",
-      sql`octet_length(${table.front}) between 1 and 2097152`,
-    ),
-    check(
-      "hot_reload_prints_back_check",
-      sql`octet_length(${table.back}) between 1 and 2097152`,
-    ),
+    check("hot_reload_prints_front_check", sql`octet_length(${table.front}) between 1 and 2097152`),
+    check("hot_reload_prints_back_check", sql`octet_length(${table.back}) between 1 and 2097152`),
   ],
 )

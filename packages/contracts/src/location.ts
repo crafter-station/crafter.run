@@ -1,11 +1,18 @@
 import { z } from "zod"
 
-import { ISO_COUNTRIES, PROFILE_CITIES, type IsoCountryCode, type ProfileCity } from "./location-data"
+import {
+  ISO_COUNTRIES,
+  PROFILE_CITIES,
+  type IsoCountryCode,
+  type ProfileCity,
+} from "./location-data"
 
 export { ISO_COUNTRIES, PROFILE_CITIES, type IsoCountryCode, type ProfileCity }
 
 const ISO_COUNTRY_CODES = new Set<string>(ISO_COUNTRIES.map(([code]) => code))
-const COUNTRY_NAME_BY_CODE = new Map<string, string>(ISO_COUNTRIES.map(([code, name]) => [code, name]))
+const COUNTRY_NAME_BY_CODE = new Map<string, string>(
+  ISO_COUNTRIES.map(([code, name]) => [code, name]),
+)
 const COUNTRY_CODE_BY_FOLDED_NAME = new Map<string, IsoCountryCode>()
 
 for (const [code, name] of ISO_COUNTRIES) {
@@ -16,11 +23,7 @@ for (const [code, name] of ISO_COUNTRIES) {
 }
 
 export function foldText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .trim()
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
 }
 
 export function isIsoCountryCode(value: string | null | undefined): value is IsoCountryCode {
@@ -43,7 +46,10 @@ export function countryCodeToFlagEmoji(countryCode: string | null | undefined) {
   return String.fromCodePoint(...[...code].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65))
 }
 
-export function formatLocationLabel(location: Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined) {
+export function formatLocationLabel(
+  location:
+    Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
+) {
   if (!location) return null
   const city = location.city?.trim() || null
   const region = location.region?.trim() || null
@@ -62,8 +68,10 @@ export type ProfileLocationLine = {
 }
 
 export function profileLocationLines(
-  origin: Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
-  based: Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
+  origin:
+    Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
+  based:
+    Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
   labels: { from: string; based: string },
 ): ProfileLocationLine[] {
   const lines: ProfileLocationLine[] = []
@@ -85,28 +93,28 @@ export function profileLocationLines(
 }
 
 export function formatProfileLocationLine(
-  origin: Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
-  based: Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
+  origin:
+    Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
+  based:
+    Pick<ProfileLocationInput, "city" | "region" | "country" | "countryCode"> | null | undefined,
   labels: { from: string; based: string } = { from: "From", based: "Based in" },
 ) {
   const lines = profileLocationLines(origin, based, labels)
   if (lines.length === 0) return null
-  return lines
-    .map((line) => (line.flag ? `${line.flag} ${line.text}` : line.text))
-    .join(" · ")
+  return lines.map((line) => (line.flag ? `${line.flag} ${line.text}` : line.text)).join(" · ")
 }
 
 export function searchProfileCities(query: string, limit = 8): ProfileCity[] {
   const normalized = foldText(query)
   if (!normalized) return []
 
-  return PROFILE_CITIES
-    .map((city) => {
-      const cityName = foldText(city.city)
-      const country = foldText(countryNameFromCode(city.countryCode) ?? "")
-      const region = foldText(city.region ?? "")
-      const haystack = `${cityName} ${region} ${country}`
-      const score = cityName === normalized
+  return PROFILE_CITIES.map((city) => {
+    const cityName = foldText(city.city)
+    const country = foldText(countryNameFromCode(city.countryCode) ?? "")
+    const region = foldText(city.region ?? "")
+    const haystack = `${cityName} ${region} ${country}`
+    const score =
+      cityName === normalized
         ? 4
         : cityName.startsWith(normalized)
           ? 3
@@ -115,10 +123,15 @@ export function searchProfileCities(query: string, limit = 8): ProfileCity[] {
             : haystack.includes(normalized)
               ? 1
               : 0
-      return score > 0 ? { city, score } : null
-    })
+    return score > 0 ? { city, score } : null
+  })
     .filter((entry): entry is { city: ProfileCity; score: number } => entry !== null)
-    .sort((left, right) => right.score - left.score || left.city.city.localeCompare(right.city.city) || left.city.countryCode.localeCompare(right.city.countryCode))
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        left.city.city.localeCompare(right.city.city) ||
+        left.city.countryCode.localeCompare(right.city.countryCode),
+    )
     .slice(0, limit)
     .map((entry) => entry.city)
 }
@@ -128,13 +141,11 @@ export function formatCitySuggestion(city: ProfileCity) {
   return city.region ? `${city.city}, ${city.region}, ${country}` : `${city.city}, ${country}`
 }
 
-const emptyToNull = (value: unknown) => (typeof value === "string" && value.trim() === "" ? null : value)
+const emptyToNull = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? null : value
 
 const optionalLocationText = (max: number) =>
-  z.preprocess(
-    emptyToNull,
-    z.string().trim().min(1).max(max).nullable().optional(),
-  )
+  z.preprocess(emptyToNull, z.string().trim().min(1).max(max).nullable().optional())
 
 const optionalCountryCode = z.preprocess(
   emptyToNull,
@@ -198,7 +209,10 @@ export const profileLocationSchema = z.object({
   city: z.string().max(80).nullable(),
   region: z.string().max(120).nullable(),
   country: z.string().max(80).nullable(),
-  countryCode: z.string().regex(/^[A-Z]{2}$/).nullable(),
+  countryCode: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable(),
   latitude: z.number().min(-90).max(90).nullable(),
   longitude: z.number().min(-180).max(180).nullable(),
   placeId: z.string().max(200).nullable(),
@@ -229,18 +243,21 @@ export function emptyProfileLocation(): ProfileLocation {
 }
 
 export function toProfileLocation(
-  input: ProfileLocationInput & Partial<Pick<ProfileLocation, "latitude" | "longitude" | "placeId" | "provider" | "confidence">>,
+  input: ProfileLocationInput &
+    Partial<
+      Pick<ProfileLocation, "latitude" | "longitude" | "placeId" | "provider" | "confidence">
+    >,
 ): ProfileLocation | null {
   if (
-    !input.city
-    && !input.region
-    && !input.country
-    && !input.countryCode
-    && input.latitude == null
-    && input.longitude == null
-    && !input.placeId
-    && !input.provider
-    && input.confidence == null
+    !input.city &&
+    !input.region &&
+    !input.country &&
+    !input.countryCode &&
+    input.latitude == null &&
+    input.longitude == null &&
+    !input.placeId &&
+    !input.provider &&
+    input.confidence == null
   ) {
     return null
   }
@@ -249,7 +266,8 @@ export function toProfileLocation(
     city: input.city,
     region: input.region,
     country: input.country,
-    countryCode: input.countryCode && isIsoCountryCode(input.countryCode) ? input.countryCode : null,
+    countryCode:
+      input.countryCode && isIsoCountryCode(input.countryCode) ? input.countryCode : null,
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
     placeId: input.placeId ?? null,

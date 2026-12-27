@@ -84,8 +84,34 @@ export type NewShipCopy = {
     draftNote: string
     topicTip: string
   }
-  nav: { next: string; back: string; publish: string; review: string; saveDraft: string; publishing: string; reviewing: string; savingDraft: string; fixFields: string; sessionExpired: string; saveFailed: string; draftSaved: string }
-  done: { publishedTitle: string; publishedBody: string; view: string; pendingTitle: string; pendingBody: string; all: string; another: string; topicTitle: string; topicBody: string; autoAction: string; autoOn: string; autoOnBody: string }
+  nav: {
+    next: string
+    back: string
+    publish: string
+    review: string
+    saveDraft: string
+    publishing: string
+    reviewing: string
+    savingDraft: string
+    fixFields: string
+    sessionExpired: string
+    saveFailed: string
+    draftSaved: string
+  }
+  done: {
+    publishedTitle: string
+    publishedBody: string
+    view: string
+    pendingTitle: string
+    pendingBody: string
+    all: string
+    another: string
+    topicTitle: string
+    topicBody: string
+    autoAction: string
+    autoOn: string
+    autoOnBody: string
+  }
   batch: {
     selectToggle: string
     selectCancel: string
@@ -191,7 +217,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       description: "Description",
       descriptionPlaceholder: "What it does, who it is for and why you built it.",
       image: "Cover",
-      imageHint: "Optional. If you skip it, we capture your website or repository when you publish.",
+      imageHint:
+        "Optional. If you skip it, we capture your website or repository when you publish.",
       imageUpload: "Upload an image",
       imageReplace: "Replace",
       imageRemove: "Remove",
@@ -209,11 +236,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       cover: "We capture a cover from your site when you publish.",
       by: "by",
       reviewTitle: "Your first Ship is reviewed",
-      reviewBody: "Only the first one is reviewed, to catch spam and abuse. After that, your Ships publish right away.",
+      reviewBody:
+        "Only the first one is reviewed, to catch spam and abuse. After that, your Ships publish right away.",
       publishTitle: "Ready to publish",
       publishBody: "It goes public as soon as you publish.",
       draftNote: "Not ready? Save it as a private draft and finish later.",
-      topicTip: "Tip: add the GitHub topic crafter-ship to your repository and each release becomes an update.",
+      topicTip:
+        "Tip: add the GitHub topic crafter-ship to your repository and each release becomes an update.",
     },
     nav: {
       next: "Continue",
@@ -234,11 +263,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       publishedBody: "Share it. People can vote and follow its updates.",
       view: "View your Ship",
       pendingTitle: "Sent for review",
-      pendingBody: "A Crafter Station admin checks it for spam and abuse. It goes public once approved, and your next Ships publish directly.",
+      pendingBody:
+        "A Crafter Station admin checks it for spam and abuse. It goes public once approved, and your next Ships publish directly.",
       all: "See all Ships",
       another: "Add another",
       topicTitle: "Turn releases into updates",
-      topicBody: "Add the crafter-ship topic from the gear next to About on your repository. Each new release will post as an update.",
+      topicBody:
+        "Add the crafter-ship topic from the gear next to About on your repository. Each new release will post as an update.",
       autoAction: "Turn on automatic updates",
       autoOn: "Automatic updates are on",
       autoOnBody: "Each new release of this repository posts as an update on your Ship.",
@@ -246,7 +277,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
     batch: {
       selectToggle: "Select several",
       selectCancel: "Pick one instead",
-      selectLede: "Tick the projects you want to publish together. You fix what is missing on the next screen.",
+      selectLede:
+        "Tick the projects you want to publish together. You fix what is missing on the next screen.",
       selectAll: "Select all {n}",
       selected: "{n} selected",
       review: "Review",
@@ -279,7 +311,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       countNotPublished: "{n} not published",
       publishRemaining: "Publish remaining",
       view: "View",
-      topicTip: "{n} of these repositories lack the crafter-ship topic. Add it on GitHub and each release becomes an update.",
+      topicTip:
+        "{n} of these repositories lack the crafter-ship topic. Add it on GitHub and each release becomes an update.",
       addSeveral: "Add several",
       empty: "No repositories left. Go back to pick more.",
     },
@@ -300,7 +333,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       imageInvalid: "The cover must be a valid web address.",
       invalidUrl: "Paste a valid web address, like github.com/you/project.",
       repoNotFound: "We could not find that public GitHub repository.",
-      rateLimited: "GitHub is limiting requests right now. Try again in a minute or fill it by hand.",
+      rateLimited:
+        "GitHub is limiting requests right now. Try again in a minute or fill it by hand.",
       importFailed: "We could not read that link. Fill it by hand.",
       siteUnreachable: "We couldn't reach that website. Check that the link is spelled right.",
     },
@@ -323,10 +357,12 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       fromGithub: "Completado desde tu repositorio de GitHub. Revisa cada campo.",
       fromSite: "Completado desde tu sitio web. Revisa cada campo.",
       partial: "Solo pudimos leer parte de esa página. Completa el resto.",
-      githubUnlinked: "Las actualizaciones desde los releases de GitHub necesitan una cuenta de GitHub vinculada.",
+      githubUnlinked:
+        "Las actualizaciones desde los releases de GitHub necesitan una cuenta de GitHub vinculada.",
       githubUnlinkedAction: "Vincular GitHub",
       yourRepos: "Tus repositorios",
-      yourReposLede: "Elige uno y completamos el resto. Los actualizados más recientemente van primero.",
+      yourReposLede:
+        "Elige uno y completamos el resto. Los actualizados más recientemente van primero.",
       filter: "Filtra tus repositorios",
       filterPlaceholder: "Filtra por nombre o lenguaje",
       showMore: "Ver más",
@@ -348,7 +384,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       noOrgs: "GitHub no muestra tus organizaciones en público. Escribe el nombre.",
       loadingRepos: "Cargando repositorios...",
       multiHint: "¿Varios proyectos? Presiona Enter después de cada enlace o pégalos todos juntos.",
-      invalidLink: "No podemos leer esto como enlace: {value}. Usa un repositorio de GitHub o un sitio web.",
+      invalidLink:
+        "No podemos leer esto como enlace: {value}. Usa un repositorio de GitHub o un sitio web.",
       removeLink: "Quitar {link}",
       importMany: "Revisar {n}",
     },
@@ -375,7 +412,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       urlPlaceholder: "https://",
       more: "Agregar una publicación en redes",
       social: "Publicación en redes",
-      socialHint: "Una publicación de LinkedIn, Instagram, X, YouTube o Substack sobre el proyecto.",
+      socialHint:
+        "Una publicación de LinkedIn, Instagram, X, YouTube o Substack sobre el proyecto.",
     },
     preview: {
       title: "Vista previa y publicación",
@@ -383,11 +421,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       cover: "Capturamos una portada de tu sitio al publicar.",
       by: "por",
       reviewTitle: "Tu primer Ship se revisa",
-      reviewBody: "Solo se revisa el primero, para detectar spam y abuso. Después, tus Ships se publican al instante.",
+      reviewBody:
+        "Solo se revisa el primero, para detectar spam y abuso. Después, tus Ships se publican al instante.",
       publishTitle: "Listo para publicar",
       publishBody: "Se hace público en cuanto lo publicas.",
       draftNote: "¿No está listo? Guárdalo como borrador privado y termínalo después.",
-      topicTip: "Consejo: agrega el tema crafter-ship de GitHub a tu repositorio y cada release se vuelve una actualización.",
+      topicTip:
+        "Consejo: agrega el tema crafter-ship de GitHub a tu repositorio y cada release se vuelve una actualización.",
     },
     nav: {
       next: "Continuar",
@@ -408,19 +448,23 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       publishedBody: "Compártelo. La gente puede votar y seguir sus actualizaciones.",
       view: "Ver tu Ship",
       pendingTitle: "Enviado a revisión",
-      pendingBody: "Un administrador de Crafter Station lo revisa por spam y abuso. Se hace público al aprobarse, y tus próximos Ships se publican directamente.",
+      pendingBody:
+        "Un administrador de Crafter Station lo revisa por spam y abuso. Se hace público al aprobarse, y tus próximos Ships se publican directamente.",
       all: "Ver todos los Ships",
       another: "Agregar otro",
       topicTitle: "Convierte tus releases en actualizaciones",
-      topicBody: "Agrega el tema crafter-ship desde el engranaje junto a About en tu repositorio. Cada nuevo release se publicará como una actualización.",
+      topicBody:
+        "Agrega el tema crafter-ship desde el engranaje junto a About en tu repositorio. Cada nuevo release se publicará como una actualización.",
       autoAction: "Activar updates automáticos",
       autoOn: "Updates automáticos activos",
-      autoOnBody: "Cada nuevo release de este repositorio se publica como una actualización en tu Ship.",
+      autoOnBody:
+        "Cada nuevo release de este repositorio se publica como una actualización en tu Ship.",
     },
     batch: {
       selectToggle: "Seleccionar varios",
       selectCancel: "Elegir solo uno",
-      selectLede: "Marca los proyectos que quieres publicar juntos. En la siguiente pantalla completas lo que falte.",
+      selectLede:
+        "Marca los proyectos que quieres publicar juntos. En la siguiente pantalla completas lo que falte.",
       selectAll: "Seleccionar los {n}",
       selected: "{n} seleccionados",
       review: "Revisar",
@@ -453,7 +497,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       countNotPublished: "{n} sin publicar",
       publishRemaining: "Publicar los restantes",
       view: "Ver",
-      topicTip: "{n} de estos repositorios no tienen el topic crafter-ship. Agrégalo en GitHub y cada release se vuelve una actualización.",
+      topicTip:
+        "{n} de estos repositorios no tienen el topic crafter-ship. Agrégalo en GitHub y cada release se vuelve una actualización.",
       addSeveral: "Agregar varios",
       empty: "No quedan repositorios. Vuelve para elegir más.",
     },
@@ -474,7 +519,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       imageInvalid: "La portada debe ser una dirección web válida.",
       invalidUrl: "Pega una dirección web válida, como github.com/tu-usuario/proyecto.",
       repoNotFound: "No encontramos ese repositorio público de GitHub.",
-      rateLimited: "GitHub está limitando las solicitudes ahora. Intenta de nuevo en un minuto o complétalo a mano.",
+      rateLimited:
+        "GitHub está limitando las solicitudes ahora. Intenta de nuevo en un minuto o complétalo a mano.",
       importFailed: "No pudimos leer ese enlace. Complétalo a mano.",
       siteUnreachable: "No encontramos ese sitio. Revisa que el enlace esté bien escrito.",
     },
@@ -497,10 +543,12 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       fromGithub: "Preenchido a partir do seu repositório do GitHub. Revise cada campo.",
       fromSite: "Preenchido a partir do seu site. Revise cada campo.",
       partial: "Só conseguimos ler parte dessa página. Complete o resto.",
-      githubUnlinked: "As atualizações a partir dos releases do GitHub precisam de uma conta do GitHub vinculada.",
+      githubUnlinked:
+        "As atualizações a partir dos releases do GitHub precisam de uma conta do GitHub vinculada.",
       githubUnlinkedAction: "Vincular GitHub",
       yourRepos: "Seus repositórios",
-      yourReposLede: "Escolha um e preenchemos o resto. Os atualizados mais recentemente vêm primeiro.",
+      yourReposLede:
+        "Escolha um e preenchemos o resto. Os atualizados mais recentemente vêm primeiro.",
       filter: "Filtre seus repositórios",
       filterPlaceholder: "Filtre por nome ou linguagem",
       showMore: "Ver mais",
@@ -522,7 +570,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       noOrgs: "O GitHub não mostra suas organizações publicamente. Digite o nome.",
       loadingRepos: "Carregando repositórios...",
       multiHint: "Vários projetos? Pressione Enter depois de cada link ou cole todos de uma vez.",
-      invalidLink: "Não conseguimos ler isto como link: {value}. Use um repositório do GitHub ou um site.",
+      invalidLink:
+        "Não conseguimos ler isto como link: {value}. Use um repositório do GitHub ou um site.",
       removeLink: "Remover {link}",
       importMany: "Revisar {n}",
     },
@@ -557,11 +606,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       cover: "Capturamos uma capa do seu site ao publicar.",
       by: "por",
       reviewTitle: "Seu primeiro Ship é revisado",
-      reviewBody: "Só o primeiro é revisado, para evitar spam e abuso. Depois disso, seus Ships são publicados na hora.",
+      reviewBody:
+        "Só o primeiro é revisado, para evitar spam e abuso. Depois disso, seus Ships são publicados na hora.",
       publishTitle: "Pronto para publicar",
       publishBody: "Ele fica público assim que você publica.",
       draftNote: "Não está pronto? Salve como rascunho privado e termine depois.",
-      topicTip: "Dica: adicione o tópico crafter-ship do GitHub ao seu repositório e cada release vira uma atualização.",
+      topicTip:
+        "Dica: adicione o tópico crafter-ship do GitHub ao seu repositório e cada release vira uma atualização.",
     },
     nav: {
       next: "Continuar",
@@ -582,19 +633,23 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       publishedBody: "Compartilhe. As pessoas podem votar e acompanhar as atualizações.",
       view: "Ver seu Ship",
       pendingTitle: "Enviado para revisão",
-      pendingBody: "Um administrador da Crafter Station verifica spam e abuso. Ele fica público quando aprovado, e seus próximos Ships são publicados direto.",
+      pendingBody:
+        "Um administrador da Crafter Station verifica spam e abuso. Ele fica público quando aprovado, e seus próximos Ships são publicados direto.",
       all: "Ver todos os Ships",
       another: "Adicionar outro",
       topicTitle: "Transforme releases em atualizações",
-      topicBody: "Adicione o tópico crafter-ship pela engrenagem ao lado de About no seu repositório. Cada novo release será publicado como uma atualização.",
+      topicBody:
+        "Adicione o tópico crafter-ship pela engrenagem ao lado de About no seu repositório. Cada novo release será publicado como uma atualização.",
       autoAction: "Ativar atualizações automáticas",
       autoOn: "Atualizações automáticas ativas",
-      autoOnBody: "Cada novo release deste repositório é publicado como uma atualização no seu Ship.",
+      autoOnBody:
+        "Cada novo release deste repositório é publicado como uma atualização no seu Ship.",
     },
     batch: {
       selectToggle: "Selecionar vários",
       selectCancel: "Escolher só um",
-      selectLede: "Marque os projetos que você quer publicar juntos. Na próxima tela você completa o que faltar.",
+      selectLede:
+        "Marque os projetos que você quer publicar juntos. Na próxima tela você completa o que faltar.",
       selectAll: "Selecionar os {n}",
       selected: "{n} selecionados",
       review: "Revisar",
@@ -627,7 +682,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       countNotPublished: "{n} não publicados",
       publishRemaining: "Publicar os restantes",
       view: "Ver",
-      topicTip: "{n} destes repositórios não têm o tópico crafter-ship. Adicione no GitHub e cada release vira uma atualização.",
+      topicTip:
+        "{n} destes repositórios não têm o tópico crafter-ship. Adicione no GitHub e cada release vira uma atualização.",
       addSeveral: "Adicionar vários",
       empty: "Não restam repositórios. Volte para escolher mais.",
     },
@@ -648,7 +704,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       imageInvalid: "A capa deve ser um endereço web válido.",
       invalidUrl: "Cole um endereço web válido, como github.com/voce/projeto.",
       repoNotFound: "Não encontramos esse repositório público do GitHub.",
-      rateLimited: "O GitHub está limitando as solicitações agora. Tente de novo em um minuto ou preencha à mão.",
+      rateLimited:
+        "O GitHub está limitando as solicitações agora. Tente de novo em um minuto ou preencha à mão.",
       importFailed: "Não conseguimos ler esse link. Preencha à mão.",
       siteUnreachable: "Não encontramos esse site. Confira se o link está escrito certo.",
     },
@@ -756,11 +813,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       publishedBody: "分享出去吧。大家可以投票并关注它的更新。",
       view: "查看你的 Ship",
       pendingTitle: "已提交审核",
-      pendingBody: "Crafter Station 管理员会检查是否有垃圾内容和滥用。通过后会公开，之后你的 Ship 将直接发布。",
+      pendingBody:
+        "Crafter Station 管理员会检查是否有垃圾内容和滥用。通过后会公开，之后你的 Ship 将直接发布。",
       all: "查看全部 Ship",
       another: "再添加一个",
       topicTitle: "把 release 变成更新",
-      topicBody: "在仓库页面 About 旁边的齿轮里添加 crafter-ship 话题。之后每次新的 release 都会作为一条更新发布。",
+      topicBody:
+        "在仓库页面 About 旁边的齿轮里添加 crafter-ship 话题。之后每次新的 release 都会作为一条更新发布。",
       autoAction: "开启自动更新",
       autoOn: "自动更新已开启",
       autoOnBody: "这个仓库的每次新 release 都会作为更新发布在你的 Ship 上。",
@@ -801,7 +860,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       countNotPublished: "未发布 {n} 个",
       publishRemaining: "发布剩余项目",
       view: "查看",
-      topicTip: "其中 {n} 个仓库没有 crafter-ship 主题。在 GitHub 上添加后，每次发布版本都会成为一条更新。",
+      topicTip:
+        "其中 {n} 个仓库没有 crafter-ship 主题。在 GitHub 上添加后，每次发布版本都会成为一条更新。",
       addSeveral: "批量添加",
       empty: "没有剩余的仓库。返回继续选择。",
     },
@@ -870,7 +930,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       noOrgs: "GitHub は組織を公開していません。名前を入力してください。",
       loadingRepos: "リポジトリを読み込み中...",
       multiHint: "複数のプロジェクト？リンクごとに Enter を押すか、まとめて貼り付けてください。",
-      invalidLink: "リンクとして読み取れません：{value}。GitHub リポジトリかウェブサイトを使ってください。",
+      invalidLink:
+        "リンクとして読み取れません：{value}。GitHub リポジトリかウェブサイトを使ってください。",
       removeLink: "{link} を削除",
       importMany: "{n} 件を確認",
     },
@@ -905,11 +966,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       cover: "公開時にサイトからカバーを撮影します。",
       by: "作成",
       reviewTitle: "最初の Ship はレビューされます",
-      reviewBody: "レビューされるのは最初の一件だけです。スパムや悪用を防ぐためで、以降はすぐに公開されます。",
+      reviewBody:
+        "レビューされるのは最初の一件だけです。スパムや悪用を防ぐためで、以降はすぐに公開されます。",
       publishTitle: "公開の準備ができました",
       publishBody: "公開するとすぐに一般公開されます。",
       draftNote: "まだ準備中？非公開の下書きとして保存して、あとで仕上げられます。",
-      topicTip: "ヒント：リポジトリに GitHub トピック crafter-ship を付けると、リリースごとに更新が投稿されます。",
+      topicTip:
+        "ヒント：リポジトリに GitHub トピック crafter-ship を付けると、リリースごとに更新が投稿されます。",
     },
     nav: {
       next: "続ける",
@@ -930,11 +993,13 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       publishedBody: "シェアしましょう。投票や更新のフォローができます。",
       view: "Ship を見る",
       pendingTitle: "レビューに送信しました",
-      pendingBody: "Crafter Station の管理者がスパムや悪用がないか確認します。承認されると公開され、次の Ship からはそのまま公開されます。",
+      pendingBody:
+        "Crafter Station の管理者がスパムや悪用がないか確認します。承認されると公開され、次の Ship からはそのまま公開されます。",
       all: "すべての Ship を見る",
       another: "もう一つ追加",
       topicTitle: "リリースを更新に変える",
-      topicBody: "リポジトリの About の横にある歯車から crafter-ship トピックを追加してください。新しいリリースのたびに更新として投稿されます。",
+      topicBody:
+        "リポジトリの About の横にある歯車から crafter-ship トピックを追加してください。新しいリリースのたびに更新として投稿されます。",
       autoAction: "自動更新をオンにする",
       autoOn: "自動更新はオンです",
       autoOnBody: "このリポジトリの新しいリリースは、Ship の更新として投稿されます。",
@@ -942,7 +1007,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
     batch: {
       selectToggle: "複数を選ぶ",
       selectCancel: "1つだけ選ぶ",
-      selectLede: "まとめて公開したいプロジェクトにチェックを入れます。足りない項目は次の画面で補います。",
+      selectLede:
+        "まとめて公開したいプロジェクトにチェックを入れます。足りない項目は次の画面で補います。",
       selectAll: "{n} 件すべて選択",
       selected: "{n} 件選択中",
       review: "確認する",
@@ -975,7 +1041,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       countNotPublished: "未公開 {n} 件",
       publishRemaining: "残りを公開",
       view: "見る",
-      topicTip: "{n} 件のリポジトリに crafter-ship トピックがありません。GitHub で追加すると、リリースごとに更新が投稿されます。",
+      topicTip:
+        "{n} 件のリポジトリに crafter-ship トピックがありません。GitHub で追加すると、リリースごとに更新が投稿されます。",
       addSeveral: "複数を追加",
       empty: "リポジトリが残っていません。戻って選び直してください。",
     },
@@ -996,7 +1063,8 @@ export const newShipCopy: Record<Locale, NewShipCopy> = {
       imageInvalid: "カバーは有効なウェブアドレスにしてください。",
       invalidUrl: "github.com/あなた/プロジェクト のような有効なアドレスを貼り付けてください。",
       repoNotFound: "その公開 GitHub リポジトリが見つかりません。",
-      rateLimited: "GitHub が現在リクエストを制限しています。1分後に再試行するか、手入力してください。",
+      rateLimited:
+        "GitHub が現在リクエストを制限しています。1分後に再試行するか、手入力してください。",
       importFailed: "そのリンクを読み取れませんでした。手入力してください。",
       siteUnreachable: "そのサイトに接続できませんでした。リンクの綴りを確認してください。",
     },

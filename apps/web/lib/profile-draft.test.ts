@@ -5,7 +5,15 @@ import { orderedCountries, PRIORITY_COUNTRY_CODES } from "./countries"
 import { draftFromGithub } from "./github-profile"
 import { applyProfileFields } from "./onboarding-webmcp"
 import { parsePlaceText } from "./place"
-import { draftToRequest, emptyDraft, isDraftReady, linkToUrl, slugifyHandle, socialUsername, validateDraft } from "./profile-draft"
+import {
+  draftToRequest,
+  emptyDraft,
+  isDraftReady,
+  linkToUrl,
+  slugifyHandle,
+  socialUsername,
+  validateDraft,
+} from "./profile-draft"
 
 describe("links", () => {
   test("a bare username becomes the profile URL", () => {
@@ -15,7 +23,9 @@ describe("links", () => {
   })
   test("a pasted URL is reduced to its username", () => {
     expect(socialUsername("github", "https://github.com/railly/")).toBe("railly")
-    expect(socialUsername("linkedin", "https://www.linkedin.com/in/railly-hugo/")).toBe("railly-hugo")
+    expect(socialUsername("linkedin", "https://www.linkedin.com/in/railly-hugo/")).toBe(
+      "railly-hugo",
+    )
     expect(socialUsername("x", "twitter.com/railly")).toBe("railly")
   })
   test("websites get a scheme and empty links stay null", () => {
@@ -110,7 +120,11 @@ describe("webmcp fill", () => {
     expect(result.draft.bio).toBe("")
     expect(result.draft.origin?.countryCode).toBe("PE")
     expect(result.draft.links.github).toBe("ada")
-    expect(result.rejected.map((entry) => entry.field).sort()).toEqual(["bio", "links.linkedin", "links.myspace"])
+    expect(result.rejected.map((entry) => entry.field).sort()).toEqual([
+      "bio",
+      "links.linkedin",
+      "links.myspace",
+    ])
     expect(result.draft.links.linkedin).toBe("")
   })
   test("rejects wrong types", () => {

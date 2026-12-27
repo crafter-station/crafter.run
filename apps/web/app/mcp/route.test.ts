@@ -24,7 +24,9 @@ mock.module("@/lib/source", () => ({
 
 mock.module("@/lib/search", () => ({
   searchApi: {
-    search: async () => [{ id: "trx", url: "/en/docs/trx", type: "page", content: "<mark>trx</mark> CLI" }],
+    search: async () => [
+      { id: "trx", url: "/en/docs/trx", type: "page", content: "<mark>trx</mark> CLI" },
+    ],
   },
 }))
 
@@ -52,10 +54,20 @@ async function rpc(body: unknown) {
 
 describe("MCP endpoint", () => {
   test("negotiates a protocol revision it supports and refuses to invent one", async () => {
-    const supported = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05" } })
+    const supported = await rpc({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    })
     expect(supported.body.result.protocolVersion).toBe("2024-11-05")
 
-    const unknown = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "1999-01-01" } })
+    const unknown = await rpc({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "1999-01-01" },
+    })
     expect(unknown.body.result.protocolVersion).toBe("2025-06-18")
     expect(unknown.body.result.serverInfo.name).toBe("crafter-station")
   })
@@ -68,7 +80,11 @@ describe("MCP endpoint", () => {
 
   test("advertises every tool as read-only with an input schema", async () => {
     const { body } = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })
-    const tools = body.result.tools as { name: string; inputSchema: unknown; annotations: { readOnlyHint: boolean } }[]
+    const tools = body.result.tools as {
+      name: string
+      inputSchema: unknown
+      annotations: { readOnlyHint: boolean }
+    }[]
 
     expect(tools.length).toBeGreaterThan(0)
     for (const tool of tools) {
@@ -82,13 +98,22 @@ describe("MCP endpoint", () => {
 
   test("exposes the four Crafter areas in place of the retired product catalog", async () => {
     const { body } = await rpc({
-      jsonrpc: "2.0", id: 9, method: "tools/call",
+      jsonrpc: "2.0",
+      id: 9,
+      method: "tools/call",
       params: { name: "list_network", arguments: { locale: "es" } },
     })
     expect(body.result.isError).toBe(false)
     const data = body.result.structuredContent
-    expect(data.areas.map((area: { name: string }) => area.name)).toEqual(["Research", "Lab", "Games", "Station"])
-    expect(data.areas.find((area: { id: string }) => area.id === "station").url).toBe("https://crafter.run/es")
+    expect(data.areas.map((area: { name: string }) => area.name)).toEqual([
+      "Research",
+      "Lab",
+      "Games",
+      "Station",
+    ])
+    expect(data.areas.find((area: { id: string }) => area.id === "station").url).toBe(
+      "https://crafter.run/es",
+    )
     expect(data.areas[0].description).toContain("Preguntas abiertas")
     expect(JSON.stringify(data)).not.toMatch(/visagente|normal\.fast|cuevaio\/normal/i)
   })
@@ -123,7 +148,9 @@ describe("MCP endpoint", () => {
       method: "tools/call",
       params: { name: "list_team", arguments: { locale: "es" } },
     })
-    const usernames = body.result.structuredContent.members.map((member: { username: string }) => member.username)
+    const usernames = body.result.structuredContent.members.map(
+      (member: { username: string }) => member.username,
+    )
     expect(usernames).toContain("railly")
     expect(usernames).toContain("ignacio")
     expect(usernames).toContain("liz")
@@ -142,7 +169,10 @@ describe("MCP endpoint", () => {
     })
     const { areas } = body.result.structuredContent
     expect(areas.map((group: { area: string }) => group.area)).toEqual(["hack0", "research"])
-    const members = areas.flatMap((group: { members: { name: string; projects: { name: string; url: string }[] }[] }) => group.members)
+    const members = areas.flatMap(
+      (group: { members: { name: string; projects: { name: string; url: string }[] }[] }) =>
+        group.members,
+    )
     const names = members.map((member: { name: string }) => member.name)
     expect(names).toContain("Bruno Díaz")
     expect(names).not.toContain("Railly Hugo")
@@ -157,15 +187,30 @@ describe("MCP endpoint", () => {
 
   test("reports what shipped, newest first, filtered by area, day and language", async () => {
     const call = async (args: Record<string, unknown>) =>
-      (await rpc({ jsonrpc: "2.0", id: 20, method: "tools/call", params: { name: "whats_new", arguments: args } })).body.result
+      (
+        await rpc({
+          jsonrpc: "2.0",
+          id: 20,
+          method: "tools/call",
+          params: { name: "whats_new", arguments: args },
+        })
+      ).body.result
 
     const all = await call({ limit: 100 })
     expect(all.isError).toBe(false)
-    const entries = all.structuredContent.entries as { title: string; date: string; area: string; url: string; crafters: { username: string }[] }[]
+    const entries = all.structuredContent.entries as {
+      title: string
+      date: string
+      area: string
+      url: string
+      crafters: { username: string }[]
+    }[]
     expect(entries.length).toBeGreaterThan(0)
     const dates = entries.map((entry) => entry.date)
     expect(dates).toEqual([...dates].sort().reverse())
-    expect(entries.find((entry) => entry.url === "https://crafter.run/en/changelog/pulse-2")).toMatchObject({
+    expect(
+      entries.find((entry) => entry.url === "https://crafter.run/en/changelog/pulse-2"),
+    ).toMatchObject({
       date: "2026-11-15",
       area: "station",
       kind: "ship",
@@ -173,17 +218,34 @@ describe("MCP endpoint", () => {
     })
 
     const since = await call({ since: "2026-10-08", limit: 100 })
-    expect(since.structuredContent.entries.every((entry: { date: string }) => entry.date >= "2026-10-08")).toBe(true)
+    expect(
+      since.structuredContent.entries.every(
+        (entry: { date: string }) => entry.date >= "2026-10-08",
+      ),
+    ).toBe(true)
     const limited = await call({ limit: 2 })
     expect(limited.structuredContent.entries).toHaveLength(2)
 
     const games = await call({ area: "games", limit: 100 })
-    expect(games.structuredContent.entries.every((entry: { area: string }) => entry.area === "games")).toBe(true)
+    expect(
+      games.structuredContent.entries.every((entry: { area: string }) => entry.area === "games"),
+    ).toBe(true)
 
     const es = await call({ locale: "es", limit: 100 })
-    expect(es.structuredContent.entries.every((entry: { url: string }) => entry.url.startsWith("https://crafter.run/es/changelog/"))).toBe(true)
+    expect(
+      es.structuredContent.entries.every((entry: { url: string }) =>
+        entry.url.startsWith("https://crafter.run/es/changelog/"),
+      ),
+    ).toBe(true)
 
-    const bad = (await rpc({ jsonrpc: "2.0", id: 21, method: "tools/call", params: { name: "whats_new", arguments: { since: "yesterday" } } })).body
+    const bad = (
+      await rpc({
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: { name: "whats_new", arguments: { since: "yesterday" } },
+      })
+    ).body
     expect(bad.result?.isError ?? true).toBe(true)
   })
 
@@ -238,7 +300,10 @@ describe("MCP endpoint", () => {
     registry[otelKey] = {
       trace: {
         getTracer: () => ({
-          startSpan: (name: string, options: { attributes?: Record<string, unknown>; kind?: number }) => {
+          startSpan: (
+            name: string,
+            options: { attributes?: Record<string, unknown>; kind?: number },
+          ) => {
             const entry: (typeof recorded)[number] = { name, options, ended: false }
             recorded.push(entry)
             return {
@@ -265,11 +330,31 @@ describe("MCP endpoint", () => {
       )
 
     try {
-      await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+      await send({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: "2025-06-18" },
+      })
       await send({ jsonrpc: "2.0", method: "notifications/initialized" })
-      await send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "search_docs", arguments: { query: "trx" } } })
-      await send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_doc", arguments: { slug: "missing" } } })
-      await send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "unknown_tool", arguments: {} } })
+      await send({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "search_docs", arguments: { query: "trx" } },
+      })
+      await send({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "get_doc", arguments: { slug: "missing" } },
+      })
+      await send({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: { name: "unknown_tool", arguments: {} },
+      })
     } finally {
       if (previous === undefined) {
         delete registry[otelKey]

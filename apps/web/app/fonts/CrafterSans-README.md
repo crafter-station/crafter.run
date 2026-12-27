@@ -67,8 +67,7 @@ lowercase masters within the 28-base pilot. Regular cubic geometry is exact;
 x/y are also exact in Bold. Six Bold z corners reduce 95 to 41 points within
 0.377432 units. All 239 other outlines, public marks, precomposed accents,
 GPOS/GSUB/GDEF/OS2 tables and vertical metrics remain identical to 0.308.
-Medium x/y/z advances increase by one unit (606/592/584); SemiBold y becomes
-602. Regular/Bold metrics and all sidebearings remain unchanged. No new mark
+Medium x/y/z advances increase by one unit (606/592/584); SemiBold y becomes 602. Regular/Bold metrics and all sidebearings remain unchanged. No new mark
 collisions were introduced; inherited i/j/l composition limits remain.
 Uppercase masters, the rest of the repertoire and family validation are pending.
 

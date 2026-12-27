@@ -36,14 +36,19 @@ export default async function CraftersPage({ params }: { params: Promise<{ lang:
           <h1 id="crafters-title">{t("title")}</h1>
           <div className="inner-hero-side">
             <p>{t("description")}</p>
-            <span className="home-label">{membersResult === null ? "—" : t("memberCount", { count: members.length })}</span>
+            <span className="home-label">
+              {membersResult === null ? "—" : t("memberCount", { count: members.length })}
+            </span>
           </div>
         </div>
       </section>
 
       <section aria-label={t("title")}>
         {membersResult === null ? (
-          <DirectoryMessage title={t("unavailableTitle")} description={t("unavailableDescription")} />
+          <DirectoryMessage
+            title={t("unavailableTitle")}
+            description={t("unavailableDescription")}
+          />
         ) : members.length === 0 ? (
           <DirectoryMessage title={t("emptyTitle")} description={t("emptyDescription")} />
         ) : (
@@ -52,15 +57,25 @@ export default async function CraftersPage({ params }: { params: Promise<{ lang:
               <li key={member.handle} className="jobs-tile crafters-tile">
                 <Link href={`/${lang}/crafters/${member.handle}`} className="jobs-person">
                   <span className="jobs-avatar">
-                    {member.avatarUrl
-                      ? <Image src={member.avatarUrl} alt="" fill sizes="56px" className="object-cover" />
-                      : <span aria-hidden="true">{member.displayName.charAt(0).toUpperCase()}</span>}
+                    {member.avatarUrl ? (
+                      <Image
+                        src={member.avatarUrl}
+                        alt=""
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span aria-hidden="true">{member.displayName.charAt(0).toUpperCase()}</span>
+                    )}
                   </span>
                   <span className="jobs-name">
                     <h3>{member.displayName}</h3>
                     <span className="home-label-sm">@{member.handle}</span>
                   </span>
-                  <span className="home-backers-arrow" aria-hidden="true">↗</span>
+                  <span className="home-backers-arrow" aria-hidden="true">
+                    ↗
+                  </span>
                 </Link>
                 <ProfileLocationLine
                   origin={member.originLocation}
@@ -73,7 +88,11 @@ export default async function CraftersPage({ params }: { params: Promise<{ lang:
               </li>
             ))}
             {[0, 1].map((i) => (
-              <li key={`fill-${i}`} aria-hidden="true" className={`jobs-fill${i < (3 - (members.length % 3)) % 3 ? " fill-3" : ""}${i < (2 - (members.length % 2)) % 2 ? " fill-2" : ""}`} />
+              <li
+                key={`fill-${i}`}
+                aria-hidden="true"
+                className={`jobs-fill${i < (3 - (members.length % 3)) % 3 ? " fill-3" : ""}${i < (2 - (members.length % 2)) % 2 ? " fill-2" : ""}`}
+              />
             ))}
           </ul>
         )}

@@ -34,12 +34,8 @@
           "name": "next_project_votes_project_id_next_projects_id_fk",
           "tableFrom": "next_project_votes",
           "tableTo": "next_projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -47,10 +43,7 @@
       "compositePrimaryKeys": {
         "next_project_votes_project_id_voter_id_pk": {
           "name": "next_project_votes_project_id_voter_id_pk",
-          "columns": [
-            "project_id",
-            "voter_id"
-          ]
+          "columns": ["project_id", "voter_id"]
         }
       },
       "uniqueConstraints": {},

@@ -27,7 +27,10 @@ function preferredLocale(request: NextRequest): Locale {
     })
     .filter(({ q }) => q > 0)
     .sort((a, b) => b.q - a.q)
-  return (ranked.find(({ lang }) => (locales as readonly string[]).includes(lang))?.lang as Locale) ?? defaultLocale
+  return (
+    (ranked.find(({ lang }) => (locales as readonly string[]).includes(lang))?.lang as Locale) ??
+    defaultLocale
+  )
 }
 
 /** Pages that need a session. Signed out, they answer with a real redirect instead of a streamed page. */

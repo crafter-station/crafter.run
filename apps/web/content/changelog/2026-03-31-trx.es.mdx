@@ -21,13 +21,24 @@ evidence:
 
 trx es una CLI de transcripción hecha para agentes de código. Le das una URL o un archivo local, descarga, limpia y transcribe el medio, y devuelve texto, subtítulos y JSON que un agente puede leer. Corre en macOS, Linux y Windows. Empieza en [trx.crafter.run](https://trx.crafter.run).
 
-<Clip src="/changelog/trx/terminal.mp4" poster="/changelog/trx/terminal.webp" size="1280x800" alt="trx mostrando su ayuda, listando los modelos locales de Whisper e imprimiendo los flags del schema de transcribe" caption="Cada comando se describe solo, así un agente aprende la CLI sin leer docs." />
+<Clip
+  src="/changelog/trx/terminal.mp4"
+  poster="/changelog/trx/terminal.webp"
+  size="1280x800"
+  alt="trx mostrando su ayuda, listando los modelos locales de Whisper e imprimiendo los flags del schema de transcribe"
+  caption="Cada comando se describe solo, así un agente aprende la CLI sin leer docs."
+/>
 
 ## Un comando de la URL al texto
 
 `trx "<url>"` descarga el medio con yt-dlp, limpia el audio con ffmpeg y lo transcribe. Obtienes un .txt y un .srt junto a un resultado en JSON. La transcripción corre con Whisper local, la API de OpenAI o Vercel AI Gateway, y `trx models` lista lo que ofrece cada backend.
 
-<Figure src="/changelog/trx/home.webp" alt="Homepage de trx con el comando de instalación y una terminal con trx init y una transcripción de YouTube" size="1280x800" caption="trx init instala whisper-cli, yt-dlp, ffmpeg y un modelo de Whisper." />
+<Figure
+  src="/changelog/trx/home.webp"
+  alt="Homepage de trx con el comando de instalación y una terminal con trx init y una transcripción de YouTube"
+  size="1280x800"
+  caption="trx init instala whisper-cli, yt-dlp, ffmpeg y un modelo de Whisper."
+/>
 
 ## Hecha para agentes
 

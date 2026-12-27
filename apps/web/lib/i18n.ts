@@ -19,7 +19,10 @@ export function localeFromAcceptLanguage(header: string | null): Locale | null {
     .map((part) => {
       const [tag, ...params] = part.trim().split(";")
       const quality = params.find((param) => param.trim().startsWith("q="))
-      return { tag: tag.trim().toLowerCase(), quality: quality ? Number(quality.split("=")[1]) || 0 : 1 }
+      return {
+        tag: tag.trim().toLowerCase(),
+        quality: quality ? Number(quality.split("=")[1]) || 0 : 1,
+      }
     })
     .sort((a, b) => b.quality - a.quality)
 

@@ -5,7 +5,9 @@ import robots from "@/app/robots"
 import { BADGE_OG_HEIGHT, BADGE_OG_WIDTH, renderBadgeOg, serveBadgeMedia } from "@/lib/badge-og"
 
 async function sampleFace(color: { r: number; g: number; b: number }) {
-  return sharp({ create: { width: 1024, height: 1536, channels: 3, background: color } }).jpeg({ quality: 80 }).toBuffer()
+  return sharp({ create: { width: 1024, height: 1536, channels: 3, background: color } })
+    .jpeg({ quality: 80 })
+    .toBuffer()
 }
 
 describe("badge social Open Graph cards", () => {
@@ -47,13 +49,17 @@ describe("badge social Open Graph cards", () => {
     expect(frontRes.headers.get("content-type")).toBe("image/jpeg")
     expect(frontRes.headers.get("content-length")).toBe(String(front.byteLength))
     expect(frontRes.headers.get("etag")).toBe(`"front-v1"`)
-    expect(frontRes.headers.get("cache-control")).toBe("public, max-age=31536000, s-maxage=31536000, immutable")
+    expect(frontRes.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, s-maxage=31536000, immutable",
+    )
 
     const ogRes = await serveBadgeMedia("og", fetchFace)
     expect(ogRes.status).toBe(200)
     expect(ogRes.headers.get("content-type")).toBe("image/jpeg")
     expect(Number(ogRes.headers.get("content-length"))).toBeGreaterThan(1000)
-    expect(ogRes.headers.get("cache-control")).toBe("public, max-age=31536000, s-maxage=31536000, immutable")
+    expect(ogRes.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, s-maxage=31536000, immutable",
+    )
     const ogMeta = await sharp(Buffer.from(await ogRes.arrayBuffer())).metadata()
     expect([ogMeta.width, ogMeta.height]).toEqual([1200, 630])
 

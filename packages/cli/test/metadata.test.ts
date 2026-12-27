@@ -6,7 +6,8 @@ describe("metadata inference", () => {
     expect(
       inferShipMetadata({
         packageJson: { name: "@scope/Useful_App", description: "A useful app for busy builders" },
-        readme: "# Useful App\n\nThis longer paragraph explains what the useful app does for its users.",
+        readme:
+          "# Useful App\n\nThis longer paragraph explains what the useful app does for its users.",
         gitRemote: "git@github.com:crafter/useful-app.git",
       }),
     ).toEqual({

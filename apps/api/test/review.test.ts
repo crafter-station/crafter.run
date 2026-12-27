@@ -26,7 +26,10 @@ describe("trusted publishers", () => {
     const changes: string[] = []
     return {
       changes,
-      deps: { role: async () => role, trust: async (_id: string, trust: string) => void changes.push(trust) },
+      deps: {
+        role: async () => role,
+        trust: async (_id: string, trust: string) => void changes.push(trust),
+      },
     }
   }
 
@@ -57,14 +60,22 @@ describe("trusted publishers", () => {
 })
 
 describe("review notification", () => {
-  const ship = { slug: "demo", name: "Demo", tagline: "A demo Ship", owner: { handle: "demo" } } as unknown as ShipDetail
+  const ship = {
+    slug: "demo",
+    name: "Demo",
+    tagline: "A demo Ship",
+    owner: { handle: "demo" },
+  } as unknown as ShipDetail
 
   test("posts the Ship and the admin link when a webhook is set", async () => {
     const previous = process.env.SHIPS_REVIEW_WEBHOOK_URL
     process.env.SHIPS_REVIEW_WEBHOOK_URL = "https://hooks.example.com/ships"
     const calls: Array<{ url: string; body: string }> = []
     try {
-      await notifyShipReview(ship, "Moderation passed.", (async (url: RequestInfo | URL, init?: RequestInit) => {
+      await notifyShipReview(ship, "Moderation passed.", (async (
+        url: RequestInfo | URL,
+        init?: RequestInit,
+      ) => {
         calls.push({ url: String(url), body: String(init?.body) })
         return new Response("ok")
       }) as typeof fetch)
@@ -99,7 +110,11 @@ describe("moderation fails closed", () => {
     const previous = process.env.OPENAI_API_KEY
     delete process.env.OPENAI_API_KEY
     try {
-      const result = await moderateShip({ name: "Ship", tagline: "A clean tagline", description: "A clean description for this test." })
+      const result = await moderateShip({
+        name: "Ship",
+        tagline: "A clean tagline",
+        description: "A clean description for this test.",
+      })
       expect(result).toMatchObject({ allowed: true, review: true })
     } finally {
       if (previous) process.env.OPENAI_API_KEY = previous

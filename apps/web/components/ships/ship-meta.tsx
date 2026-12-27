@@ -16,7 +16,13 @@ const linkIcons: Record<ShipLink["type"], ReactNode> = {
 }
 
 /** Round avatar with the first letter as fallback. */
-export function MakerAvatar({ owner, className }: { owner: Pick<ShipSummary["owner"], "displayName" | "avatarUrl">; className?: string }) {
+export function MakerAvatar({
+  owner,
+  className,
+}: {
+  owner: Pick<ShipSummary["owner"], "displayName" | "avatarUrl">
+  className?: string
+}) {
   return (
     <Avatar className={cn("ship-avatar", className)}>
       {owner.avatarUrl ? <AvatarImage src={owner.avatarUrl} alt="" /> : null}
@@ -32,7 +38,13 @@ export function ShipLinks({ links, labels }: { links: ShipSummary["links"]; labe
     <ul className="ship-links">
       {links.map((link) => (
         <li key={`${link.type}-${link.url}`}>
-          <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={labels[link.type]} title={labels[link.type]}>
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={labels[link.type]}
+            title={labels[link.type]}
+          >
             {linkIcons[link.type]}
             <ArrowUpRight className="ship-links-out" aria-hidden="true" />
           </a>

@@ -19,7 +19,11 @@ const formSchema = z.object({
   contactConsent: z.literal("on").optional(),
 })
 
-export async function submitBounty(slug: string, _state: SubmitBountyState, formData: FormData): Promise<SubmitBountyState> {
+export async function submitBounty(
+  slug: string,
+  _state: SubmitBountyState,
+  formData: FormData,
+): Promise<SubmitBountyState> {
   const bounty = getBounty(slug)
   if (!bounty) return { status: "error", message: "Este bounty no existe." }
   if (!isBountyOpen(bounty)) return { status: "error", message: "Este bounty ya cerró." }
@@ -29,21 +33,30 @@ export async function submitBounty(slug: string, _state: SubmitBountyState, form
 
   const parsed = formSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
-    return { status: "error", message: "Revisa el link de tu post (https://...) y confirma que puedes ir presencial." }
+    return {
+      status: "error",
+      message: "Revisa el link de tu post (https://...) y confirma que puedes ir presencial.",
+    }
   }
   const postUrl = new URL(parsed.data.postUrl)
   if (postUrl.username || postUrl.password || !postUrl.hostname.includes(".")) {
     return { status: "error", message: "Revisa el link de tu post (https://...)." }
   }
   const whatsappContact = normalizeWhatsappContact(parsed.data.whatsappContact)
-  if (!whatsappContact) return { status: "error", message: "Pon tu número con código de país (+51...) o tu username de WhatsApp." }
+  if (!whatsappContact)
+    return {
+      status: "error",
+      message: "Pon tu número con código de país (+51...) o tu username de WhatsApp.",
+    }
 
   const user = await currentUser()
   const email = user?.primaryEmailAddress?.emailAddress
-  if (!email) return { status: "error", message: "Tu cuenta no tiene un email. Agrégalo en tu perfil." }
+  if (!email)
+    return { status: "error", message: "Tu cuenta no tiene un email. Agrégalo en tu perfil." }
 
   const db = getDb()
-  if (!db) return { status: "error", message: "No pudimos guardar tu envío. Intenta de nuevo en un rato." }
+  if (!db)
+    return { status: "error", message: "No pudimos guardar tu envío. Intenta de nuevo en un rato." }
 
   const forwardedFor = (await headers()).get("x-forwarded-for")
   const ip = forwardedFor?.split(",")[0]?.trim()
@@ -53,7 +66,10 @@ export async function submitBounty(slug: string, _state: SubmitBountyState, form
       ip ? consumeRateLimit(db, `bounty-submit:ip:${ip}`, 40, 60 * 60) : true,
     ])
     if (!byUser || !byIp) {
-      return { status: "error", message: "Demasiados envíos seguidos. Espera un rato e intenta de nuevo." }
+      return {
+        status: "error",
+        message: "Demasiados envíos seguidos. Espera un rato e intenta de nuevo.",
+      }
     }
 
     const values = {

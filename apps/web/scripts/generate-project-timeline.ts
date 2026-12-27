@@ -21,9 +21,7 @@ async function main() {
     "utf8",
   )
 
-  console.log(
-    `Wrote ${timeline.projects.length} repositories to data/project-timeline.json`,
-  )
+  console.log(`Wrote ${timeline.projects.length} repositories to data/project-timeline.json`)
 }
 
 main().catch((error) => {

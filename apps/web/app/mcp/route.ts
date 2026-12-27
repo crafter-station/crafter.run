@@ -63,7 +63,11 @@ function rpcError(id: JsonRpcId, code: number, message: string) {
 function json(body: unknown, status = 200) {
   return Response.json(body, {
     status,
-    headers: { ...CORS_HEADERS, "Cache-Control": "no-store", "MCP-Protocol-Version": LATEST_PROTOCOL_VERSION },
+    headers: {
+      ...CORS_HEADERS,
+      "Cache-Control": "no-store",
+      "MCP-Protocol-Version": LATEST_PROTOCOL_VERSION,
+    },
   })
 }
 
@@ -78,8 +82,15 @@ async function handleMethod(method: string, params: Record<string, unknown>) {
     case "initialize":
       return {
         protocolVersion: negotiateProtocol(params.protocolVersion),
-        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
-        serverInfo: { name: MCP_SERVER_NAME, title: "Crafter Station", version: MCP_SERVER_VERSION },
+        capabilities: {
+          tools: { listChanged: false },
+          resources: { listChanged: false, subscribe: false },
+        },
+        serverInfo: {
+          name: MCP_SERVER_NAME,
+          title: "Crafter Station",
+          version: MCP_SERVER_VERSION,
+        },
         instructions: MCP_INSTRUCTIONS,
       }
 
@@ -100,7 +111,12 @@ async function handleMethod(method: string, params: Record<string, unknown>) {
         return { content: [{ type: "text", text }], structuredContent: data, isError: false }
       } catch (error) {
         if (error instanceof UnknownToolError) throw error
-        return { content: [{ type: "text", text: error instanceof Error ? error.message : "The tool failed." }], isError: true }
+        return {
+          content: [
+            { type: "text", text: error instanceof Error ? error.message : "The tool failed." },
+          ],
+          isError: true,
+        }
       }
     }
 
@@ -129,13 +145,21 @@ async function handleMessage(request: Request, message: unknown) {
     return rpcError(null, INVALID_REQUEST, "A JSON-RPC message must be an object.")
   }
 
-  const { id = null, method, params } = message as { id?: JsonRpcId; method?: unknown; params?: unknown }
+  const {
+    id = null,
+    method,
+    params,
+  } = message as { id?: JsonRpcId; method?: unknown; params?: unknown }
 
   if (typeof method !== "string") {
     return rpcError(id, INVALID_REQUEST, "A JSON-RPC message must carry a string `method`.")
   }
 
-  const telemetry = startMcpMessageTelemetry(request, message as Record<string, unknown>, MCP_TELEMETRY_OPTIONS)
+  const telemetry = startMcpMessageTelemetry(
+    request,
+    message as Record<string, unknown>,
+    MCP_TELEMETRY_OPTIONS,
+  )
 
   // Notifications carry no id and expect no response body.
   const isNotification = !("id" in (message as object)) || id === null
@@ -167,7 +191,11 @@ async function handleMessage(request: Request, message: unknown) {
     telemetry.recordJsonRpcError(INTERNAL_ERROR)
     if (isNotification) return null
     console.error(`MCP ${method} failed.`, error)
-    return rpcError(id, INTERNAL_ERROR, error instanceof Error ? error.message : "The server could not handle that request.")
+    return rpcError(
+      id,
+      INTERNAL_ERROR,
+      error instanceof Error ? error.message : "The server could not handle that request.",
+    )
   }
 }
 
@@ -180,10 +208,12 @@ export async function POST(request: Request) {
   }
 
   if (Array.isArray(payload)) {
-    const responses = (await Promise.all(payload.map((message) => handleMessage(request, message)))).filter(
-      (response) => response !== null,
-    )
-    return responses.length === 0 ? new Response(null, { status: 202, headers: CORS_HEADERS }) : json(responses)
+    const responses = (
+      await Promise.all(payload.map((message) => handleMessage(request, message)))
+    ).filter((response) => response !== null)
+    return responses.length === 0
+      ? new Response(null, { status: 202, headers: CORS_HEADERS })
+      : json(responses)
   }
 
   const response = await handleMessage(request, payload)
@@ -204,11 +234,15 @@ export function GET() {
       version: MCP_SERVER_VERSION,
       transport: "streamable-http",
       protocolVersions: SUPPORTED_PROTOCOL_VERSIONS,
-      message: "This is a Model Context Protocol endpoint. POST JSON-RPC 2.0 requests here; it offers no server-initiated SSE stream.",
+      message:
+        "This is a Model Context Protocol endpoint. POST JSON-RPC 2.0 requests here; it offers no server-initiated SSE stream.",
       documentation: "https://crafter.run/agents.md",
       tools: describeTools().map((tool) => tool.name),
     },
-    { status: 405, headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS", "Cache-Control": "no-store" } },
+    {
+      status: 405,
+      headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS", "Cache-Control": "no-store" },
+    },
   )
 }
 

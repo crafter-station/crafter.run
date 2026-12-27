@@ -9,7 +9,13 @@ export const JOBS_INBOX = "railly@crafterstation.com"
 export const JOBS_FROM = "Crafter Jobs <jobs@inloop.crafter.run>"
 const RESEND_EMAILS = "https://api.resend.com/emails"
 
-const line = (max: number) => z.string().trim().min(2).max(max).regex(/^[^\r\n]*$/)
+const line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(2)
+    .max(max)
+    .regex(/^[^\r\n]*$/)
 
 export const roleSchema = z.object({
   company: line(120),
@@ -24,7 +30,11 @@ export const roleSchema = z.object({
 
 export type RoleInput = z.infer<typeof roleSchema>
 export type RoleResult = { status: "sent" } | { status: "invalid" } | { status: "unavailable" }
-export type RoleConfig = { apiKey?: string; nodeEnv?: string; log?: (message: string, payload: unknown) => void }
+export type RoleConfig = {
+  apiKey?: string
+  nodeEnv?: string
+  log?: (message: string, payload: unknown) => void
+}
 
 export function roleEmail(role: RoleInput) {
   const subject = `New role: ${role.title} at ${role.company}`
@@ -48,7 +58,8 @@ export async function submitRole(input: unknown, config: RoleConfig): Promise<Ro
 
   const email = roleEmail(parsed.data)
   if (config.nodeEnv !== "production" || !config.apiKey) {
-    const log = config.log ?? ((message, payload) => console.info(message, JSON.stringify(payload, null, 2)))
+    const log =
+      config.log ?? ((message, payload) => console.info(message, JSON.stringify(payload, null, 2)))
     log("[jobs] not sending (non-production or no RESEND_API_KEY):", email)
     return { status: "sent" }
   }

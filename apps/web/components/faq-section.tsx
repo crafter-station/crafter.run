@@ -31,16 +31,20 @@ export function FaqSection({ locale, id, index, label, title, lede, items }: Pro
             // visitor's choice without treating that browser-owned state as a mismatch.
             <details key={item.id} name={id} className="home-faq-item" suppressHydrationWarning>
               <summary>
-                <span className="home-faq-number" aria-hidden="true">{String(n + 1).padStart(2, "0")}</span>
+                <span className="home-faq-number" aria-hidden="true">
+                  {String(n + 1).padStart(2, "0")}
+                </span>
                 <span>{item.question}</span>
                 <Plus size={17} aria-hidden="true" />
               </summary>
               <div className="home-faq-answer">
                 <p>{item.answer}</p>
                 {item.href && item.cta && (
-                  <Link href={external ? item.href : withLocale(item.href, locale)}
+                  <Link
+                    href={external ? item.href : withLocale(item.href, locale)}
                     target={external ? "_blank" : undefined}
-                    rel={external ? "noopener noreferrer" : undefined}>
+                    rel={external ? "noopener noreferrer" : undefined}
+                  >
                     {item.cta}
                   </Link>
                 )}

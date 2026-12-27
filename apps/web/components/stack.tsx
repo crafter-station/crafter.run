@@ -13,17 +13,13 @@ export function Stack() {
         </h2>
         <div className="text-balance text-muted-foreground">
           <p>
-            We use one focused stack across every project so we can move
-            faster without sacrificing quality. It works, it scales, and it
-            lets the team move as a unit.
+            We use one focused stack across every project so we can move faster without sacrificing
+            quality. It works, it scales, and it lets the team move as a unit.
           </p>
         </div>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3 md:gap-4">
           {stackLogos.map((logo, i) => (
-            <span
-              key={logo.name}
-              className="flex items-center gap-3 md:gap-4"
-            >
+            <span key={logo.name} className="flex items-center gap-3 md:gap-4">
               <span className="border border-line px-4 py-2 font-label text-xs uppercase tracking-[0.2em] text-foreground">
                 {logo.name}
               </span>

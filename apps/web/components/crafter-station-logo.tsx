@@ -1,4 +1,6 @@
-interface CrafterStationLogoProps extends React.SVGProps<SVGSVGElement> { decorative?: boolean }
+interface CrafterStationLogoProps extends React.SVGProps<SVGSVGElement> {
+  decorative?: boolean
+}
 
 export function CrafterStationLogo({ decorative = false, ...props }: CrafterStationLogoProps) {
   return (
@@ -18,5 +20,5 @@ export function CrafterStationLogo({ decorative = false, ...props }: CrafterStat
         fill="currentColor"
       />
     </svg>
-  );
+  )
 }

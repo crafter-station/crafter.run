@@ -8,7 +8,12 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("hex
 
 export function isSuppressed(email: string, list: string | undefined): boolean {
   if (!list) return false
-  const hashes = new Set(list.split(",").map(hash => hash.trim().toLowerCase()).filter(Boolean))
+  const hashes = new Set(
+    list
+      .split(",")
+      .map((hash) => hash.trim().toLowerCase())
+      .filter(Boolean),
+  )
   if (hashes.size === 0) return false
   const normalized = email.trim().toLowerCase()
   const domain = normalized.slice(normalized.lastIndexOf("@"))

@@ -149,15 +149,33 @@ function requestHash(value: unknown) {
 
 app.post("/v1/uploads/images", async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   const form = await c.req.formData()
   const image = form.get("image")
-  if (!(image instanceof File) || !acceptedImageTypes.has(image.type) || image.size > maxImageBytes) {
-    return c.json(errorBody("validation_error", "Upload a JPG, PNG, WebP, or GIF image up to 4 MB."), 400)
+  if (
+    !(image instanceof File) ||
+    !acceptedImageTypes.has(image.type) ||
+    image.size > maxImageBytes
+  ) {
+    return c.json(
+      errorBody("validation_error", "Upload a JPG, PNG, WebP, or GIF image up to 4 MB."),
+      400,
+    )
   }
-  const extension = image.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
+  const extension =
+    image.name
+      .split(".")
+      .pop()
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "jpg"
   const blob = await put(`ships/${identity.member.id}/${crypto.randomUUID()}.${extension}`, image, {
     access: "public",
     addRandomSuffix: false,
@@ -167,10 +185,13 @@ app.post("/v1/uploads/images", async (c) => {
 
 async function captureShipImage(ship: Awaited<ReturnType<typeof getOwnedShip>>) {
   if (!ship || ship.imageUrl) return ship?.imageUrl
-  const target = ship.links.find((link) => link.type === "website")?.url
-    ?? ship.links.find((link) => link.type === "repository")?.url
+  const target =
+    ship.links.find((link) => link.type === "website")?.url ??
+    ship.links.find((link) => link.type === "repository")?.url
   if (!target) return undefined
-  const screenshot = await fetch(`https://image.thum.io/get/width/1200/crop/675/noanimate/${target}`)
+  const screenshot = await fetch(
+    `https://image.thum.io/get/width/1200/crop/675/noanimate/${target}`,
+  )
   if (!screenshot.ok) throw new Error("Could not capture the Ship page screenshot.")
   const blob = await put(`ships/${ship.id}/cover.png`, await screenshot.blob(), {
     access: "public",
@@ -233,7 +254,10 @@ const getShipRoute = createRoute({
   path: "/v1/ships/{slug}",
   request: { params: z.object({ slug: shipSlugSchema }) },
   responses: {
-    200: { content: { "application/json": { schema: shipResponseSchema } }, description: "Published Ship" },
+    200: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Published Ship",
+    },
     404: { content: errorContent, description: "Ship not found" },
   },
 })
@@ -253,7 +277,10 @@ const setShipVoteRoute = createRoute({
     body: { content: { "application/json": { schema: setShipVoteRequestSchema } } },
   },
   responses: {
-    200: { content: { "application/json": { schema: shipVoteResponseSchema } }, description: "Current Ship vote" },
+    200: {
+      content: { "application/json": { schema: shipVoteResponseSchema } },
+      description: "Current Ship vote",
+    },
     401: { content: errorContent, description: "Authentication required" },
     404: { content: errorContent, description: "Published Ship not found" },
     503: { content: errorContent, description: "Database unavailable" },
@@ -261,8 +288,13 @@ const setShipVoteRoute = createRoute({
 })
 app.openapi(setShipVoteRoute, async (c) => {
   const auth = await authenticateUser(c.req.raw)
-  if (!auth) return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
-  const vote = await setShipVote(auth.clerkUserId, c.req.valid("param").slug, c.req.valid("json").active)
+  if (!auth)
+    return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
+  const vote = await setShipVote(
+    auth.clerkUserId,
+    c.req.valid("param").slug,
+    c.req.valid("json").active,
+  )
   return vote
     ? c.json(shipVoteResponseSchema.parse({ vote }), 200)
     : c.json(errorBody("not_found", "Published Ship not found.", c.get("requestId")), 404)
@@ -277,7 +309,10 @@ const createShipUpdateRoute = createRoute({
     body: { content: { "application/json": { schema: createShipUpdateRequestSchema } } },
   },
   responses: {
-    201: { content: { "application/json": { schema: shipUpdateResponseSchema } }, description: "Published Ship update" },
+    201: {
+      content: { "application/json": { schema: shipUpdateResponseSchema } },
+      description: "Published Ship update",
+    },
     400: { content: errorContent, description: "Invalid request or missing idempotency key" },
     401: { content: errorContent, description: "Authentication required" },
     403: { content: errorContent, description: "Account blocked" },
@@ -291,24 +326,46 @@ const createShipUpdateRoute = createRoute({
 })
 app.openapi(createShipUpdateRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   const key = idempotencyKey(c.req.raw)
-  if (!key) return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
+  if (!key)
+    return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
   const slug = c.req.valid("param").slug
   const input = c.req.valid("json")
-  const reservation = await reserveIdempotency(identity.member.id, key, `create_ship_update:${slug}`, requestHash(input))
-  if (!reservation) return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
+  const reservation = await reserveIdempotency(
+    identity.member.id,
+    key,
+    `create_ship_update:${slug}`,
+    requestHash(input),
+  )
+  if (!reservation)
+    return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
   if (reservation.kind === "replay") return c.json(reservation.body as { update: never }, 201)
-  if (reservation.kind === "pending") return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
-  if (reservation.kind === "mismatch") return c.json(errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."), 409)
+  if (reservation.kind === "pending")
+    return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
+  if (reservation.kind === "mismatch")
+    return c.json(
+      errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."),
+      409,
+    )
   if (!(await consumeMutationLimit(identity.member.id, "ship_updates"))) {
     await abandonIdempotency(reservation.id)
     return c.json(errorBody("rate_limited", "Too many Ship updates. Try again in one minute."), 429)
   }
   try {
-    const moderation = await moderateShip({ name: input.title, tagline: input.title, description: input.description })
+    const moderation = await moderateShip({
+      name: input.title,
+      tagline: input.title,
+      description: input.description,
+    })
     if (!moderation.allowed) {
       await abandonIdempotency(reservation.id)
       return c.json(errorBody("moderation_rejected", moderation.reason), 422)
@@ -336,7 +393,10 @@ const updatePublishedShipRoute = createRoute({
     body: { content: { "application/json": { schema: updatePublishedShipRequestSchema } } },
   },
   responses: {
-    200: { content: { "application/json": { schema: shipResponseSchema } }, description: "Published Ship updated" },
+    200: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Published Ship updated",
+    },
     401: { content: errorContent, description: "Authentication required" },
     403: { content: errorContent, description: "Account blocked" },
     404: { content: errorContent, description: "Owned published Ship not found" },
@@ -348,11 +408,20 @@ const updatePublishedShipRoute = createRoute({
 })
 app.openapi(updatePublishedShipRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   if (!(await consumeMutationLimit(identity.member.id, "ships"))) {
-    return c.json(errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."), 429)
+    return c.json(
+      errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."),
+      429,
+    )
   }
   const current = await getOwnedShipBySlug(identity.member.id, c.req.valid("param").slug)
   if (!current || current.status !== "published") {
@@ -360,7 +429,13 @@ app.openapi(updatePublishedShipRoute, async (c) => {
   }
   const input = c.req.valid("json")
   if (current.updatedAt !== input.expectedUpdatedAt) {
-    return c.json(errorBody("revision_conflict", "The Ship changed after it was loaded. Reload it before saving."), 409)
+    return c.json(
+      errorBody(
+        "revision_conflict",
+        "The Ship changed after it was loaded. Reload it before saving.",
+      ),
+      409,
+    )
   }
   const moderation = await moderateShip({
     name: input.name ?? current.name,
@@ -371,7 +446,13 @@ app.openapi(updatePublishedShipRoute, async (c) => {
   const ship = await updatePublishedShip(identity.member.id, current.id, input)
   return ship
     ? c.json(shipResponseSchema.parse({ ship }), 200)
-    : c.json(errorBody("revision_conflict", "The Ship changed while it was being saved. Reload it and try again."), 409)
+    : c.json(
+        errorBody(
+          "revision_conflict",
+          "The Ship changed while it was being saved. Reload it and try again.",
+        ),
+        409,
+      )
 })
 
 const getMemberRoute = createRoute({
@@ -379,7 +460,10 @@ const getMemberRoute = createRoute({
   path: "/v1/members/{handle}",
   request: { params: z.object({ handle: handleSchema }) },
   responses: {
-    200: { content: { "application/json": { schema: memberResponseSchema } }, description: "Crafter profile" },
+    200: {
+      content: { "application/json": { schema: memberResponseSchema } },
+      description: "Crafter profile",
+    },
     404: { content: errorContent, description: "Crafter not found" },
   },
 })
@@ -388,7 +472,10 @@ const listMembersRoute = createRoute({
   method: "get",
   path: "/v1/members",
   responses: {
-    200: { content: { "application/json": { schema: listMembersResponseSchema } }, description: "Registered Crafters" },
+    200: {
+      content: { "application/json": { schema: listMembersResponseSchema } },
+      description: "Registered Crafters",
+    },
     503: { content: errorContent, description: "Database unavailable" },
   },
 })
@@ -409,13 +496,19 @@ const handleAvailabilityRoute = createRoute({
   path: "/v1/handles/{handle}",
   request: { params: z.object({ handle: handleSchema }) },
   responses: {
-    200: { content: { "application/json": { schema: handleAvailabilityResponseSchema } }, description: "Handle availability" },
+    200: {
+      content: { "application/json": { schema: handleAvailabilityResponseSchema } },
+      description: "Handle availability",
+    },
     503: { content: errorContent, description: "Database unavailable" },
   },
 })
 app.openapi(handleAvailabilityRoute, async (c) => {
   const handle = c.req.valid("param").handle
-  return c.json(handleAvailabilityResponseSchema.parse({ handle, available: !(await isHandleTaken(handle)) }), 200)
+  return c.json(
+    handleAvailabilityResponseSchema.parse({ handle, available: !(await isHandleTaken(handle)) }),
+    200,
+  )
 })
 
 const memberShipsRoute = createRoute({
@@ -423,7 +516,10 @@ const memberShipsRoute = createRoute({
   path: "/v1/members/{handle}/ships",
   request: { params: z.object({ handle: handleSchema }) },
   responses: {
-    200: { content: { "application/json": { schema: listShipsResponseSchema } }, description: "Crafter Ships" },
+    200: {
+      content: { "application/json": { schema: listShipsResponseSchema } },
+      description: "Crafter Ships",
+    },
     503: { content: errorContent, description: "Database unavailable" },
   },
 })
@@ -437,13 +533,17 @@ const meRoute = createRoute({
   path: "/v1/me",
   security: bearerSecurity,
   responses: {
-    200: { content: { "application/json": { schema: meResponseSchema } }, description: "Current member" },
+    200: {
+      content: { "application/json": { schema: meResponseSchema } },
+      description: "Current member",
+    },
     401: { content: errorContent, description: "Authentication required" },
   },
 })
 app.openapi(meRoute, async (c) => {
   const auth = await authenticateUser(c.req.raw)
-  if (!auth) return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
+  if (!auth)
+    return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
   return c.json({ member: await getMemberByClerkId(auth.clerkUserId) }, 200)
 })
 
@@ -452,15 +552,22 @@ const myShipVotesRoute = createRoute({
   path: "/v1/me/ship-votes",
   security: bearerSecurity,
   responses: {
-    200: { content: { "application/json": { schema: listShipVotesResponseSchema } }, description: "Current user's Ship votes" },
+    200: {
+      content: { "application/json": { schema: listShipVotesResponseSchema } },
+      description: "Current user's Ship votes",
+    },
     401: { content: errorContent, description: "Authentication required" },
     503: { content: errorContent, description: "Database unavailable" },
   },
 })
 app.openapi(myShipVotesRoute, async (c) => {
   const auth = await authenticateUser(c.req.raw)
-  if (!auth) return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
-  return c.json(listShipVotesResponseSchema.parse({ shipIds: await listShipVoteIds(auth.clerkUserId) }), 200)
+  if (!auth)
+    return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
+  return c.json(
+    listShipVotesResponseSchema.parse({ shipIds: await listShipVoteIds(auth.clerkUserId) }),
+    200,
+  )
 })
 
 const upsertMeRoute = createRoute({
@@ -469,7 +576,10 @@ const upsertMeRoute = createRoute({
   security: bearerSecurity,
   request: { body: { content: { "application/json": { schema: upsertMemberRequestSchema } } } },
   responses: {
-    200: { content: { "application/json": { schema: privateMemberResponseSchema } }, description: "Private member profile" },
+    200: {
+      content: { "application/json": { schema: privateMemberResponseSchema } },
+      description: "Private member profile",
+    },
     401: { content: errorContent, description: "Authentication required" },
     409: { content: errorContent, description: "Handle unavailable" },
     429: { content: errorContent, description: "Rate limited" },
@@ -477,10 +587,14 @@ const upsertMeRoute = createRoute({
 })
 app.openapi(upsertMeRoute, async (c) => {
   const auth = await authenticateUser(c.req.raw)
-  if (!auth) return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
+  if (!auth)
+    return c.json(errorBody("unauthorized", "Authentication required.", c.get("requestId")), 401)
   const existing = await findMemberByClerkId(auth.clerkUserId)
   if (existing && !(await consumeMutationLimit(existing.id, "member_profile"))) {
-    return c.json(errorBody("rate_limited", "Too many profile updates. Try again in one minute."), 429)
+    return c.json(
+      errorBody("rate_limited", "Too many profile updates. Try again in one minute."),
+      429,
+    )
   }
   const member = await upsertMember(
     auth.clerkUserId,
@@ -495,15 +609,20 @@ const ownedShipsRoute = createRoute({
   path: "/v1/me/ships",
   security: bearerSecurity,
   responses: {
-    200: { content: { "application/json": { schema: listOwnedShipsResponseSchema } }, description: "Owned Ships" },
+    200: {
+      content: { "application/json": { schema: listOwnedShipsResponseSchema } },
+      description: "Owned Ships",
+    },
     401: { content: errorContent, description: "Authentication required" },
     428: { content: errorContent, description: "Onboarding required" },
   },
 })
 app.openapi(ownedShipsRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
   return c.json({ ships: await listOwnedShips(identity.member.id) }, 200)
 })
 
@@ -513,7 +632,10 @@ const createDraftRoute = createRoute({
   security: bearerSecurity,
   request: { body: { content: { "application/json": { schema: createShipDraftRequestSchema } } } },
   responses: {
-    201: { content: { "application/json": { schema: shipResponseSchema } }, description: "Draft created" },
+    201: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Draft created",
+    },
     400: { content: errorContent, description: "Idempotency key required" },
     401: { content: errorContent, description: "Authentication required" },
     403: { content: errorContent, description: "Account blocked" },
@@ -526,20 +648,41 @@ const createDraftRoute = createRoute({
 })
 app.openapi(createDraftRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   const key = idempotencyKey(c.req.raw)
-  if (!key) return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
+  if (!key)
+    return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
   const input = c.req.valid("json")
-  const reservation = await reserveIdempotency(identity.member.id, key, "create_ship_draft", requestHash(input))
-  if (!reservation) return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
+  const reservation = await reserveIdempotency(
+    identity.member.id,
+    key,
+    "create_ship_draft",
+    requestHash(input),
+  )
+  if (!reservation)
+    return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
   if (reservation.kind === "replay") return c.json(reservation.body as { ship: never }, 201)
-  if (reservation.kind === "pending") return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
-  if (reservation.kind === "mismatch") return c.json(errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."), 409)
+  if (reservation.kind === "pending")
+    return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
+  if (reservation.kind === "mismatch")
+    return c.json(
+      errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."),
+      409,
+    )
   if (!(await consumeMutationLimit(identity.member.id, "ships"))) {
     await abandonIdempotency(reservation.id)
-    return c.json(errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."), 429)
+    return c.json(
+      errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."),
+      429,
+    )
   }
   try {
     const moderation = await moderateShip(input)
@@ -555,8 +698,11 @@ app.openapi(createDraftRoute, async (c) => {
       }
       const linkKey = (link: { type: string; url: string }) => `${link.type}:${link.url}`
       const sameLinks =
-        JSON.stringify(existing.links.map(({ type, url }) => ({ type, url })).sort((a, b) => linkKey(a).localeCompare(linkKey(b)))) ===
-        JSON.stringify([...input.links].sort((a, b) => linkKey(a).localeCompare(linkKey(b))))
+        JSON.stringify(
+          existing.links
+            .map(({ type, url }) => ({ type, url }))
+            .sort((a, b) => linkKey(a).localeCompare(linkKey(b))),
+        ) === JSON.stringify([...input.links].sort((a, b) => linkKey(a).localeCompare(linkKey(b))))
       const sameDraft =
         existing.name === input.name &&
         existing.tagline === input.tagline &&
@@ -564,7 +710,8 @@ app.openapi(createDraftRoute, async (c) => {
         existing.imageUrl === input.imageUrl &&
         existing.socialPostUrl === input.socialPostUrl &&
         sameLinks &&
-        JSON.stringify([...existing.provenance].sort()) === JSON.stringify([...input.provenance].sort())
+        JSON.stringify([...existing.provenance].sort()) ===
+          JSON.stringify([...input.provenance].sort())
       if (!sameDraft) {
         await abandonIdempotency(reservation.id)
         return c.json(errorBody("conflict", "That Ship slug is already in use."), 409)
@@ -594,7 +741,10 @@ const getDraftRoute = createRoute({
   security: bearerSecurity,
   request: { params: draftParams },
   responses: {
-    200: { content: { "application/json": { schema: shipResponseSchema } }, description: "Owned draft" },
+    200: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Owned draft",
+    },
     401: { content: errorContent, description: "Authentication required" },
     404: { content: errorContent, description: "Draft not found" },
     428: { content: errorContent, description: "Onboarding required" },
@@ -602,12 +752,12 @@ const getDraftRoute = createRoute({
 })
 app.openapi(getDraftRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
   const ship = await getOwnedShip(identity.member.id, c.req.valid("param").id)
-  return ship
-    ? c.json({ ship }, 200)
-    : c.json(errorBody("not_found", "Draft not found."), 404)
+  return ship ? c.json({ ship }, 200) : c.json(errorBody("not_found", "Draft not found."), 404)
 })
 
 const updateDraftRoute = createRoute({
@@ -619,7 +769,10 @@ const updateDraftRoute = createRoute({
     body: { content: { "application/json": { schema: updateShipDraftRequestSchema } } },
   },
   responses: {
-    200: { content: { "application/json": { schema: shipResponseSchema } }, description: "Draft updated" },
+    200: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Draft updated",
+    },
     401: { content: errorContent, description: "Authentication required" },
     403: { content: errorContent, description: "Account blocked" },
     404: { content: errorContent, description: "Draft not found" },
@@ -630,17 +783,32 @@ const updateDraftRoute = createRoute({
 })
 app.openapi(updateDraftRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   if (!(await consumeMutationLimit(identity.member.id, "ships"))) {
-    return c.json(errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."), 429)
+    return c.json(
+      errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."),
+      429,
+    )
   }
   const ship = await updateDraft(identity.member.id, c.req.valid("param").id, c.req.valid("json"))
   if (ship) return c.json({ ship }, 200)
   const current = await getOwnedShip(identity.member.id, c.req.valid("param").id)
   return current?.status === "pending"
-    ? c.json(errorBody("in_review", "This Ship is waiting for review. It can be edited again if it is sent back."), 409)
+    ? c.json(
+        errorBody(
+          "in_review",
+          "This Ship is waiting for review. It can be edited again if it is sent back.",
+        ),
+        409,
+      )
     : c.json(errorBody("not_found", "Draft not found."), 404)
 })
 
@@ -653,7 +821,10 @@ const publishDraftRoute = createRoute({
     body: { content: { "application/json": { schema: publishShipRequestSchema } } },
   },
   responses: {
-    200: { content: { "application/json": { schema: shipResponseSchema } }, description: "Ship published" },
+    200: {
+      content: { "application/json": { schema: shipResponseSchema } },
+      description: "Ship published",
+    },
     400: { content: errorContent, description: "Confirmation or idempotency key required" },
     401: { content: errorContent, description: "Authentication required" },
     403: { content: errorContent, description: "Account blocked" },
@@ -667,12 +838,19 @@ const publishDraftRoute = createRoute({
 })
 app.openapi(publishDraftRoute, async (c) => {
   const identity = await authenticatedMember(c.req.raw)
-  if (identity.error === "unauthorized") return c.json(errorBody("unauthorized", "Authentication required."), 401)
-  if (identity.error === "onboarding_required") return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
-  if (identity.member.trust === "blocked") return c.json(errorBody("account_blocked", "This account cannot publish on Crafter Station."), 403)
+  if (identity.error === "unauthorized")
+    return c.json(errorBody("unauthorized", "Authentication required."), 401)
+  if (identity.error === "onboarding_required")
+    return c.json(errorBody("onboarding_required", "Create your Crafter profile first."), 428)
+  if (identity.member.trust === "blocked")
+    return c.json(
+      errorBody("account_blocked", "This account cannot publish on Crafter Station."),
+      403,
+    )
   const publishInput = c.req.valid("json")
   const key = idempotencyKey(c.req.raw)
-  if (!key) return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
+  if (!key)
+    return c.json(errorBody("idempotency_key_required", "Provide an Idempotency-Key header."), 400)
   const shipId = c.req.valid("param").id
   const reservation = await reserveIdempotency(
     identity.member.id,
@@ -680,13 +858,22 @@ app.openapi(publishDraftRoute, async (c) => {
     `publish_ship_draft:${shipId}`,
     requestHash({ shipId, ...publishInput }),
   )
-  if (!reservation) return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
+  if (!reservation)
+    return c.json(errorBody("service_unavailable", "The Ships repository is unavailable."), 503)
   if (reservation.kind === "replay") return c.json(reservation.body as { ship: never }, 200)
-  if (reservation.kind === "pending") return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
-  if (reservation.kind === "mismatch") return c.json(errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."), 409)
+  if (reservation.kind === "pending")
+    return c.json(errorBody("request_in_progress", "A matching request is still in progress."), 409)
+  if (reservation.kind === "mismatch")
+    return c.json(
+      errorBody("idempotency_mismatch", "That Idempotency-Key was used with a different request."),
+      409,
+    )
   if (!(await consumeMutationLimit(identity.member.id, "ships"))) {
     await abandonIdempotency(reservation.id)
-    return c.json(errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."), 429)
+    return c.json(
+      errorBody("rate_limited", "Too many Ship mutations. Try again in one minute."),
+      429,
+    )
   }
   try {
     const draft = await getOwnedShip(identity.member.id, shipId)
@@ -709,10 +896,22 @@ app.openapi(publishDraftRoute, async (c) => {
     const trusted = await isTrustedPublisher(identity.member, identity.auth.clerkUserId)
     const status = publishStatus(trusted, moderation)
     const imageUrl = await captureShipImage(draft)
-    const ship = await publishDraft(identity.member.id, shipId, publishInput.expectedUpdatedAt, imageUrl ?? undefined, status)
+    const ship = await publishDraft(
+      identity.member.id,
+      shipId,
+      publishInput.expectedUpdatedAt,
+      imageUrl ?? undefined,
+      status,
+    )
     if (!ship) {
       await abandonIdempotency(reservation.id)
-      return c.json(errorBody("revision_conflict", "The draft changed after review. Review it again before publishing."), 409)
+      return c.json(
+        errorBody(
+          "revision_conflict",
+          "The draft changed after review. Review it again before publishing.",
+        ),
+        409,
+      )
     }
     const body = shipResponseSchema.parse({ ship })
     await completeIdempotency(reservation.id, 200, body)
@@ -751,14 +950,19 @@ app.doc("/openapi.json", {
   },
 })
 
-app.notFound((c) => c.json(errorBody("not_found", "The requested resource does not exist.", c.get("requestId")), 404))
+app.notFound((c) =>
+  c.json(errorBody("not_found", "The requested resource does not exist.", c.get("requestId")), 404),
+)
 
 app.onError((error, c) => {
   console.error(error)
-  const duplicate = typeof error === "object" && error !== null && "code" in error && error.code === "23505"
+  const duplicate =
+    typeof error === "object" && error !== null && "code" in error && error.code === "23505"
   const unavailable =
     !duplicate &&
-    (error instanceof RepositoryUnavailableError || error.name === "DrizzleQueryError" || error.constructor.name === "DrizzleQueryError")
+    (error instanceof RepositoryUnavailableError ||
+      error.name === "DrizzleQueryError" ||
+      error.constructor.name === "DrizzleQueryError")
   return c.json(
     errorBody(
       unavailable ? "service_unavailable" : duplicate ? "conflict" : "internal_error",

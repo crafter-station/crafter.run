@@ -22,7 +22,12 @@ export function AgentFill({
   const id = useId()
   return (
     <section className="ob-agent">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+      >
         <Bot aria-hidden="true" />
         <span>{title}</span>
         <ChevronDown aria-hidden="true" />

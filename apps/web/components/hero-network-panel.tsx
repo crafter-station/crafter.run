@@ -44,9 +44,7 @@ export async function HeroNetworkPanel({
           <p className="mt-1.5 text-xs text-muted-foreground">{starsLabel}</p>
         </div>
         <div className="px-6 py-5">
-          <p className="font-label text-4xl tracking-tight text-foreground">
-            {repos.length}
-          </p>
+          <p className="font-label text-4xl tracking-tight text-foreground">{repos.length}</p>
           <p className="mt-1.5 text-xs text-muted-foreground">{reposLabel}</p>
         </div>
       </div>
@@ -54,9 +52,7 @@ export async function HeroNetworkPanel({
       <div className="space-y-3 px-6 py-5">
         {top.map((repo) => (
           <div key={repo.repo} className="flex items-center gap-4">
-            <span className="w-24 shrink-0 truncate text-xs text-foreground/80">
-              {repo.name}
-            </span>
+            <span className="w-24 shrink-0 truncate text-xs text-foreground/80">{repo.name}</span>
             <span className="h-1 flex-1 overflow-hidden bg-foreground/8">
               <span
                 className="block h-full bg-foreground/45"

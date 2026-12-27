@@ -26,7 +26,9 @@ export function LinkLumaEmail({ locale }: { locale: Locale }) {
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const createEmailAddress = useReverification((value: string) => user?.createEmailAddress({ email: value }))
+  const createEmailAddress = useReverification((value: string) =>
+    user?.createEmailAddress({ email: value }),
+  )
 
   function refreshWithEmail(value: string) {
     setVerifiedEmail(value)
@@ -50,7 +52,9 @@ export function LinkLumaEmail({ locale }: { locale: Locale }) {
     setError(null)
     try {
       const normalized = email.trim().toLowerCase()
-      const existing = user.emailAddresses.find((item) => item.emailAddress.toLowerCase() === normalized)
+      const existing = user.emailAddresses.find(
+        (item) => item.emailAddress.toLowerCase() === normalized,
+      )
       const created = existing ?? (await createEmailAddress(normalized))
       await user.reload()
       const target = user.emailAddresses.find((item) => item.id === created?.id)
@@ -87,17 +91,18 @@ export function LinkLumaEmail({ locale }: { locale: Locale }) {
 
   const step = address ? 2 : 1
 
-  if (verifiedEmail) return (
-    <div className="mt-6 border-t border-line pt-5">
-      <h3 className="text-base font-medium text-foreground">{t.linkedTitle}</h3>
-      <p className="mt-1 break-words text-sm text-muted-foreground" role="status">
-        {hotReloadText(t.linkedBody, { email: verifiedEmail })}
-      </p>
-      <button type="button" onClick={reset} className="mt-3 text-sm underline underline-offset-4">
-        {t.anotherEmail}
-      </button>
-    </div>
-  )
+  if (verifiedEmail)
+    return (
+      <div className="mt-6 border-t border-line pt-5">
+        <h3 className="text-base font-medium text-foreground">{t.linkedTitle}</h3>
+        <p className="mt-1 break-words text-sm text-muted-foreground" role="status">
+          {hotReloadText(t.linkedBody, { email: verifiedEmail })}
+        </p>
+        <button type="button" onClick={reset} className="mt-3 text-sm underline underline-offset-4">
+          {t.anotherEmail}
+        </button>
+      </div>
+    )
 
   return (
     <div className="mt-6 border-t border-line pt-5">
@@ -106,12 +111,13 @@ export function LinkLumaEmail({ locale }: { locale: Locale }) {
         <span className="font-mono text-xs text-muted-foreground">{step}/2</span>
       </div>
       <p className="mt-1 break-words text-sm text-muted-foreground">
-        {address
-          ? hotReloadText(t.codeSent, { email: address.emailAddress })
-          : t.linkBody}
+        {address ? hotReloadText(t.codeSent, { email: address.emailAddress }) : t.linkBody}
       </p>
       <form onSubmit={address ? verify : sendCode} className="mt-4">
-        <Label htmlFor={address ? "luma-code" : "luma-email"} className="text-xs text-muted-foreground">
+        <Label
+          htmlFor={address ? "luma-code" : "luma-email"}
+          className="text-xs text-muted-foreground"
+        >
           {address ? t.code : t.email}
         </Label>
         <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">

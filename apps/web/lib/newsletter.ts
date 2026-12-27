@@ -29,7 +29,11 @@ export type SubscribeResult =
 
 export type NewsletterConfig = { apiKey?: string; segmentId?: string; suppress?: string }
 
-function resend(config: Required<Omit<NewsletterConfig, "suppress">>, path: string, init: RequestInit = {}) {
+function resend(
+  config: Required<Omit<NewsletterConfig, "suppress">>,
+  path: string,
+  init: RequestInit = {},
+) {
   return fetch(`${RESEND_API}${path}`, {
     ...init,
     headers: {
@@ -40,7 +44,10 @@ function resend(config: Required<Omit<NewsletterConfig, "suppress">>, path: stri
   })
 }
 
-export async function subscribe(input: unknown, config: NewsletterConfig): Promise<SubscribeResult> {
+export async function subscribe(
+  input: unknown,
+  config: NewsletterConfig,
+): Promise<SubscribeResult> {
   const parsed = subscribeSchema.safeParse(input)
   if (!parsed.success) return { status: "invalid" }
   const { email, locale, source, company } = parsed.data
@@ -50,14 +57,21 @@ export async function subscribe(input: unknown, config: NewsletterConfig): Promi
   if (isSuppressed(email, config.suppress)) return { status: "subscribed" }
 
   if (!config.apiKey || !config.segmentId) return { status: "unavailable" }
-  const resolved: Required<Omit<NewsletterConfig, "suppress">> = { apiKey: config.apiKey, segmentId: config.segmentId }
+  const resolved: Required<Omit<NewsletterConfig, "suppress">> = {
+    apiKey: config.apiKey,
+    segmentId: config.segmentId,
+  }
 
   try {
     // Retrieve Contact: https://resend.com/docs/api-reference/contacts/get-contact (id or email in the path)
     const existing = await resend(resolved, `/contacts/${encodeURIComponent(email)}`)
     if (existing.ok) {
       // Add Contact to Segment: https://resend.com/docs/api-reference/contacts/add-contact-to-segment
-      const added = await resend(resolved, `/contacts/${encodeURIComponent(email)}/segments/${resolved.segmentId}`, { method: "POST" })
+      const added = await resend(
+        resolved,
+        `/contacts/${encodeURIComponent(email)}/segments/${resolved.segmentId}`,
+        { method: "POST" },
+      )
       return added.ok ? { status: "already_subscribed" } : { status: "unavailable" }
     }
     if (existing.status !== 404) return { status: "unavailable" }

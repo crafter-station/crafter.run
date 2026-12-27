@@ -29,7 +29,10 @@ export function generateStaticParams() {
   return getSlugs().flatMap((slug) => postLocales(slug).map((lang) => ({ lang, slug })))
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ lang: string; slug: string }> }) {
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ lang: string; slug: string }> },
+) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
 

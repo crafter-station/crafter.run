@@ -4,31 +4,104 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
-import { type BadgePrints, type BadgeView, HotReloadBadgeStage, HotReloadBadgeViews } from "@/components/hot-reload-badge-stage"
+import {
+  type BadgePrints,
+  type BadgeView,
+  HotReloadBadgeStage,
+  HotReloadBadgeViews,
+} from "@/components/hot-reload-badge-stage"
 import { pressBadge } from "@/lib/badge-press"
-import { type BadgeError, type BadgeVariant, type BadgeVariants, type HotReloadBadgeDesign, isStampLayer } from "@/lib/hot-reload-badge"
+import {
+  type BadgeError,
+  type BadgeVariant,
+  type BadgeVariants,
+  type HotReloadBadgeDesign,
+  isStampLayer,
+} from "@/lib/hot-reload-badge"
 
 type Person = { name: string; role: string; eventName: string }
-type Labels = Record<"intro" | "edit" | "name" | "photo" | "photoHint" | "front" | "back" | "view3d" | "viewFlat" | "flip" | "variant" | "printing" | "error"
-  | "stamp" | "stamping" | "save" | "shareCta" | "publishing" | "errorAuth" | "errorApproval" | "errorEarly" | "errorName" | "errorImage" | "errorUnavailable", string>
+type Labels = Record<
+  | "intro"
+  | "edit"
+  | "name"
+  | "photo"
+  | "photoHint"
+  | "front"
+  | "back"
+  | "view3d"
+  | "viewFlat"
+  | "flip"
+  | "variant"
+  | "printing"
+  | "error"
+  | "stamp"
+  | "stamping"
+  | "save"
+  | "shareCta"
+  | "publishing"
+  | "errorAuth"
+  | "errorApproval"
+  | "errorEarly"
+  | "errorName"
+  | "errorImage"
+  | "errorUnavailable",
+  string
+>
 type Layer = { id: string } & Record<string, unknown>
-type Design = { front: { background: string; layers: Layer[] }; back: { background: string; layers: Layer[] } } & Record<string, unknown>
+type Design = {
+  front: { background: string; layers: Layer[] }
+  back: { background: string; layers: Layer[] }
+} & Record<string, unknown>
 
 type Result = { ok: true; number: number } | { ok: false; error: BadgeError }
 
-const errorLabel = { auth: "errorAuth", approval: "errorApproval", early: "errorEarly", name: "errorName", image: "errorImage", unavailable: "errorUnavailable" } as const
+const errorLabel = {
+  auth: "errorAuth",
+  approval: "errorApproval",
+  early: "errorEarly",
+  name: "errorName",
+  image: "errorImage",
+  unavailable: "errorUnavailable",
+} as const
 
 const toJpeg = (canvas: HTMLCanvasElement) =>
-  new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/jpeg"))
+  new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))),
+      "image/jpeg",
+    ),
+  )
 
 /** The "ASISTÍ" stamp is earned: until the badge is published, its layers stay off the print. */
 const withoutStamp = (design: Design): Design => ({
   ...design,
-  front: { ...design.front, layers: design.front.layers.map((layer) => (isStampLayer(layer.id) ? { ...layer, visible: false } : layer)) },
+  front: {
+    ...design.front,
+    layers: design.front.layers.map((layer) =>
+      isStampLayer(layer.id) ? { ...layer, visible: false } : layer,
+    ),
+  },
 })
 
-export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: claimBadge, upload: uploadBadge, variants: badgeVariants, placeholderPortrait, number: savedNumber, variant: savedVariant, badgeUrl, stampLocked, children }: {
-  badge: HotReloadBadgeDesign; person: Person; portrait: string | null; labels: Labels
+export function HotReloadBadgeEditor({
+  badge,
+  person,
+  portrait,
+  labels,
+  claim: claimBadge,
+  upload: uploadBadge,
+  variants: badgeVariants,
+  placeholderPortrait,
+  number: savedNumber,
+  variant: savedVariant,
+  badgeUrl,
+  stampLocked,
+  children,
+}: {
+  badge: HotReloadBadgeDesign
+  person: Person
+  portrait: string | null
+  labels: Labels
   /** Server actions already bound to the event: reserve the number, then store both printed faces. */
   claim: (name: string, variant: string) => Promise<Result>
   upload: (form: FormData) => Promise<Result>
@@ -50,8 +123,20 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
   const [number, setNumber] = useState(savedNumber)
   const [variant, setVariant] = useState(savedVariant)
   const [stamped, setStamped] = useState(savedNumber !== null)
-  const [published, setPublished] = useState<{ number: number; name: string; photo: string; variant: BadgeVariant } | null>(
-    savedNumber === null ? null : { number: savedNumber, name: person.name, photo: portrait ?? placeholderPortrait, variant: savedVariant },
+  const [published, setPublished] = useState<{
+    number: number
+    name: string
+    photo: string
+    variant: BadgeVariant
+  } | null>(
+    savedNumber === null
+      ? null
+      : {
+          number: savedNumber,
+          name: person.name,
+          photo: portrait ?? placeholderPortrait,
+          variant: savedVariant,
+        },
   )
   const [stamping, setStamping] = useState(false)
   const [design, setDesign] = useState<Design | null>(null)
@@ -60,19 +145,27 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
   const [publishing, setPublishing] = useState(false)
   const [failure, setFailure] = useState<BadgeError | null>(null)
   const faces = useRef<{ key: string; sides: HTMLCanvasElement[] }>({ key: "", sides: [] })
-  const waiting = useRef<{ key: string; resolve: () => void; reject: (error: unknown) => void } | null>(null)
+  const waiting = useRef<{
+    key: string
+    resolve: () => void
+    reject: (error: unknown) => void
+  } | null>(null)
   const stamperDone = useRef<() => void>(() => {})
   const pendingNumber = useRef<number | null>(null)
   const [editing, setEditing] = useState(true)
   const [view, setView] = useState<BadgeView>("3d")
-  const dirty = published !== null && (published.name !== name || published.photo !== photo || published.variant !== variant)
+  const dirty =
+    published !== null &&
+    (published.name !== name || published.photo !== photo || published.variant !== variant)
 
   useEffect(() => {
     if (window.matchMedia("(max-width: 899px)").matches) setEditing(false)
   }, [])
 
   useEffect(() => {
-    fetch(badge.design).then((response) => response.json()).then(setDesign, () => setStatus("error"))
+    fetch(badge.design)
+      .then((response) => response.json())
+      .then(setDesign, () => setStatus("error"))
   }, [badge])
 
   useEffect(() => {
@@ -82,20 +175,36 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
     const timer = setTimeout(async () => {
       setStatus("printing")
       try {
-        const { renderDesignFace, designImageUrls } = await import("@/vendor/makeables-renderer/index.js")
+        const { renderDesignFace, designImageUrls } =
+          await import("@/vendor/makeables-renderer/index.js")
         const document = stamped ? design : withoutStamp(design)
         const data = {
-          ...person, name: name.trim() || person.name, number: number ?? 0,
+          ...person,
+          name: name.trim() || person.name,
+          number: number ?? 0,
           publicUrl: number ? `${badgeUrl}/${number}` : badgeUrl,
-          document, portraitUrl: photo, imageUrls: designImageUrls(document),
+          document,
+          portraitUrl: photo,
+          imageUrls: designImageUrls(document),
         }
         const sides = await Promise.all([
-          renderDesignFace(data, "front", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { photo: badge.photo, palette: badge.pressPalette })),
-          renderDesignFace(data, "back", controller.signal).then((face) => badge.press === false ? face : pressBadge(face, { protect: badge.protect, palette: badge.pressPalette })),
+          renderDesignFace(data, "front", controller.signal).then((face) =>
+            badge.press === false
+              ? face
+              : pressBadge(face, { photo: badge.photo, palette: badge.pressPalette }),
+          ),
+          renderDesignFace(data, "back", controller.signal).then((face) =>
+            badge.press === false
+              ? face
+              : pressBadge(face, { protect: badge.protect, palette: badge.pressPalette }),
+          ),
         ])
         if (controller.signal.aborted) return
         faces.current = { key, sides }
-        setPrints({ front: sides[0].toDataURL("image/jpeg"), back: sides[1].toDataURL("image/jpeg") })
+        setPrints({
+          front: sides[0].toDataURL("image/jpeg"),
+          back: sides[1].toDataURL("image/jpeg"),
+        })
         setStatus("ready")
         if (waiting.current?.key === key) waiting.current.resolve()
       } catch (error) {
@@ -194,12 +303,27 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
       />
       {published ? null : (
         <div className="hot-reload-badge-stampbar">
-          <button type="button" className="hot-reload-display hot-reload-cta" onClick={stamp} disabled={publishing || status !== "ready" || stampLocked !== null}>
+          <button
+            type="button"
+            className="hot-reload-display hot-reload-cta"
+            onClick={stamp}
+            disabled={publishing || status !== "ready" || stampLocked !== null}
+          >
             {publishing ? labels.stamping : labels.stamp}
           </button>
-          {stampLocked ? <p className="hot-reload-caps hot-reload-badge-locked">{stampLocked}</p> : null}
-          {status === "error" ? <p className="hot-reload-badge-hint" role="alert">{labels.error}</p> : null}
-          {failure ? <p className="hot-reload-badge-hint" role="alert">{labels[errorLabel[failure]]}</p> : null}
+          {stampLocked ? (
+            <p className="hot-reload-caps hot-reload-badge-locked">{stampLocked}</p>
+          ) : null}
+          {status === "error" ? (
+            <p className="hot-reload-badge-hint" role="alert">
+              {labels.error}
+            </p>
+          ) : null}
+          {failure ? (
+            <p className="hot-reload-badge-hint" role="alert">
+              {labels[errorLabel[failure]]}
+            </p>
+          ) : null}
         </div>
       )}
       {published ? (
@@ -207,17 +331,33 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
           {children}
           <HotReloadBadgeViews view={view} onChange={setView} disabled={stamping} labels={labels} />
           {/* On phones the fields fold away so the badge keeps the screen; the summary only shows there. */}
-          <details className="hot-reload-badge-edit" open={editing} onToggle={(event) => setEditing(event.currentTarget.open)}>
+          <details
+            className="hot-reload-badge-edit"
+            open={editing}
+            onToggle={(event) => setEditing(event.currentTarget.open)}
+          >
             <summary className="hot-reload-caps">{labels.edit} ↻</summary>
             <div className="hot-reload-badge-fields">
               <div className="hot-reload-badge-group">
                 <label>
                   <span className="hot-reload-caps">{labels.name}</span>
-                  <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="name" disabled={publishing} />
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={80}
+                    autoComplete="name"
+                    disabled={publishing}
+                  />
                 </label>
                 <label className="hot-reload-caps hot-reload-badge-photo">
                   {labels.photo} ↻
-                  <input type="file" accept="image/*" className="sr-only" disabled={publishing} onChange={(event) => pickPhoto(event.target.files?.[0])} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    disabled={publishing}
+                    onChange={(event) => pickPhoto(event.target.files?.[0])}
+                  />
                 </label>
                 <p className="hot-reload-badge-hint">{labels.photoHint}</p>
               </div>
@@ -226,24 +366,50 @@ export function HotReloadBadgeEditor({ badge, person, portrait, labels, claim: c
                 <div>
                   {(Object.keys(badgeVariants) as BadgeVariant[]).map((option) => (
                     <label key={option} title={option.toUpperCase()}>
-                      <input type="radio" name="variant" value={option} checked={variant === option} disabled={publishing} onChange={() => setVariant(option)} />
-                      <span style={{ background: badgeVariants[option].strap, color: badgeVariants[option].lanyard.ink }}>{option.toUpperCase()}</span>
+                      <input
+                        type="radio"
+                        name="variant"
+                        value={option}
+                        checked={variant === option}
+                        disabled={publishing}
+                        onChange={() => setVariant(option)}
+                      />
+                      <span
+                        style={{
+                          background: badgeVariants[option].strap,
+                          color: badgeVariants[option].lanyard.ink,
+                        }}
+                      >
+                        {option.toUpperCase()}
+                      </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
               {dirty ? (
-                <button type="button" className="hot-reload-caps hot-reload-badge-photo" onClick={save} disabled={publishing || status !== "ready"}>
+                <button
+                  type="button"
+                  className="hot-reload-caps hot-reload-badge-photo"
+                  onClick={save}
+                  disabled={publishing || status !== "ready"}
+                >
                   {publishing ? labels.publishing : labels.save}
                 </button>
               ) : null}
             </div>
           </details>
           <div className="hot-reload-badge-publish">
-            <Link className="hot-reload-display hot-reload-cta" href={`${new URL(badgeUrl).pathname}/${published.number}`}>
+            <Link
+              className="hot-reload-display hot-reload-cta"
+              href={`${new URL(badgeUrl).pathname}/${published.number}`}
+            >
               {labels.shareCta} ↗
             </Link>
-            {failure ? <p className="hot-reload-badge-hint" role="alert">{labels[errorLabel[failure]]}</p> : null}
+            {failure ? (
+              <p className="hot-reload-badge-hint" role="alert">
+                {labels[errorLabel[failure]]}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

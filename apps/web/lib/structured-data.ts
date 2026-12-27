@@ -20,7 +20,9 @@ const CANONICAL_PERSON_IDS: Record<string, string> = {
 }
 
 export function teamPersonId(username: string): string {
-  return CANONICAL_PERSON_IDS[username] ?? `${localizedUrl(`/team/${username}`, defaultLocale)}#person`
+  return (
+    CANONICAL_PERSON_IDS[username] ?? `${localizedUrl(`/team/${username}`, defaultLocale)}#person`
+  )
 }
 
 /** A reference to the organization node, for pages that should not repeat it. */
@@ -239,13 +241,33 @@ export function productListSchema(items: Product[], locale: Locale) {
         description: product.description[locale],
         applicationCategory: "ProductivityApplication",
         operatingSystem: product.platform,
-        ...(product.price ? { offers: { "@type": "Offer", price: product.price, priceCurrency: "USD", url: product.url } } : {}),
+        ...(product.price
+          ? {
+              offers: {
+                "@type": "Offer",
+                price: product.price,
+                priceCurrency: "USD",
+                url: product.url,
+              },
+            }
+          : {}),
         ...(product.maker
-          ? { author: { "@type": "Person", "@id": product.maker.id, name: product.maker.name, url: product.maker.url } }
+          ? {
+              author: {
+                "@type": "Person",
+                "@id": product.maker.id,
+                name: product.maker.name,
+                url: product.maker.url,
+              },
+            }
           : { author: organizationRef }),
         publisher: organizationRef,
         ...(product.repository
-          ? { isAccessibleForFree: true, license: `${product.repository}/blob/main/LICENSE`, sameAs: [product.repository] }
+          ? {
+              isAccessibleForFree: true,
+              license: `${product.repository}/blob/main/LICENSE`,
+              sameAs: [product.repository],
+            }
           : {}),
       },
     })),
@@ -292,9 +314,13 @@ export function repositoryListSchema({
 
 export function personSchema(member: TeamMember, locale: Locale) {
   const profileUrl = localizedUrl(`/team/${member.username}`, locale)
-  const sameAs = [member.github, member.linkedin, member.x, member.instagram, member.website].filter(
-    (link): link is string => Boolean(link),
-  )
+  const sameAs = [
+    member.github,
+    member.linkedin,
+    member.x,
+    member.instagram,
+    member.website,
+  ].filter((link): link is string => Boolean(link))
 
   return {
     "@context": "https://schema.org",
@@ -661,7 +687,12 @@ export type ShipSchemaInput = {
  */
 export function shipSchema(ship: ShipSchemaInput, locale: Locale) {
   const repository = ship.links.find((link) => link.type === "repository")?.url
-  const sameAs = [...new Set([...ship.links.map((link) => link.url), ...(ship.socialPostUrl ? [ship.socialPostUrl] : [])])]
+  const sameAs = [
+    ...new Set([
+      ...ship.links.map((link) => link.url),
+      ...(ship.socialPostUrl ? [ship.socialPostUrl] : []),
+    ]),
+  ]
   return {
     "@context": "https://schema.org",
     "@type": repository ? "SoftwareSourceCode" : "CreativeWork",
@@ -669,7 +700,11 @@ export function shipSchema(ship: ShipSchemaInput, locale: Locale) {
     description: ship.description,
     url: localizedUrl(`/ships/${ship.slug}`, locale),
     image: ship.imageUrl,
-    author: { "@type": "Person", name: ship.owner.displayName, url: localizedUrl(`/crafters/${ship.owner.handle}`, locale) },
+    author: {
+      "@type": "Person",
+      name: ship.owner.displayName,
+      url: localizedUrl(`/crafters/${ship.owner.handle}`, locale),
+    },
     publisher: organizationRef,
     datePublished: ship.publishedAt,
     dateModified: ship.modifiedAt,
@@ -784,7 +819,9 @@ export function hackathonSchema(hackathon: Hackathon, locale: Locale, descriptio
     location: hackathon.places.map((name) => ({
       "@type": "Place",
       name,
-      ...(hackathon.country ? { address: { "@type": "PostalAddress", addressCountry: hackathon.country } } : {}),
+      ...(hackathon.country
+        ? { address: { "@type": "PostalAddress", addressCountry: hackathon.country } }
+        : {}),
     })),
     organizer: organizationRef,
     ...(hackathon.officialUrl ? { sameAs: hackathon.officialUrl } : {}),

@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const [assets, fonts] = await Promise.all([socialAssets(data), socialFonts(data)])
   const maxAge = data.maxAge ?? 300
   return new ImageResponse(<SocialCard data={data} assets={assets} />, {
-    ...OG_SIZE, fonts,
+    ...OG_SIZE,
+    fonts,
     headers: {
       // Profiles and bounty status change: don't freeze these for a year.
       "Cache-Control": data.unavailable

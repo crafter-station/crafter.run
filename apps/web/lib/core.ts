@@ -5,7 +5,8 @@ import { isAdminUser } from "@/lib/admin"
 import { findCoreMember } from "@/lib/core-members"
 import type { TeamMember } from "@/lib/team"
 
-export type CoreViewer = { state: "signed-out" } | { state: "outsider" } | { state: "core"; member: TeamMember | null }
+export type CoreViewer =
+  { state: "signed-out" } | { state: "outsider" } | { state: "core"; member: TeamMember | null }
 
 /**
  * Core is the active roster in `lib/team.ts`, matched by `findCoreMember`. Admins, and accounts
@@ -16,6 +17,7 @@ export async function getCoreViewer(): Promise<CoreViewer> {
   const user = await currentUser()
   if (!user) return { state: "signed-out" }
   const member = findCoreMember(user)
-  if (member || isAdminUser(user) || user.publicMetadata?.role === "core") return { state: "core", member }
+  if (member || isAdminUser(user) || user.publicMetadata?.role === "core")
+    return { state: "core", member }
   return { state: "outsider" }
 }

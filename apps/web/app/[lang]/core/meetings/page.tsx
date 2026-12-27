@@ -18,7 +18,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const viewer = await getCoreViewer()
-  if (viewer.state === "signed-out") return <CoreLocked locale={lang} path={`/${lang}/core/meetings`} />
+  if (viewer.state === "signed-out")
+    return <CoreLocked locale={lang} path={`/${lang}/core/meetings`} />
   if (viewer.state === "outsider") notFound()
 
   const t = coreCopy[lang]
@@ -46,7 +47,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                 </span>
               </span>
             ) : null}
-            {meetings?.length ? <span className="station-label">{t.count(meetings.length)}</span> : null}
+            {meetings?.length ? (
+              <span className="station-label">{t.count(meetings.length)}</span>
+            ) : null}
           </span>
         </div>
         <CoreNav locale={lang} active="meetings" />
@@ -69,8 +72,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                   <span className="cm-row-copy">
                     <span className="station-label cm-row-meta">
                       {date.weekday}
-                      {meeting.durationMinutes ? ` · ${t.minutes(meeting.durationMinutes)}` : ""} · {t.people(meeting.attendees.length)}
-                      {me && meeting.attendees.includes(me.username) ? <span className="cm-attended">{t.attended}</span> : null}
+                      {meeting.durationMinutes
+                        ? ` · ${t.minutes(meeting.durationMinutes)}`
+                        : ""} · {t.people(meeting.attendees.length)}
+                      {me && meeting.attendees.includes(me.username) ? (
+                        <span className="cm-attended">{t.attended}</span>
+                      ) : null}
                     </span>
                     <h2>{meeting.title}</h2>
                     <p>
@@ -78,8 +85,15 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                     </p>
                   </span>
                   <span className="cm-row-side">
-                    <Attendees usernames={meeting.attendees} viewer={me?.username} youLabel={t.you} size="sm" />
-                    <span className="cm-arrow" aria-hidden="true">→</span>
+                    <Attendees
+                      usernames={meeting.attendees}
+                      viewer={me?.username}
+                      youLabel={t.you}
+                      size="sm"
+                    />
+                    <span className="cm-arrow" aria-hidden="true">
+                      →
+                    </span>
                   </span>
                 </Link>
               </li>

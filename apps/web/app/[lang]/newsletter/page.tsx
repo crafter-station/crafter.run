@@ -7,7 +7,9 @@ import { isLocale, locales } from "@/lib/i18n"
 import { pageMetadata } from "@/lib/seo"
 
 export const dynamicParams = false
-export function generateStaticParams() { return locales.map(lang => ({ lang })) }
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }))
+}
 export function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return pageMetadata({ params, path: "/newsletter", namespace: "pages.newsletter" })
 }
@@ -24,14 +26,21 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 
   return (
     <main className="flex-1">
-      <StationPageHero eyebrow={t("eyebrow")} title={t("title")} description={t("description")} art="conversation" />
+      <StationPageHero
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+        art="conversation"
+      />
       <SectionGap />
       <Container>
         <div className="newsletter-layout">
           <section aria-labelledby="newsletter-gets">
-            <h2 id="newsletter-gets" className="newsletter-heading">{t("getsTitle")}</h2>
+            <h2 id="newsletter-gets" className="newsletter-heading">
+              {t("getsTitle")}
+            </h2>
             <ol className="newsletter-gets home-frame">
-              {gets.map(item => (
+              {gets.map((item) => (
                 <li key={item.title}>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
@@ -44,7 +53,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             </ol>
           </section>
           <section className="newsletter-card home-frame" aria-labelledby="newsletter-join">
-            <h2 id="newsletter-join" className="newsletter-heading">{t("formTitle")}</h2>
+            <h2 id="newsletter-join" className="newsletter-heading">
+              {t("formTitle")}
+            </h2>
             <NewsletterForm
               locale={lang}
               copy={{

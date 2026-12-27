@@ -42,18 +42,29 @@ export class GhError extends Error {
 
 export const realGh: Gh = (args, options) =>
   new Promise((resolvePromise, reject) => {
-    const child = spawn("gh", args, { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GH_PROMPT_DISABLED: "1" } })
+    const child = spawn("gh", args, {
+      stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, GH_PROMPT_DISABLED: "1" },
+    })
     let stdout = ""
     let stderr = ""
     child.stdout.on("data", (chunk) => (stdout += chunk))
     child.stderr.on("data", (chunk) => (stderr += chunk))
     child.on("error", (error: NodeJS.ErrnoException) =>
-      reject(new GhError(error.message, error.code === "ENOENT" ? "missing" : "failed", error.message)),
+      reject(
+        new GhError(error.message, error.code === "ENOENT" ? "missing" : "failed", error.message),
+      ),
     )
     child.on("close", (code) =>
       code === 0
         ? resolvePromise({ stdout })
-        : reject(new GhError(`gh ${args.slice(0, 3).join(" ")} exited with ${code}: ${stderr.trim()}`, "failed", stderr)),
+        : reject(
+            new GhError(
+              `gh ${args.slice(0, 3).join(" ")} exited with ${code}: ${stderr.trim()}`,
+              "failed",
+              stderr,
+            ),
+          ),
     )
     child.stdin.on("error", () => {})
     child.stdin.end(options?.input ?? "")
@@ -64,7 +75,9 @@ async function ghJson<T>(gh: Gh, path: string): Promise<T> {
 }
 
 async function ghPost<T>(gh: Gh, path: string, body: unknown): Promise<T> {
-  const { stdout } = await gh(["api", "-X", "POST", path, "--input", "-"], { input: JSON.stringify(body) })
+  const { stdout } = await gh(["api", "-X", "POST", path, "--input", "-"], {
+    input: JSON.stringify(body),
+  })
   return JSON.parse(stdout) as T
 }
 
@@ -77,11 +90,21 @@ export const fetchTeam: FetchTeam = async () => {
   const response = await fetch(config.mcpUrl, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_team", arguments: {} } }),
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "list_team", arguments: {} },
+    }),
   })
   if (!response.ok) throw new Error(`Crafter MCP list_team returned ${response.status}`)
   let text = await response.text()
-  if (text.startsWith("event:")) text = text.split("\n").find((line) => line.startsWith("data:"))?.slice(5) ?? ""
+  if (text.startsWith("event:"))
+    text =
+      text
+        .split("\n")
+        .find((line) => line.startsWith("data:"))
+        ?.slice(5) ?? ""
   const parsed = JSON.parse(text) as { result?: { structuredContent?: { members?: TeamEntry[] } } }
   const members = parsed.result?.structuredContent?.members
   if (!members) throw new Error("Crafter MCP list_team returned no members")
@@ -127,20 +150,27 @@ export async function resolveIdentity(deps: Pick<Deps, "gh" | "fetchTeam">): Pro
   try {
     login = (await ghJson<{ login: string }>(deps.gh, "user")).login
   } catch (error) {
-    if (error instanceof GhError && error.kind === "missing") throw new Error(`The GitHub CLI (gh) is not installed. ${GH_HELP}`)
+    if (error instanceof GhError && error.kind === "missing")
+      throw new Error(`The GitHub CLI (gh) is not installed. ${GH_HELP}`)
     throw new Error(`The GitHub CLI is not signed in. ${GH_HELP}`)
   }
 
   try {
     await deps.gh(["api", `orgs/${ORG}/members/${login}`])
   } catch (error) {
-    if (error instanceof GhError && error.kind === "failed" && /\b(404|302)\b|Not Found/i.test(error.stderr)) {
+    if (
+      error instanceof GhError &&
+      error.kind === "failed" &&
+      /\b(404|302)\b|Not Found/i.test(error.stderr)
+    ) {
       throw new Error(
         `@${login} is not a member of the ${ORG} GitHub organization (or the membership is private; try \`gh auth refresh -s read:org\`). ` +
           "Community projects go through `crafter ship` instead.",
       )
     }
-    throw new Error(`Could not check ${ORG} membership for @${login}: ${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(
+      `Could not check ${ORG} membership for @${login}: ${error instanceof Error ? error.message : String(error)}`,
+    )
   }
 
   const team = (await deps.fetchTeam()).filter((member) => !member.alumni)
@@ -195,8 +225,13 @@ TODO: el comando o enlace exacto.
 `,
 }
 
-function frontmatterText(locale: "en" | "es", input: { date: string; area: string; kind: string; crafters: string[] }): string {
-  const crafters = input.crafters.length ? `\n${input.crafters.map((id) => `  - ${id}`).join("\n")}` : " []"
+function frontmatterText(
+  locale: "en" | "es",
+  input: { date: string; area: string; kind: string; crafters: string[] },
+): string {
+  const crafters = input.crafters.length
+    ? `\n${input.crafters.map((id) => `  - ${id}`).join("\n")}`
+    : " []"
   return `---
 title: TODO title
 summary: TODO one sentence ${locale === "en" ? "in English" : "en español"}.
@@ -222,12 +257,16 @@ export async function scaffold(
   deps: Deps,
 ): Promise<string> {
   if (!CHANGELOG_SLUG.test(slug) || CHANGELOG_RESERVED_SLUGS.has(slug)) {
-    throw new Error(`Invalid slug "${slug}": use lowercase letters, digits and hyphens, and avoid ${[...CHANGELOG_RESERVED_SLUGS].join(", ")}.`)
+    throw new Error(
+      `Invalid slug "${slug}": use lowercase letters, digits and hyphens, and avoid ${[...CHANGELOG_RESERVED_SLUGS].join(", ")}.`,
+    )
   }
   const area = options.area ?? "station"
   const kind = options.kind ?? "ship"
-  if (!(CHANGELOG_AREAS as readonly string[]).includes(area)) throw new Error(`Unknown area "${area}"; use ${CHANGELOG_AREAS.join(", ")}.`)
-  if (!(CHANGELOG_KINDS as readonly string[]).includes(kind)) throw new Error(`Unknown kind "${kind}"; use ${CHANGELOG_KINDS.join(", ")}.`)
+  if (!(CHANGELOG_AREAS as readonly string[]).includes(area))
+    throw new Error(`Unknown area "${area}"; use ${CHANGELOG_AREAS.join(", ")}.`)
+  if (!(CHANGELOG_KINDS as readonly string[]).includes(kind))
+    throw new Error(`Unknown kind "${kind}"; use ${CHANGELOG_KINDS.join(", ")}.`)
 
   const dir = resolve(options.cwd ?? process.cwd(), "crafter-changelog", slug)
   if (existsSync(dir)) throw new Error(`${dir} already exists.`)
@@ -236,7 +275,9 @@ export async function scaffold(
   try {
     crafters = [(await resolveIdentity(deps)).username]
   } catch (error) {
-    deps.log(`Warning: could not resolve your crafter username, so \`crafters\` is empty. ${error instanceof Error ? error.message : String(error)}`)
+    deps.log(
+      `Warning: could not resolve your crafter username, so \`crafters\` is empty. ${error instanceof Error ? error.message : String(error)}`,
+    )
   }
 
   mkdirSync(dir, { recursive: true })
@@ -268,7 +309,8 @@ export type CheckReport = {
 
 const MEDIA_REF = /(?:src|poster)="([^"]+)"/g
 
-const isGeneratorFile = (name: string) => /^(shot\.(png|webp)|cover\.webp|og-(en|es)\.jpg)$/.test(name)
+const isGeneratorFile = (name: string) =>
+  /^(shot\.(png|webp)|cover\.webp|og-(en|es)\.jpg)$/.test(name)
 
 export function checkEntry(dirInput: string): CheckReport {
   const dir = resolve(dirInput)
@@ -281,13 +323,19 @@ export function checkEntry(dirInput: string): CheckReport {
     error(`${dir} is not a directory.`)
     return report
   }
-  if (!CHANGELOG_SLUG.test(slug)) error(`Slug "${slug}" (the folder name) must be lowercase letters, digits and hyphens.`)
+  if (!CHANGELOG_SLUG.test(slug))
+    error(`Slug "${slug}" (the folder name) must be lowercase letters, digits and hyphens.`)
   if (CHANGELOG_RESERVED_SLUGS.has(slug)) error(`Slug "${slug}" is reserved by a changelog route.`)
 
-  const names = readdirSync(dir).filter((name) => !name.startsWith(".")).sort()
-  report.files = names.filter((name) => statSync(join(dir, name)).isFile()).map((name) => ({ name, bytes: statSync(join(dir, name)).size }))
+  const names = readdirSync(dir)
+    .filter((name) => !name.startsWith("."))
+    .sort()
+  report.files = names
+    .filter((name) => statSync(join(dir, name)).isFile())
+    .map((name) => ({ name, bytes: statSync(join(dir, name)).size }))
   for (const file of report.files) {
-    if (file.bytes > WARN_BYTES) warn(`${file.name} is ${(file.bytes / 1024 / 1024).toFixed(1)} MB; keep media under 2 MB.`)
+    if (file.bytes > WARN_BYTES)
+      warn(`${file.name} is ${(file.bytes / 1024 / 1024).toFixed(1)} MB; keep media under 2 MB.`)
   }
   const present = new Set(report.files.map((file) => file.name))
   const prefix = `/changelog/${slug}/`
@@ -304,24 +352,37 @@ export function checkEntry(dirInput: string): CheckReport {
     if (data.date instanceof Date) data.date = data.date.toISOString().slice(0, 10)
     const parsed = changelogFrontmatterSchema.safeParse(data)
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) error(`${file}: ${issue.path.join(".") || "(root)"} ${issue.message}`)
+      for (const issue of parsed.error.issues)
+        error(`${file}: ${issue.path.join(".") || "(root)"} ${issue.message}`)
       continue
     }
     const frontmatter = parsed.data
     report.locales[locale] = { frontmatter, body: content }
 
-    if (Number.isNaN(Date.parse(`${frontmatter.date}T00:00:00Z`)) || !CHANGELOG_ISO_DATE.test(frontmatter.date)) {
+    if (
+      Number.isNaN(Date.parse(`${frontmatter.date}T00:00:00Z`)) ||
+      !CHANGELOG_ISO_DATE.test(frontmatter.date)
+    ) {
       error(`${file}: date "${frontmatter.date}" is not a real YYYY-MM-DD date.`)
     }
     if (/\bTODO\b/.test(raw)) error(`${file}: placeholder TODO text is still in the file.`)
-    if (raw.includes(EM_DASH)) warn(`${file}: contains em dashes; rewrite them with commas, colons or periods.`)
-    if (frontmatter.crafters.length === 0) warn(`${file}: crafters is empty; credit at least yourself.`)
-    if (frontmatter.evidence.length === 0) warn(`${file}: evidence is empty; link the repos, PRs or pages that prove it.`)
+    if (raw.includes(EM_DASH))
+      warn(`${file}: contains em dashes; rewrite them with commas, colons or periods.`)
+    if (frontmatter.crafters.length === 0)
+      warn(`${file}: crafters is empty; credit at least yourself.`)
+    if (frontmatter.evidence.length === 0)
+      warn(`${file}: evidence is empty; link the repos, PRs or pages that prove it.`)
 
     if (frontmatter.image && !present.has(`og-${locale}.jpg`)) {
-      error(`${file}: image is set, so og-${locale}.jpg (the social card) must be in the folder; the cover generator makes it, or drop \`image\` and let a reviewer generate the cover.`)
+      error(
+        `${file}: image is set, so og-${locale}.jpg (the social card) must be in the folder; the cover generator makes it, or drop \`image\` and let a reviewer generate the cover.`,
+      )
     }
-    const refs = [frontmatter.image, frontmatter.video, ...[...content.matchAll(MEDIA_REF)].map((match) => match[1])]
+    const refs = [
+      frontmatter.image,
+      frontmatter.video,
+      ...[...content.matchAll(MEDIA_REF)].map((match) => match[1]),
+    ]
     for (const ref of refs) {
       if (!ref) continue
       if (!ref.startsWith("/changelog/")) {
@@ -334,14 +395,16 @@ export function checkEntry(dirInput: string): CheckReport {
       }
       const name = ref.slice(prefix.length)
       referenced.add(name)
-      if (!present.has(name)) error(`${file}: ${ref} is not in the folder; add ${name} next to the .mdx files.`)
+      if (!present.has(name))
+        error(`${file}: ${ref} is not in the folder; add ${name} next to the .mdx files.`)
     }
   }
 
   const en = report.locales.en?.frontmatter
   const es = report.locales.es?.frontmatter
   if (en && es) {
-    if (en.date !== es.date) error(`en.mdx has date ${en.date} but es.mdx has ${es.date}; they must match.`)
+    if (en.date !== es.date)
+      error(`en.mdx has date ${en.date} but es.mdx has ${es.date}; they must match.`)
     if ((en.order ?? 0) !== (es.order ?? 0)) error("en.mdx and es.mdx have a different order.")
   }
   report.date = (en ?? es)?.date
@@ -353,8 +416,12 @@ export function checkEntry(dirInput: string): CheckReport {
   }
   const hasCover = [en, es].some((front) => front?.image)
   const hasShot = present.has("shot.png") || present.has("shot.webp")
-  if (!hasCover && hasShot) warn("No cover image: the shot will be framed into the cover by a reviewer with the crafter.run generator.")
-  if (!hasCover && !hasShot) warn("No cover image and no shot.png; the entry will render without a cover.")
+  if (!hasCover && hasShot)
+    warn(
+      "No cover image: the shot will be framed into the cover by a reviewer with the crafter.run generator.",
+    )
+  if (!hasCover && !hasShot)
+    warn("No cover image and no shot.png; the entry will render without a cover.")
 
   report.ok = report.errors.length === 0
   return report
@@ -365,12 +432,18 @@ export function formatCheck(report: CheckReport): string {
   for (const file of report.files) lines.push(`  ${file.name}  ${formatBytes(file.bytes)}`)
   for (const message of report.errors) lines.push(`error: ${message}`)
   for (const message of report.warnings) lines.push(`warning: ${message}`)
-  lines.push(report.ok ? `OK: ${report.warnings.length} warning(s).` : `FAILED: ${report.errors.length} error(s), ${report.warnings.length} warning(s).`)
+  lines.push(
+    report.ok
+      ? `OK: ${report.warnings.length} warning(s).`
+      : `FAILED: ${report.errors.length} error(s), ${report.warnings.length} warning(s).`,
+  )
   return lines.join("\n")
 }
 
 function formatBytes(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(2)} MB`
+    : `${(bytes / 1024).toFixed(1)} KB`
 }
 
 // ---------------------------------------------------------------- submit
@@ -433,11 +506,16 @@ function visualProof(report: CheckReport, branch: string): string {
   const slug = report.slug
   const candidates = [
     report.locales.en?.frontmatter.image,
-    ...[...(report.locales.en?.body.matchAll(/<Figure[^>]*\ssrc="([^"]+)"/g) ?? [])].map((match) => match[1]),
+    ...[...(report.locales.en?.body.matchAll(/<Figure[^>]*\ssrc="([^"]+)"/g) ?? [])].map(
+      (match) => match[1],
+    ),
   ].filter((value): value is string => Boolean(value))
   const names = candidates.map((value) => value.replace(`/changelog/${slug}/`, ""))
-  const image = names.find((name) => /\.(png|jpe?g|webp|gif)$/i.test(name) && report.files.some((file) => file.name === name)) ??
-    (report.files.some((file) => file.name === "shot.png") ? "shot.png" : undefined)
+  const image =
+    names.find(
+      (name) =>
+        /\.(png|jpe?g|webp|gif)$/i.test(name) && report.files.some((file) => file.name === name),
+    ) ?? (report.files.some((file) => file.name === "shot.png") ? "shot.png" : undefined)
   if (!image) return "No image in this entry."
   return `![${slug}](https://raw.githubusercontent.com/${REPO}/${branch}/apps/web/public/changelog/${slug}/${image})`
 }
@@ -458,32 +536,51 @@ export function formatPlan(plan: Plan): string {
 async function assertNothingPublished(gh: Gh, slug: string): Promise<string> {
   try {
     await gh(["api", `repos/${REPO}/git/ref/heads/changelog/${slug}`])
-    throw new Error(`Branch changelog/${slug} already exists in ${REPO}; pick another slug or ask a maintainer.`)
+    throw new Error(
+      `Branch changelog/${slug} already exists in ${REPO}; pick another slug or ask a maintainer.`,
+    )
   } catch (error) {
     if (!(error instanceof GhError && error.kind === "failed" && error.notFound)) throw error
   }
   // The folder does not exist on main until the first entry merges.
-  const listing = await ghJson<{ name: string }[]>(gh, `repos/${REPO}/contents/apps/web/content/changelog?ref=${BASE_BRANCH}`).catch(
-    (error: unknown) => {
-      if (error instanceof GhError && error.kind === "failed" && error.notFound) return []
-      throw error
-    },
+  const listing = await ghJson<{ name: string }[]>(
+    gh,
+    `repos/${REPO}/contents/apps/web/content/changelog?ref=${BASE_BRANCH}`,
+  ).catch((error: unknown) => {
+    if (error instanceof GhError && error.kind === "failed" && error.notFound) return []
+    throw error
+  })
+  const clash = listing.find((item) =>
+    new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${slug}\\.[a-z]{2}\\.mdx$`).test(item.name),
   )
-  const clash = listing.find((item) => new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${slug}\\.[a-z]{2}\\.mdx$`).test(item.name))
-  if (clash) throw new Error(`An entry with slug "${slug}" already exists on ${BASE_BRANCH} (${clash.name}); pick another slug.`)
-  const main = await ghJson<{ object: { sha: string } }>(gh, `repos/${REPO}/git/ref/heads/${BASE_BRANCH}`)
+  if (clash)
+    throw new Error(
+      `An entry with slug "${slug}" already exists on ${BASE_BRANCH} (${clash.name}); pick another slug.`,
+    )
+  const main = await ghJson<{ object: { sha: string } }>(
+    gh,
+    `repos/${REPO}/git/ref/heads/${BASE_BRANCH}`,
+  )
   return main.object.sha
 }
 
-export async function submit(dirInput: string, options: { confirm: boolean }, deps: Deps): Promise<string | undefined> {
+export async function submit(
+  dirInput: string,
+  options: { confirm: boolean },
+  deps: Deps,
+): Promise<string | undefined> {
   const report = checkEntry(dirInput)
-  if (!report.ok) throw new Error(`${formatCheck(report)}\n\nFix the errors above before submitting.`)
+  if (!report.ok)
+    throw new Error(`${formatCheck(report)}\n\nFix the errors above before submitting.`)
 
   const identity = await resolveIdentity(deps)
   const known = new Set(identity.team.map((member) => member.username))
   for (const frontmatter of [report.locales.en!.frontmatter, report.locales.es!.frontmatter]) {
     for (const id of frontmatter.crafters) {
-      if (!known.has(id)) throw new Error(`Crafter "${id}" is not an active member on the team page; credit only current core crafters.`)
+      if (!known.has(id))
+        throw new Error(
+          `Crafter "${id}" is not an active member on the team page; credit only current core crafters.`,
+        )
     }
   }
 
@@ -492,7 +589,10 @@ export async function submit(dirInput: string, options: { confirm: boolean }, de
   deps.log(formatPlan(plan))
   if (!options.confirm) return undefined
 
-  const headCommit = await ghJson<{ tree: { sha: string } }>(deps.gh, `repos/${REPO}/git/commits/${head}`)
+  const headCommit = await ghJson<{ tree: { sha: string } }>(
+    deps.gh,
+    `repos/${REPO}/git/commits/${head}`,
+  )
   const tree: { path: string; mode: "100644"; type: "blob"; sha: string }[] = []
   for (const file of plan.files) {
     const blob = await ghPost<{ sha: string }>(deps.gh, `repos/${REPO}/git/blobs`, {
@@ -501,13 +601,19 @@ export async function submit(dirInput: string, options: { confirm: boolean }, de
     })
     tree.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha })
   }
-  const newTree = await ghPost<{ sha: string }>(deps.gh, `repos/${REPO}/git/trees`, { base_tree: headCommit.tree.sha, tree })
+  const newTree = await ghPost<{ sha: string }>(deps.gh, `repos/${REPO}/git/trees`, {
+    base_tree: headCommit.tree.sha,
+    tree,
+  })
   const commit = await ghPost<{ sha: string }>(deps.gh, `repos/${REPO}/git/commits`, {
     message: plan.commitMessage,
     tree: newTree.sha,
     parents: [head],
   })
-  await ghPost(deps.gh, `repos/${REPO}/git/refs`, { ref: `refs/heads/${plan.branch}`, sha: commit.sha })
+  await ghPost(deps.gh, `repos/${REPO}/git/refs`, {
+    ref: `refs/heads/${plan.branch}`,
+    sha: commit.sha,
+  })
   const pull = await ghPost<{ html_url: string }>(deps.gh, `repos/${REPO}/pulls`, {
     title: plan.title,
     head: plan.branch,
@@ -531,10 +637,19 @@ export async function runChangelog(args: string[], deps: Deps = realDeps): Promi
     const index = rest.indexOf(name)
     return index === -1 ? undefined : rest[index + 1]
   }
-  const positional = rest.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && rest[index - 1]!.startsWith("--") && ["--area", "--kind"].includes(rest[index - 1]!)))
+  const positional = rest.filter(
+    (arg, index) =>
+      !arg.startsWith("--") &&
+      !(
+        index > 0 &&
+        rest[index - 1]!.startsWith("--") &&
+        ["--area", "--kind"].includes(rest[index - 1]!)
+      ),
+  )
 
   if (sub === "new") {
-    if (positional.length !== 1) throw new Error(`Usage: crafter changelog new <slug> [--area <a>] [--kind <k>]`)
+    if (positional.length !== 1)
+      throw new Error(`Usage: crafter changelog new <slug> [--area <a>] [--kind <k>]`)
     await scaffold(positional[0]!, { area: flag("--area"), kind: flag("--kind") }, deps)
     return 0
   }
@@ -550,7 +665,8 @@ export async function runChangelog(args: string[], deps: Deps = realDeps): Promi
     return report.ok ? 0 : 1
   }
   if (sub === "submit") {
-    if (positional.length !== 1) throw new Error("Usage: crafter changelog submit <dir> [--confirm]")
+    if (positional.length !== 1)
+      throw new Error("Usage: crafter changelog submit <dir> [--confirm]")
     await submit(positional[0]!, { confirm: rest.includes("--confirm") }, deps)
     return 0
   }

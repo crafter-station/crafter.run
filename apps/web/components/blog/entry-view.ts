@@ -62,7 +62,12 @@ export function groupByDate(entries: EntryView[]) {
       last.entries.push(entry)
       continue
     }
-    groups.push({ date: entry.date, long: entry.dateLong, short: entry.dateShort, entries: [entry] })
+    groups.push({
+      date: entry.date,
+      long: entry.dateLong,
+      short: entry.dateShort,
+      entries: [entry],
+    })
   }
 
   return groups

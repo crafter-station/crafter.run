@@ -1,10 +1,7 @@
 import { unstable_cache } from "next/cache"
 import { isListedRepository } from "@/lib/project-visibility"
 
-import {
-  fetchProjectTimeline,
-  type ProjectTimelineData,
-} from "@/lib/project-timeline"
+import { fetchProjectTimeline, type ProjectTimelineData } from "@/lib/project-timeline"
 
 export const PROJECT_TIMELINE_CACHE_TAG = "crafter-project-timeline"
 
@@ -22,9 +19,12 @@ const getCachedLiveTimeline = unstable_cache(
 )
 
 async function getSnapshot() {
-  const snapshot = (await import("@/data/project-timeline.json"))
-    .default as ProjectTimelineData
-  return { ...snapshot, projects: snapshot.projects.filter(project => isListedRepository(project.fullName)), source: "snapshot" as const }
+  const snapshot = (await import("@/data/project-timeline.json")).default as ProjectTimelineData
+  return {
+    ...snapshot,
+    projects: snapshot.projects.filter((project) => isListedRepository(project.fullName)),
+    source: "snapshot" as const,
+  }
 }
 
 export async function getProjectTimeline(): Promise<ProjectTimelineData> {
@@ -32,7 +32,10 @@ export async function getProjectTimeline(): Promise<ProjectTimelineData> {
 
   try {
     const timeline = await getCachedLiveTimeline()
-    return { ...timeline, projects: timeline.projects.filter(project => isListedRepository(project.fullName)) }
+    return {
+      ...timeline,
+      projects: timeline.projects.filter((project) => isListedRepository(project.fullName)),
+    }
   } catch (error) {
     console.warn("GitHub project timeline refresh failed; using snapshot.", error)
     return getSnapshot()

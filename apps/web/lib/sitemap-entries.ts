@@ -3,8 +3,21 @@ import type { MetadataRoute } from "next"
 import { bounties } from "@/lib/bounties"
 import { eventAlbums } from "@/lib/event-albums"
 
-import { blogUpdated, getPost, getSlugs, pageCount, postLanguageAlternates, postLocales } from "@/lib/blog"
-import { changelogUpdated, entryLanguageAlternates, entryLocales, getEntry, getSlugs as getChangelogSlugs } from "@/lib/changelog"
+import {
+  blogUpdated,
+  getPost,
+  getSlugs,
+  pageCount,
+  postLanguageAlternates,
+  postLocales,
+} from "@/lib/blog"
+import {
+  changelogUpdated,
+  entryLanguageAlternates,
+  entryLocales,
+  getEntry,
+  getSlugs as getChangelogSlugs,
+} from "@/lib/changelog"
 import { CONTENT_UPDATED, DOCS_UPDATED } from "@/lib/freshness"
 import { locales } from "@/lib/i18n"
 import { communityLocales, indexablePaths, languageAlternates, localizedUrl } from "@/lib/seo"
@@ -35,23 +48,16 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const memberPaths = activeTeamMembers.map((member) => `/team/${member.username}`)
   const docsPaths = source
     .getPages("en")
-    .map((page) =>
-      page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs",
-    )
-  const bountyPaths = bounties.map(bounty => `/bounties/${bounty.slug}`)
-  const eventPaths = [
-    "/events/gallery",
-    ...eventAlbums().map(album => album.galleryPath),
-  ]
+    .map((page) => (page.slugs.length > 0 ? `/docs/${page.slugs.join("/")}` : "/docs"))
+  const bountyPaths = bounties.map((bounty) => `/bounties/${bounty.slug}`)
+  const eventPaths = ["/events/gallery", ...eventAlbums().map((album) => album.galleryPath)]
   const paths = [...staticPaths, ...memberPaths, ...docsPaths, ...bountyPaths, ...eventPaths]
 
   const localizedEntries = paths.flatMap((path) =>
     locales.map((locale) => ({
       url: localizedUrl(path, locale),
       lastModified: lastModified(path),
-      changeFrequency: path.startsWith("/team/")
-        ? ("monthly" as const)
-        : ("weekly" as const),
+      changeFrequency: path.startsWith("/team/") ? ("monthly" as const) : ("weekly" as const),
       priority: path === "/" ? 1 : path.startsWith("/team/") ? 0.5 : 0.8,
       alternates: {
         languages: languageAlternates(path),
@@ -112,7 +118,10 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const crafterActivity = new Map<string, number>()
   for (const ship of ships) {
     const activity = new Date(ship.lastActivityAt ?? ship.publishedAt).getTime()
-    crafterActivity.set(ship.owner.handle, Math.max(crafterActivity.get(ship.owner.handle) ?? 0, activity))
+    crafterActivity.set(
+      ship.owner.handle,
+      Math.max(crafterActivity.get(ship.owner.handle) ?? 0, activity),
+    )
   }
   const crafterEntries = [...crafterActivity].flatMap(([handle, activity]) => {
     const path = `/crafters/${handle}`

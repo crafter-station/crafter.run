@@ -54,7 +54,12 @@ function buildFeed(locale: Locale): string {
   // A feed's `updated` must not be older than its newest entry; with no
   // entries there is nothing to date it from, so fall back to the epoch
   // rather than to "now", which would churn the file on every build.
-  const updated = instant(posts.map((post) => post.updated ?? post.date).sort().at(-1) ?? "1970-01-01")
+  const updated = instant(
+    posts
+      .map((post) => post.updated ?? post.date)
+      .sort()
+      .at(-1) ?? "1970-01-01",
+  )
 
   const entries = posts.map((post) => {
     const url = `${baseUrl}${blogPostPath(post.locale, post.slug)}`

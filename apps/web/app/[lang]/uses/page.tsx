@@ -35,7 +35,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 
   return (
     <main className="flex-1">
-      <StationPageHero eyebrow={t("eyebrow")} title={t("title")} description={t("description")} art="workshop" />
+      <StationPageHero
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+        art="workshop"
+      />
 
       <Container innerClassName="su-body">
         {assets === null ? <p className="su-empty">{t("unavailable")}</p> : null}
@@ -76,7 +81,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
                   ))}
                 </ul>
                 <div className="mt-6">
-                  <Link href={withLocale("/contact", lang)} className="hero-cta">{t("perksCta")}</Link>
+                  <Link href={withLocale("/contact", lang)} className="hero-cta">
+                    {t("perksCta")}
+                  </Link>
                 </div>
               </div>
             </div>

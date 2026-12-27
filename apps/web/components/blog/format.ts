@@ -60,13 +60,15 @@ export function dateLabel(iso: string, locale: Locale): string {
  * field order and month name while losing only the connectives.
  */
 export function dateLabelShort(iso: string, locale: Locale): string {
-  return formatter(locale, "short")
-    .formatToParts(instant(iso))
-    .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
-    // Some locales abbreviate with a trailing period ("sept."), which reads as
-    // a sentence break once the connectives are gone.
-    .map((part) => part.value.replace(/\.$/, ""))
-    .join(" ")
+  return (
+    formatter(locale, "short")
+      .formatToParts(instant(iso))
+      .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
+      // Some locales abbreviate with a trailing period ("sept."), which reads as
+      // a sentence break once the connectives are gone.
+      .map((part) => part.value.replace(/\.$/, ""))
+      .join(" ")
+  )
 }
 
 /**

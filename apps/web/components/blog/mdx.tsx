@@ -43,7 +43,8 @@ const PRETTY_CODE: PrettyCodeOptions = {
 
 const BODY = "w-full text-base leading-7 md:text-[17px] md:leading-8"
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+const FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 
 function anchor(locale: Locale) {
   return function Anchor({ href = "", children }: ComponentPropsWithoutRef<"a">) {
@@ -115,7 +116,9 @@ const components = (article: ArticleCopy, locale: Locale) => ({
   Clip,
   Gallery,
   Mention,
-  LinkedInPost: (props: Omit<ComponentPropsWithoutRef<typeof LinkedInPost>, "locale">) => <LinkedInPost {...props} locale={locale} />,
+  LinkedInPost: (props: Omit<ComponentPropsWithoutRef<typeof LinkedInPost>, "locale">) => (
+    <LinkedInPost {...props} locale={locale} />
+  ),
   h2: heading(2, article.sectionAnchor),
   h3: heading(3, article.sectionAnchor),
   h4: heading(4, article.sectionAnchor),
@@ -125,10 +128,15 @@ const components = (article: ArticleCopy, locale: Locale) => ({
     <ul className={`${BODY} list-disc space-y-2 pl-5 marker:text-muted-foreground`} {...props} />
   ),
   ol: (props: ComponentPropsWithoutRef<"ol">) => (
-    <ol className={`${BODY} list-decimal space-y-2 pl-5 marker:font-label marker:text-xs marker:text-muted-foreground`} {...props} />
+    <ol
+      className={`${BODY} list-decimal space-y-2 pl-5 marker:font-label marker:text-xs marker:text-muted-foreground`}
+      {...props}
+    />
   ),
   li: (props: ComponentPropsWithoutRef<"li">) => <li className="pl-1" {...props} />,
-  strong: (props: ComponentPropsWithoutRef<"strong">) => <strong className="font-semibold" {...props} />,
+  strong: (props: ComponentPropsWithoutRef<"strong">) => (
+    <strong className="font-semibold" {...props} />
+  ),
   // Space Grotesk ships no italic, so a quote is set as a pull quote: larger,
   // tighter, with the site's hairline down its left edge.
   blockquote: (props: ComponentPropsWithoutRef<"blockquote">) => (
@@ -161,7 +169,10 @@ const components = (article: ArticleCopy, locale: Locale) => ({
     />
   ),
   td: (props: ComponentPropsWithoutRef<"td">) => (
-    <td className="border-b border-line px-4 py-2.5 align-top text-muted-foreground last:border-b-0 [tr:last-child_&]:border-b-0" {...props} />
+    <td
+      className="border-b border-line px-4 py-2.5 align-top text-muted-foreground last:border-b-0 [tr:last-child_&]:border-b-0"
+      {...props}
+    />
   ),
   // `pre` and `code` are styled from globals.css instead of here: the rows,
   // the highlight flags and the counter that numbers them are produced by the

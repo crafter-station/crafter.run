@@ -1,15 +1,27 @@
 import { describe, expect, test } from "bun:test"
 
-import { matchAttendee, meetingMarkdown, parseMeetingNote, parseTranscriptNote } from "./core-meeting-note"
+import {
+  matchAttendee,
+  meetingMarkdown,
+  parseMeetingNote,
+  parseTranscriptNote,
+} from "./core-meeting-note"
 import { findCoreMember } from "./core-members"
 
 type Account = Parameters<typeof findCoreMember>[0]
 
-const account = (github: string[] = [], emails: [string, string][] = [], publicMetadata: Record<string, unknown> = {}) =>
+const account = (
+  github: string[] = [],
+  emails: [string, string][] = [],
+  publicMetadata: Record<string, unknown> = {},
+) =>
   ({
     publicMetadata,
     externalAccounts: github.map((username) => ({ provider: "oauth_github", username })),
-    emailAddresses: emails.map(([emailAddress, status]) => ({ emailAddress, verification: { status } })),
+    emailAddresses: emails.map(([emailAddress, status]) => ({
+      emailAddress,
+      verification: { status },
+    })),
   }) as unknown as Account
 
 describe("findCoreMember", () => {
@@ -33,7 +45,9 @@ describe("findCoreMember", () => {
   })
 
   test("matches a listed email only when it is verified", () => {
-    expect(findCoreMember(account([], [["Cristian.Correa.CS@gmail.com", "verified"]]))?.username).toBe("cris")
+    expect(
+      findCoreMember(account([], [["Cristian.Correa.CS@gmail.com", "verified"]]))?.username,
+    ).toBe("cris")
     expect(findCoreMember(account([], [["cristian.correa.cs@gmail.com", "unverified"]]))).toBeNull()
   })
 })
@@ -88,7 +102,9 @@ describe("parseMeetingNote", () => {
   })
 
   test("refuses attendees that match nobody", () => {
-    expect(() => parseMeetingNote(note.replace("[[Liz]]", "[[Nadie Real]]"), "x")).toThrow("Nadie Real")
+    expect(() => parseMeetingNote(note.replace("[[Liz]]", "[[Nadie Real]]"), "x")).toThrow(
+      "Nadie Real",
+    )
   })
 })
 
@@ -102,7 +118,9 @@ describe("matchAttendee", () => {
 describe("parseTranscriptNote", () => {
   test("keeps only the ## sections and splits long text into paragraphs", () => {
     const sentence = "Una frase que se repite para llenar el párrafo. "
-    const transcript = parseTranscriptNote(`---\ntype: x\n---\n# T\n\nNota del vault, ver [[resumen]].\n\n## 00:00 a 01:00\n\n${sentence.repeat(20)}`)
+    const transcript = parseTranscriptNote(
+      `---\ntype: x\n---\n# T\n\nNota del vault, ver [[resumen]].\n\n## 00:00 a 01:00\n\n${sentence.repeat(20)}`,
+    )
     expect(transcript.startsWith("## 00:00 a 01:00\n\n")).toBe(true)
     expect(transcript).not.toContain("Nota del vault")
     expect(transcript.split("\n\n").length).toBeGreaterThan(2)
@@ -110,7 +128,16 @@ describe("parseTranscriptNote", () => {
 })
 
 describe("meetingMarkdown", () => {
-  const meeting = { slug: "s", title: "Sync", heldAt: "", durationMinutes: 30, summary: "Lo **clave**.", attendees: [], body: "## 1. Plan\n\nTexto.", transcript: "## 00:00\n\nHola." }
+  const meeting = {
+    slug: "s",
+    title: "Sync",
+    heldAt: "",
+    durationMinutes: 30,
+    summary: "Lo **clave**.",
+    attendees: [],
+    body: "## 1. Plan\n\nTexto.",
+    transcript: "## 00:00\n\nHola.",
+  }
   const facts = { date: "8 de noviembre de 2026", attendees: ["Railly Hugo", "Liz Riveros"] }
 
   test("summary carries the title, facts, summary quote and body", () => {
@@ -120,6 +147,8 @@ describe("meetingMarkdown", () => {
   })
 
   test("transcript carries the title, facts and transcript only", () => {
-    expect(meetingMarkdown(meeting, "transcript", facts)).toBe("# Sync · Transcript\n\n8 de noviembre de 2026 · 30 min · Railly Hugo, Liz Riveros\n\n## 00:00\n\nHola.\n")
+    expect(meetingMarkdown(meeting, "transcript", facts)).toBe(
+      "# Sync · Transcript\n\n8 de noviembre de 2026 · 30 min · Railly Hugo, Liz Riveros\n\n## 00:00\n\nHola.\n",
+    )
   })
 })

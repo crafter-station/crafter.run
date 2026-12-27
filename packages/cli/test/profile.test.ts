@@ -17,7 +17,17 @@ const member: PrivateMemberProfile = {
   currentRole: "Engineer",
   rolesOpenTo: ["Staff Engineer"],
   isJobSeeking: false,
-  originLocation: { city: "London", region: null, country: "United Kingdom", countryCode: "GB", latitude: 51.5, longitude: -0.1, placeId: null, provider: null, confidence: null },
+  originLocation: {
+    city: "London",
+    region: null,
+    country: "United Kingdom",
+    countryCode: "GB",
+    latitude: 51.5,
+    longitude: -0.1,
+    placeId: null,
+    provider: null,
+    confidence: null,
+  },
   basedLocation: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   salaryRange: null,
@@ -26,14 +36,26 @@ const member: PrivateMemberProfile = {
   resumeUrl: null,
 }
 
-function harness(current: PrivateMemberProfile | null, files: Record<string, string> = {}, stdin = "", putError?: Error) {
+function harness(
+  current: PrivateMemberProfile | null,
+  files: Record<string, string> = {},
+  stdin = "",
+  putError?: Error,
+) {
   const puts: UpsertMemberRequest[] = []
   const deps: ProfileDeps = {
     getMe: async () => ({ member: current }),
     putMe: async (input) => {
       if (putError) throw putError
       puts.push(input)
-      return { member: { ...(current ?? member), handle: input.handle, displayName: input.displayName, bio: input.bio ?? null } }
+      return {
+        member: {
+          ...(current ?? member),
+          handle: input.handle,
+          displayName: input.displayName,
+          bio: input.bio ?? null,
+        },
+      }
     },
     readFile: async (path) => {
       if (!(path in files)) throw new Error("ENOENT")
@@ -46,7 +68,10 @@ function harness(current: PrivateMemberProfile | null, files: Record<string, str
   const run = async (args: string[]) => {
     let out = ""
     let err = ""
-    const code = await runProfile(args, deps, { out: (t) => (out += `${t}\n`), err: (t) => (err += `${t}\n`) })
+    const code = await runProfile(args, deps, {
+      out: (t) => (out += `${t}\n`),
+      err: (t) => (err += `${t}\n`),
+    })
     return { code, out, err }
   }
   return { run, puts }
@@ -73,13 +98,18 @@ describe("crafter profile get", () => {
     expect(text.code).toBe(0)
     expect(text.out).toContain("No profile yet")
     expect(text.out).toContain("crafter profile update")
-    expect(JSON.parse((await run(["get", "--json"])).out)).toEqual({ member: null, onboardingUrl: "https://crafter.run/en/onboarding" })
+    expect(JSON.parse((await run(["get", "--json"])).out)).toEqual({
+      member: null,
+      onboardingUrl: "https://crafter.run/en/onboarding",
+    })
   })
 })
 
 describe("crafter profile update", () => {
   test("partial update dry-run shows only changed fields and writes nothing", async () => {
-    const { run, puts } = harness(member, { "p.json": JSON.stringify({ bio: "Building agents.", githubUrl: "https://github.com/ada" }) })
+    const { run, puts } = harness(member, {
+      "p.json": JSON.stringify({ bio: "Building agents.", githubUrl: "https://github.com/ada" }),
+    })
     const { code, out } = await run(["update", "--file", "p.json"])
     expect(code).toBe(0)
     expect(out).toContain('bio: "Building compilers." -> "Building agents."')
@@ -89,7 +119,12 @@ describe("crafter profile update", () => {
   })
 
   test("--confirm sends the merged profile, keeping untouched fields", async () => {
-    const { run, puts } = harness(member, { "p.json": JSON.stringify({ bio: "Building agents.", basedLocation: { city: "Lima", countryCode: "pe" } }) })
+    const { run, puts } = harness(member, {
+      "p.json": JSON.stringify({
+        bio: "Building agents.",
+        basedLocation: { city: "Lima", countryCode: "pe" },
+      }),
+    })
     const { code, out } = await run(["update", "--file", "p.json", "--confirm", "--json"])
     expect(code).toBe(0)
     expect(puts).toHaveLength(1)
@@ -105,7 +140,10 @@ describe("crafter profile update", () => {
     })
     const parsed = JSON.parse(out)
     expect(parsed.applied).toBe(true)
-    expect(parsed.changes.map((c: { field: string }) => c.field).sort()).toEqual(["basedLocation", "bio"])
+    expect(parsed.changes.map((c: { field: string }) => c.field).sort()).toEqual([
+      "basedLocation",
+      "bio",
+    ])
   })
 
   test("null clears a field", async () => {
@@ -143,7 +181,13 @@ describe("crafter profile update", () => {
   })
 
   test("validation errors name field and reason, as JSON on stderr with --json", async () => {
-    const { run } = harness(member, { "p.json": JSON.stringify({ bio: "x".repeat(300), githubUrl: "https://example.com/ada", xUrl: "nope" }) })
+    const { run } = harness(member, {
+      "p.json": JSON.stringify({
+        bio: "x".repeat(300),
+        githubUrl: "https://example.com/ada",
+        xUrl: "nope",
+      }),
+    })
     const { code, err, out } = await run(["update", "--file", "p.json", "--json"])
     expect(code).toBe(2)
     expect(out).toBe("")
@@ -151,7 +195,9 @@ describe("crafter profile update", () => {
     expect(parsed.error.code).toBe("validation_failed")
     const fields = [...new Set(parsed.error.issues.map((i: { field: string }) => i.field))].sort()
     expect(fields).toEqual(["bio", "githubUrl", "xUrl"])
-    expect(parsed.error.issues.find((i: { field: string }) => i.field === "githubUrl").message).toContain("github.com")
+    expect(
+      parsed.error.issues.find((i: { field: string }) => i.field === "githubUrl").message,
+    ).toContain("github.com")
   })
 
   test("contract cross-field rules apply to the merged profile", async () => {
@@ -162,13 +208,19 @@ describe("crafter profile update", () => {
   })
 
   test("rejects unknown keys, bad JSON, missing file and bad flags with exit 2", async () => {
-    const { run } = harness(member, { "bad.json": "{nope", "typo.json": '{"bioo":"x"}', "arr.json": "[]" })
+    const { run } = harness(member, {
+      "bad.json": "{nope",
+      "typo.json": '{"bioo":"x"}',
+      "arr.json": "[]",
+    })
     const typo = await run(["update", "--file", "typo.json"])
     expect(typo.code).toBe(2)
     expect(typo.err).toContain("Unknown profile field: bioo")
     expect((await run(["update", "--file", "bad.json"])).code).toBe(2)
     expect((await run(["update", "--file", "arr.json"])).code).toBe(2)
-    expect((await run(["update", "--file", "missing.json"])).err).toContain("Cannot read missing.json")
+    expect((await run(["update", "--file", "missing.json"])).err).toContain(
+      "Cannot read missing.json",
+    )
     expect((await run(["update"])).code).toBe(2)
     expect((await run(["update", "--file"])).code).toBe(2)
     expect((await run(["update", "--bogus"])).code).toBe(2)
@@ -176,7 +228,12 @@ describe("crafter profile update", () => {
   })
 
   test("API failures exit 1 with the API message", async () => {
-    const { run } = harness(member, { "p.json": '{"bio":"New bio"}' }, "", new Error("Too many profile updates. Try again in one minute."))
+    const { run } = harness(
+      member,
+      { "p.json": '{"bio":"New bio"}' },
+      "",
+      new Error("Too many profile updates. Try again in one minute."),
+    )
     const { code, err } = await run(["update", "--file", "p.json", "--confirm"])
     expect(code).toBe(1)
     expect(err).toContain("Too many profile updates")

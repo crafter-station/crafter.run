@@ -29,17 +29,17 @@ booking descriptions. Current decisions are recorded in
 
 ## Palette
 
-| Role | Light | Dark |
-| --- | --- | --- |
-| Canvas | `#F7F7F2` | `#191B17` |
-| Surface | `#EFEFE8` | `#22251F` |
-| Ink | `#20221D` | `#F3F3E9` |
-| Muted text | `#60635A` | `#B3B7A8` |
-| Line | `#CFD1C8` | `#41443A` |
-| Primary surface | `#20221D` | `#F8E9A4` |
+| Role                   | Light     | Dark      |
+| ---------------------- | --------- | --------- |
+| Canvas                 | `#F7F7F2` | `#191B17` |
+| Surface                | `#EFEFE8` | `#22251F` |
+| Ink                    | `#20221D` | `#F3F3E9` |
+| Muted text             | `#60635A` | `#B3B7A8` |
+| Line                   | `#CFD1C8` | `#41443A` |
+| Primary surface        | `#20221D` | `#F8E9A4` |
 | Accessible accent text | `#705400` | `#F4D56D` |
-| Station brand | `#FFC107` | `#FFC107` |
-| Station soft | `#F8E9A4` | `#F8E9A4` |
+| Station brand          | `#FFC107` | `#FFC107` |
+| Station soft           | `#F8E9A4` | `#F8E9A4` |
 
 Yellow is a brand surface/detail, not small text on cream. Accent text has a separate accessible token. The four family colors occur in the organization section: Station yellow, Research green, Games violet, Lab blue. Project illustration fields retain their editorial colors in both themes; text surfaces adapt.
 
@@ -207,11 +207,9 @@ The user requested removal of the Products section and its catalog, specifically
 
 Verification: production build and all 89 tests passed, including directory/MCP and withdrawn-catalog assertions. The standalone web typecheck reports only the six baseline migration-script errors. Visual checks covered both themes, the homepage's four-column desktop/two-column 320 px directory, all five network locales at 320 px, CJK typography, 1024 px sidebar clearance, the Products redirect, mobile navigation and Escape/focus restoration. No horizontal overflow was observed. No publishing, deployment or authenticated submissions were performed.
 
-
 ## Journal and Hub iteration
 
 The Journal redesign remains. The initial Hub interpretation was subsequently corrected by the user: Hub is a future idea, not the intended replacement for Network. The active replacement is now **Crafter Universe** at `/[lang]/universe`, focused on Research, Lab, Games and Station. No Hub venue, programs or promotional content remains in the website. Journal and Universe keep the approved transparent rails, equal desktop insets, Bucle Medium 500, five locales and both themes. Both use original inline SVG without a new animation loop or dependency. See `docs/handoffs/journal-and-universe.md` for the corrected scope; `docs/handoffs/journal-and-hub.md` is historical.
-
 
 ## hack0 calendar, prominent OSS metrics and Journal masthead — October 2, 2026
 

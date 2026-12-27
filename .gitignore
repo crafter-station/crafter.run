@@ -11,6 +11,7 @@ node_modules/
 dist/
 .turbo/
 .source/
+*.tsbuildinfo
 .env*
 !.env.example
 .DS_Store

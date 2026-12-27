@@ -1,1 +1,4 @@
-{"title": "Guias", "pages": ["render-mermaid-cli", "transcribe-youtube-cli", "neon-usage-terminal"]}
+{
+  "title": "Guias",
+  "pages": ["render-mermaid-cli", "transcribe-youtube-cli", "neon-usage-terminal"]
+}

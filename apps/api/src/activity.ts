@@ -27,7 +27,11 @@ export function summarizeActivity(
     const list = byShip.get(ship.id) ?? []
     let latest: UpdateRow | null = null
     for (const update of list) {
-      if (!latest || new Date(update.publishedAt).getTime() > new Date(latest.publishedAt).getTime()) latest = update
+      if (
+        !latest ||
+        new Date(update.publishedAt).getTime() > new Date(latest.publishedAt).getTime()
+      )
+        latest = update
     }
     const published = iso(ship.publishedAt)
     const latestAt = latest ? iso(latest.publishedAt) : null

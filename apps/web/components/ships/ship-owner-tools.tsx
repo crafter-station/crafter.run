@@ -10,7 +10,12 @@ import { useIsShipOwner } from "@/components/use-is-ship-owner"
 import type { ShipDetailCopy } from "@/lib/ship-detail-copy"
 
 /** Edit and sync, visible only to the Ship's owner and kept small, away from the public content. */
-export function ShipOwnerTools({ locale, ownerHandle, slug, copy }: {
+export function ShipOwnerTools({
+  locale,
+  ownerHandle,
+  slug,
+  copy,
+}: {
   locale: string
   ownerHandle: string
   slug: string
@@ -46,7 +51,11 @@ export function ShipOwnerTools({ locale, ownerHandle, slug, copy }: {
           {pending ? copy.syncing : copy.sync}
         </button>
       </div>
-      {state ? <p role="status" className="ship-owner-status">{state.message}</p> : null}
+      {state ? (
+        <p role="status" className="ship-owner-status">
+          {state.message}
+        </p>
+      ) : null}
     </section>
   )
 }

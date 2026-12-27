@@ -8,7 +8,11 @@ import {
 
 export type Place = ProfileLocationInput
 
-export function placeFromCity(city: { city: string; region: string | null; countryCode: string }): Place {
+export function placeFromCity(city: {
+  city: string
+  region: string | null
+  countryCode: string
+}): Place {
   return {
     city: city.city,
     region: city.region,
@@ -23,13 +27,19 @@ export function placeFromCountry(countryCode: string): Place {
 
 /** Reads free text such as "Lima, Peru" into a place, matching known cities when it can. */
 export function parsePlaceText(text: string | null | undefined): Place | null {
-  const parts = (text ?? "").split(",").map((part) => part.trim()).filter(Boolean)
+  const parts = (text ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
   const city = parts[0]
   if (!city) return null
-  const countryCode = parts.length > 1 ? countryCodeFromName(parts[parts.length - 1]) : countryCodeFromName(city)
+  const countryCode =
+    parts.length > 1 ? countryCodeFromName(parts[parts.length - 1]) : countryCodeFromName(city)
   if (parts.length === 1 && countryCode) return placeFromCountry(countryCode)
   const known = searchProfileCities(city, 12).find(
-    (candidate) => foldText(candidate.city) === foldText(city) && (!countryCode || candidate.countryCode === countryCode),
+    (candidate) =>
+      foldText(candidate.city) === foldText(city) &&
+      (!countryCode || candidate.countryCode === countryCode),
   )
   if (known) return placeFromCity(known)
   return {

@@ -35,22 +35,36 @@ const invited = {
   public_metadata: { source: "crafter-invite" },
 }
 
-beforeEach(() => { calls = [] })
-afterEach(() => { globalThis.fetch = realFetch })
+beforeEach(() => {
+  calls = []
+})
+afterEach(() => {
+  globalThis.fetch = realFetch
+})
 
 describe("sendInviteWelcome", () => {
   test("sends the welcome to the primary email with an idempotency key, then adds the contact", async () => {
     mockFetch(() => json({ id: "x" }))
     const result = await sendInviteWelcome(invited, config)
     expect(result).toEqual({ status: "sent" })
-    expect(calls.map(c => `${c.method} ${c.url}`)).toEqual(["POST https://api.resend.com/emails", "POST https://api.resend.com/contacts"])
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST https://api.resend.com/emails",
+      "POST https://api.resend.com/contacts",
+    ])
     expect(calls[0].headers["Idempotency-Key"]).toBe("crafter-welcome/user_1")
     expect((calls[0].body as { to: string[] }).to).toEqual(["ada@example.com"])
-    expect(calls[1].body).toEqual({ email: "ada@example.com", first_name: "Ada", unsubscribed: false, segments: [{ id: "seg_1" }] })
+    expect(calls[1].body).toEqual({
+      email: "ada@example.com",
+      first_name: "Ada",
+      unsubscribed: false,
+      segments: [{ id: "seg_1" }],
+    })
   })
 
   test("an existing contact is added to the segment instead", async () => {
-    mockFetch(call => (call.url.endsWith("/contacts") ? json({ name: "validation_error" }, 409) : json({ id: "x" })))
+    mockFetch((call) =>
+      call.url.endsWith("/contacts") ? json({ name: "validation_error" }, 409) : json({ id: "x" }),
+    )
     expect(await sendInviteWelcome(invited, config)).toEqual({ status: "sent" })
     expect(calls[2].url).toBe("https://api.resend.com/contacts/ada%40example.com/segments/seg_1")
   })
@@ -64,7 +78,9 @@ describe("sendInviteWelcome", () => {
 
   test("people who signed up on their own get nothing", async () => {
     mockFetch(() => json({}))
-    expect(await sendInviteWelcome({ ...invited, public_metadata: {} }, config)).toEqual({ status: "skipped" })
+    expect(await sendInviteWelcome({ ...invited, public_metadata: {} }, config)).toEqual({
+      status: "skipped",
+    })
     expect(calls).toHaveLength(0)
   })
 
@@ -76,8 +92,12 @@ describe("sendInviteWelcome", () => {
 
   test("without an API key or the codes nothing is sent", async () => {
     mockFetch(() => json({}))
-    expect(await sendInviteWelcome(invited, { segmentId: "seg_1", ...codes })).toEqual({ status: "unavailable" })
-    expect(await sendInviteWelcome(invited, { apiKey: "re_test", segmentId: "seg_1" })).toEqual({ status: "unavailable" })
+    expect(await sendInviteWelcome(invited, { segmentId: "seg_1", ...codes })).toEqual({
+      status: "unavailable",
+    })
+    expect(await sendInviteWelcome(invited, { apiKey: "re_test", segmentId: "seg_1" })).toEqual({
+      status: "unavailable",
+    })
     expect(calls).toHaveLength(0)
   })
 })

@@ -10,7 +10,10 @@ const formerUsernames = ["cuevaio", "emmy", "gabriel", "juan", "shiara"]
 describe("current team and historical credits", () => {
   test("features Railly, Jibaru, Liz and Edward in the requested homepage order", () => {
     expect(featuredTeamMembers.map((member) => member.username)).toEqual([
-      "railly", "ignacio", "liz", "edward",
+      "railly",
+      "ignacio",
+      "liz",
+      "edward",
     ])
     expect(featuredTeamMembers[1].github).toBe("https://github.com/Jibaru")
     expect(featuredTeamMembers.every((member) => !member.alumni)).toBe(true)
@@ -18,7 +21,10 @@ describe("current team and historical credits", () => {
 
   test("keeps former members available for historical authorship, outside the active roster", () => {
     expect(alumniTeamMembers.map((member) => member.username).sort()).toEqual([
-      "cuevaio", "emmy", "juan", "shiara",
+      "cuevaio",
+      "emmy",
+      "juan",
+      "shiara",
     ])
     expect(alumniTeamMembers.some((member) => member.username === "gabriel")).toBe(false)
     for (const username of formerUsernames) {
@@ -33,7 +39,12 @@ describe("current team and historical credits", () => {
       activeTeamMembers.map((member) => member.username),
     )
     expect(body.org.products).toEqual([])
-    expect(body.org.network.map((area: { name: string }) => area.name)).toEqual(["Research", "Lab", "Games", "Station"])
+    expect(body.org.network.map((area: { name: string }) => area.name)).toEqual([
+      "Research",
+      "Lab",
+      "Games",
+      "Station",
+    ])
     expect(JSON.stringify(body)).not.toMatch(/visagente|normal\.fast|cuevaio\/normal/i)
   })
 
@@ -44,7 +55,12 @@ describe("current team and historical credits", () => {
       expect(author.name).toBe(member.name)
       expect(author.path).toMatch(/^https:\/\//)
       const schema = blogPostingSchema({
-        post: { title: "Historical post", summary: "A past contribution", date: "2026-01-01", kind: "community" },
+        post: {
+          title: "Historical post",
+          summary: "A past contribution",
+          date: "2026-01-01",
+          kind: "community",
+        },
         authors: [member],
         locale: "es",
         url: "https://crafter.run/es/blog/example",
@@ -61,8 +77,12 @@ describe("current team and historical credits", () => {
 
     expect(personSchema(railly, "en").mainEntity["@id"]).toBe("https://www.railly.dev/#person")
     expect(personSchema(railly, "es").mainEntity["@id"]).toBe("https://www.railly.dev/#person")
-    expect(personSchema(edward, "en").mainEntity["@id"]).toBe("https://crafter.run/en/team/edward#person")
-    expect(personSchema(edward, "es").mainEntity["@id"]).toBe("https://crafter.run/en/team/edward#person")
+    expect(personSchema(edward, "en").mainEntity["@id"]).toBe(
+      "https://crafter.run/en/team/edward#person",
+    )
+    expect(personSchema(edward, "es").mainEntity["@id"]).toBe(
+      "https://crafter.run/en/team/edward#person",
+    )
 
     const postSchema = blogPostingSchema({
       post: { title: "Post", summary: "Summary", date: "2026-10-01", kind: "engineering" },

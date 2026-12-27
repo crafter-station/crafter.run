@@ -16,7 +16,11 @@ function Mark({ className, size }: { className?: string; size?: number }) {
 /** The sidebar lockup, sized by one unit so it scales without drifting. */
 function Lockup({ layout = "stacked", unit = 1 }: { layout?: "stacked" | "row"; unit?: number }) {
   return (
-    <span className="brand-lockup" data-layout={layout} style={{ "--u": `${unit}px` } as React.CSSProperties}>
+    <span
+      className="brand-lockup"
+      data-layout={layout}
+      style={{ "--u": `${unit}px` } as React.CSSProperties}
+    >
       <Mark />
       <span className="brand-lockup-text">crafter{layout === "stacked" ? <br /> : " "}station</span>
     </span>
@@ -78,25 +82,33 @@ export function LogoSystem({ locale }: { locale: Locale }) {
       <h3 className="home-label brand-step">02 / {t.scale}</h3>
       <div className="brand-card brand-scale">
         <figure className="brand-scale-hero">
-          <div><Mark size={200} /></div>
+          <div>
+            <Mark size={200} />
+          </div>
           <figcaption>200 px</figcaption>
         </figure>
         <div className="brand-scale-side">
           <div className="brand-scale-row">
             {([64, 32, 24, 16] as const).map((size) => (
               <figure key={size}>
-                <div><Mark size={size} /></div>
+                <div>
+                  <Mark size={size} />
+                </div>
                 <figcaption>{size} px</figcaption>
               </figure>
             ))}
           </div>
           <div className="brand-scale-row" data-row="lockups">
             <figure>
-              <div><Lockup /></div>
+              <div>
+                <Lockup />
+              </div>
               <figcaption>1×</figcaption>
             </figure>
             <figure>
-              <div><Lockup layout="row" unit={0.72} /></div>
+              <div>
+                <Lockup layout="row" unit={0.72} />
+              </div>
               <figcaption>18 px</figcaption>
             </figure>
             <figure>
@@ -153,7 +165,11 @@ export function LogoSystem({ locale }: { locale: Locale }) {
       <h3 className="home-label brand-step">04 / {t.motion}</h3>
       <div className="brand-card brand-motion">
         <div className="brand-stage">
-          <span className="brand-lockup" data-layout="stacked" style={{ "--u": "3.2px" } as React.CSSProperties}>
+          <span
+            className="brand-lockup"
+            data-layout="stacked"
+            style={{ "--u": "3.2px" } as React.CSSProperties}
+          >
             <svg viewBox="-4 -4 265 265" aria-hidden="true" className="brand-draw">
               <path d={BRAND_MARK_PATH} pathLength={1} />
             </svg>
@@ -167,7 +183,9 @@ export function LogoSystem({ locale }: { locale: Locale }) {
         <p className="brand-note">{t.motionNote}</p>
       </div>
 
-      <h3 className="home-label brand-step" id="assets">05 / {t.downloads}</h3>
+      <h3 className="home-label brand-step" id="assets">
+        05 / {t.downloads}
+      </h3>
       <p className="max-w-2xl leading-7 text-muted-foreground">{t.downloadsNote}</p>
       <div className="brand-downloads">
         {assets.map((asset) => (
@@ -227,12 +245,22 @@ export function BrandHero({
         <div className="brand-hero-side">
           <p className="brand-hero-description">{description}</p>
           <div className="brand-hero-actions">
-            <a className="hero-cta brand-hero-cta" data-theme-file="light" href="/brand/crafter-station-logo-stacked-light.svg" download>
+            <a
+              className="hero-cta brand-hero-cta"
+              data-theme-file="light"
+              href="/brand/crafter-station-logo-stacked-light.svg"
+              download
+            >
               {t.download}
               <span>SVG</span>
               <Download aria-hidden="true" />
             </a>
-            <a className="hero-cta brand-hero-cta" data-theme-file="dark" href="/brand/crafter-station-logo-stacked-dark.svg" download>
+            <a
+              className="hero-cta brand-hero-cta"
+              data-theme-file="dark"
+              href="/brand/crafter-station-logo-stacked-dark.svg"
+              download
+            >
               {t.download}
               <span>SVG</span>
               <Download aria-hidden="true" />

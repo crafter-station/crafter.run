@@ -51,7 +51,9 @@ async function readTable<T>(table: string): Promise<T[]> {
 }
 
 const [projectRows, projectVoteRows, questionRows, questionVoteRows] = await Promise.all([
-  readTable<{ id: string; idea: string; alias: string | null; created_at: string }>("next_projects"),
+  readTable<{ id: string; idea: string; alias: string | null; created_at: string }>(
+    "next_projects",
+  ),
   readTable<{ project_id: string; voter_id: string; created_at: string }>("next_project_votes"),
   readTable<{
     id: string
@@ -61,7 +63,9 @@ const [projectRows, projectVoteRows, questionRows, questionVoteRows] = await Pro
     alias: string | null
     created_at: string
   }>("audience_questions"),
-  readTable<{ question_id: string; voter_id: string; created_at: string }>("audience_question_votes"),
+  readTable<{ question_id: string; voter_id: string; created_at: string }>(
+    "audience_question_votes",
+  ),
 ])
 
 if (projectRows.length > 0) {

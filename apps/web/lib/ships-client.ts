@@ -16,11 +16,7 @@ export class ShipsApiError extends Error {
   }
 }
 
-export async function shipsApi<T>(
-  path: string,
-  token: string,
-  init: RequestInit = {},
-): Promise<T> {
+export async function shipsApi<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const isFormData = init.body instanceof FormData
   const response = await fetch(new URL(path, publicApiUrl), {
     ...init,
@@ -33,7 +29,11 @@ export async function shipsApi<T>(
   const body = await response.json().catch(() => null)
   if (!response.ok) {
     const error = body as ApiErrorResponse | null
-    throw new ShipsApiError(error?.error?.message ?? `Ships API returned ${response.status}.`, response.status, error?.error?.code ?? null)
+    throw new ShipsApiError(
+      error?.error?.message ?? `Ships API returned ${response.status}.`,
+      response.status,
+      error?.error?.code ?? null,
+    )
   }
   return body as T
 }
@@ -50,7 +50,11 @@ function canvasBlob(canvas: HTMLCanvasElement, quality: number) {
  * Small images, and GIFs that already fit, go up untouched so animation is kept. */
 export async function prepareShipImage(file: File): Promise<File> {
   const small = file.size <= 1.5 * 1024 * 1024
-  if ((small && file.type !== "image/gif") || (file.type === "image/gif" && file.size <= MAX_UPLOAD_BYTES)) return file
+  if (
+    (small && file.type !== "image/gif") ||
+    (file.type === "image/gif" && file.size <= MAX_UPLOAD_BYTES)
+  )
+    return file
   try {
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
@@ -76,6 +80,9 @@ export async function uploadShipImage(file: File, token: string): Promise<string
   if (image.size > MAX_UPLOAD_BYTES) throw new Error("This image is too large. Use one under 4 MB.")
   const body = new FormData()
   body.set("image", image)
-  const response = await shipsApi<{ url: string }>("/v1/uploads/images", token, { method: "POST", body })
+  const response = await shipsApi<{ url: string }>("/v1/uploads/images", token, {
+    method: "POST",
+    body,
+  })
   return response.url
 }

@@ -24,10 +24,19 @@ type LanguageSwitcherProps = {
 }
 
 const languageNames: Record<Locale, string> = {
-  en: "English", es: "Español", pt: "Português", zh: "简体中文", ja: "日本語",
+  en: "English",
+  es: "Español",
+  pt: "Português",
+  zh: "简体中文",
+  ja: "日本語",
 }
 
-export function LanguageSwitcher({ currentLocale, className, label = "Language", compact = false }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  currentLocale,
+  className,
+  label = "Language",
+  compact = false,
+}: LanguageSwitcherProps) {
   const pathname = usePathname() ?? "/"
 
   return (
@@ -41,19 +50,38 @@ export function LanguageSwitcher({ currentLocale, className, label = "Language",
         )}
       >
         <Globe2 className="size-4" strokeWidth={1.6} aria-hidden="true" />
-        <span className={compact ? "station-control-code" : undefined}>{currentLocale.toUpperCase()}</span>
+        <span className={compact ? "station-control-code" : undefined}>
+          {currentLocale.toUpperCase()}
+        </span>
         <ChevronDown className="station-control-chevron size-3" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="bottom" sideOffset={6} collisionPadding={12} className="station-preference-menu">
+      <DropdownMenuContent
+        align="start"
+        side="bottom"
+        sideOffset={6}
+        collisionPadding={12}
+        className="station-preference-menu"
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel>{label}</DropdownMenuLabel>
           {languageLinks.map((item) => {
             const locale = item.label.toLowerCase() as Locale
             return (
-              <DropdownMenuItem key={item.label} render={<Link href={switchLocaleHref(pathname, locale)} lang={locale} aria-current={locale === currentLocale ? "page" : undefined} />}>
+              <DropdownMenuItem
+                key={item.label}
+                render={
+                  <Link
+                    href={switchLocaleHref(pathname, locale)}
+                    lang={locale}
+                    aria-current={locale === currentLocale ? "page" : undefined}
+                  />
+                }
+              >
                 <span className="station-menu-code">{item.label}</span>
                 <span>{languageNames[locale]}</span>
-                {locale === currentLocale ? <Check className="station-menu-check" aria-hidden="true" /> : null}
+                {locale === currentLocale ? (
+                  <Check className="station-menu-check" aria-hidden="true" />
+                ) : null}
               </DropdownMenuItem>
             )
           })}

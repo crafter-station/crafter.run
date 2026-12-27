@@ -48,15 +48,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "Missing booking UID" }, { status: 400 })
   }
 
-  const response = await fetch(`https://api.cal.com/v2/bookings/${encodeURIComponent(bookingUid)}/guests`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.CAL_API_KEY}`,
-      "Content-Type": "application/json",
-      "cal-api-version": "2024-08-13",
+  const response = await fetch(
+    `https://api.cal.com/v2/bookings/${encodeURIComponent(bookingUid)}/guests`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.CAL_API_KEY}`,
+        "Content-Type": "application/json",
+        "cal-api-version": "2024-08-13",
+      },
+      body: JSON.stringify({ guests }),
     },
-    body: JSON.stringify({ guests }),
-  }).catch((error: unknown) => {
+  ).catch((error: unknown) => {
     console.error("Failed to reach Cal.com while adding booking guests", error)
     return null
   })

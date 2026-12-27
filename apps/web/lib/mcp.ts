@@ -1,4 +1,10 @@
-import { CHANGELOG_AREAS, CHANGELOG_LOCALES, crafterMember, filterByArea, getIndexEntries } from "@/lib/changelog"
+import {
+  CHANGELOG_AREAS,
+  CHANGELOG_LOCALES,
+  crafterMember,
+  filterByArea,
+  getIndexEntries,
+} from "@/lib/changelog"
 import { changelogEntryPath } from "@/lib/changelog-paths"
 import { getNetwork } from "@/lib/network"
 import { z } from "zod"
@@ -69,7 +75,11 @@ const searchDocs = defineTool({
   description:
     "Full-text search across Crafter Station's open source documentation and guides. Returns page titles, section headings, and URLs. Use get_doc to read a result in full.",
   schema: z.object({
-    query: z.string().min(1).max(200).describe("What to look for, for example 'transcribe youtube' or 'neon billing'."),
+    query: z
+      .string()
+      .min(1)
+      .max(200)
+      .describe("What to look for, for example 'transcribe youtube' or 'neon billing'."),
     locale: localeInput,
     limit: z.number().int().min(1).max(20).optional().describe("Maximum results. Defaults to 10."),
   }),
@@ -85,7 +95,10 @@ const searchDocs = defineTool({
     }))
 
     if (trimmed.length === 0) {
-      return { text: `No documentation matches "${query}" in ${language}.`, data: { query, locale: language, results: [] } }
+      return {
+        text: `No documentation matches "${query}" in ${language}.`,
+        data: { query, locale: language, results: [] },
+      }
     }
 
     return {
@@ -111,7 +124,12 @@ const listDocs = defineTool({
     }))
 
     return {
-      text: pages.map((page) => `- ${page.slug}: ${page.title}${page.description ? ` — ${page.description}` : ""}`).join("\n"),
+      text: pages
+        .map(
+          (page) =>
+            `- ${page.slug}: ${page.title}${page.description ? ` — ${page.description}` : ""}`,
+        )
+        .join("\n"),
       data: { locale: language, pages },
     }
   },
@@ -123,7 +141,11 @@ const getDoc = defineTool({
   description:
     "The full Markdown source of one documentation page. Pass a slug from list_docs or search_docs, for example 'trx' or 'guides/render-mermaid-cli'. Use 'index' for the docs home.",
   schema: z.object({
-    slug: z.string().min(1).max(200).describe("Page slug without the /docs prefix, for example 'neon-cli'."),
+    slug: z
+      .string()
+      .min(1)
+      .max(200)
+      .describe("Page slug without the /docs prefix, for example 'neon-cli'."),
     locale: localeInput,
   }),
   async run({ slug, locale }) {
@@ -161,7 +183,12 @@ const listOssRepos = defineTool({
   description:
     "The Crafter Station open source catalog: repositories that accept outside contributors, with live star counts, open issue counts, primary language, and description.",
   schema: z.object({
-    minStars: z.number().int().min(0).optional().describe("Only repos at or above this star count."),
+    minStars: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("Only repos at or above this star count."),
   }),
   async run({ minStars }) {
     const repos = await getOssRepos()
@@ -169,7 +196,10 @@ const listOssRepos = defineTool({
 
     return {
       text: filtered
-        .map((repo) => `- ${repo.repo} (${repo.stars} stars, ${repo.openIssues} open issues): ${repo.description ?? "no description"} ${repo.url}`)
+        .map(
+          (repo) =>
+            `- ${repo.repo} (${repo.stars} stars, ${repo.openIssues} open issues): ${repo.description ?? "no description"} ${repo.url}`,
+        )
         .join("\n"),
       data: {
         repos: filtered.map((repo) => ({
@@ -189,16 +219,20 @@ const listOssRepos = defineTool({
 const listNetwork = defineTool({
   name: "list_network",
   title: "Explore the Crafter network",
-  description: "The four Crafter organizations: Research, Lab (hardware and fabrication), Games and Station, with their purpose and public destinations.",
+  description:
+    "The four Crafter organizations: Research, Lab (hardware and fabrication), Games and Station, with their purpose and public destinations.",
   schema: z.object({ locale: localeInput }),
   async run({ locale }) {
     const language = resolveLocale(locale)
-    const areas = getNetwork(language).map(area => ({
-      id: area.id, name: area.name, tagline: area.tagline, description: area.description,
+    const areas = getNetwork(language).map((area) => ({
+      id: area.id,
+      name: area.name,
+      tagline: area.tagline,
+      description: area.description,
       url: area.href.startsWith("/") ? `${baseUrl}${area.href}` : area.href,
     }))
     return {
-      text: areas.map(area => `- ${area.name}: ${area.tagline}. ${area.url}`).join("\n"),
+      text: areas.map((area) => `- ${area.name}: ${area.tagline}. ${area.url}`).join("\n"),
       data: { locale: language, areas },
     }
   },
@@ -225,7 +259,12 @@ const listTeam = defineTool({
     }))
 
     return {
-      text: members.map((member) => `- ${member.name} (@${member.username}), ${member.role}${member.location ? `, ${member.location}` : ""}`).join("\n"),
+      text: members
+        .map(
+          (member) =>
+            `- ${member.name} (@${member.username}), ${member.role}${member.location ? `, ${member.location}` : ""}`,
+        )
+        .join("\n"),
       data: { locale: language, members },
     }
   },
@@ -253,15 +292,17 @@ const listCrew = defineTool({
 
     return {
       text: areas
-        .map(({ area, lead, members }) => [
-          `${area} (lead: ${lead.name})`,
-          ...members.map((member) => {
-            const projects = member.projects.length
-              ? ` · ${member.projects.map((project) => `${project.name} (${project.url})`).join(", ")}`
-              : ""
-            return `- ${member.name}, ${member.role}${member.org ? `, ${member.org.name}` : ""} ${member.link}${projects}`
-          }),
-        ].join("\n"))
+        .map(({ area, lead, members }) =>
+          [
+            `${area} (lead: ${lead.name})`,
+            ...members.map((member) => {
+              const projects = member.projects.length
+                ? ` · ${member.projects.map((project) => `${project.name} (${project.url})`).join(", ")}`
+                : ""
+              return `- ${member.name}, ${member.role}${member.org ? `, ${member.org.name}` : ""} ${member.link}${projects}`
+            }),
+          ].join("\n"),
+        )
         .join("\n\n"),
       data: { locale: language, url: `${baseUrl}/${language}/team/crew`, areas },
     }
@@ -274,20 +315,48 @@ const listShips = defineTool({
   description:
     "Projects published to the Crafter Station community directory by its members, most recent activity first (publication or latest update). Each Ship carries lastActivityAt, its latest update and update count. Optionally one crafter's Ships. Live data from the public Ships API.",
   schema: z.object({
-    limit: z.number().int().min(1).max(100).optional().describe("Maximum Ships to return. Defaults to 25."),
-    handle: z.string().trim().toLowerCase().min(3).max(80).optional().describe("Only Ships by this crafter handle."),
-    locale: z.enum(locales).optional().describe(`Language of the returned links. One of ${locales.join(", ")}. Defaults to ${defaultLocale}.`),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe("Maximum Ships to return. Defaults to 25."),
+    handle: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3)
+      .max(80)
+      .optional()
+      .describe("Only Ships by this crafter handle."),
+    locale: z
+      .enum(locales)
+      .optional()
+      .describe(
+        `Language of the returned links. One of ${locales.join(", ")}. Defaults to ${defaultLocale}.`,
+      ),
   }),
   async run({ limit, handle, locale }) {
     const language = resolveLocale(locale)
     const page = await listShipsPage({ limit: limit ?? 25, handle })
-    if (!page) throw new Error("The Ships API is unavailable right now. Retry, or read the directory at " + `${baseUrl}/${language}/ships.`)
+    if (!page)
+      throw new Error(
+        "The Ships API is unavailable right now. Retry, or read the directory at " +
+          `${baseUrl}/${language}/ships.`,
+      )
 
-    const ships = page.ships.map((ship) => ({ ...ship, url: `${baseUrl}/${language}/ships/${ship.slug}` }))
+    const ships = page.ships.map((ship) => ({
+      ...ship,
+      url: `${baseUrl}/${language}/ships/${ship.slug}`,
+    }))
 
     return {
       text: ships
-        .map((ship) => `- ${ship.name}: ${ship.tagline}${ship.latestUpdate ? ` (latest update: ${ship.latestUpdate.title})` : ""} ${ship.url}`)
+        .map(
+          (ship) =>
+            `- ${ship.name}: ${ship.tagline}${ship.latestUpdate ? ` (latest update: ${ship.latestUpdate.title})` : ""} ${ship.url}`,
+        )
         .join("\n"),
       data: { count: ships.length, total: page.pagination?.total ?? ships.length, ships },
     }
@@ -297,10 +366,16 @@ const listShips = defineTool({
 const getShip = defineTool({
   name: "get_ship",
   title: "Get a community Ship",
-  description: "One published Ship by slug, with its description, links and every update, newest first. Live data from the public Ships API.",
+  description:
+    "One published Ship by slug, with its description, links and every update, newest first. Live data from the public Ships API.",
   schema: z.object({
     slug: z.string().trim().min(1).describe("The Ship slug, as in /ships/<slug>."),
-    locale: z.enum(locales).optional().describe(`Language of the returned link. One of ${locales.join(", ")}. Defaults to ${defaultLocale}.`),
+    locale: z
+      .enum(locales)
+      .optional()
+      .describe(
+        `Language of the returned link. One of ${locales.join(", ")}. Defaults to ${defaultLocale}.`,
+      ),
   }),
   async run({ slug, locale }) {
     const language = resolveLocale(locale)
@@ -312,7 +387,9 @@ const getShip = defineTool({
       text: [
         `${ship.name}: ${ship.tagline} (by @${ship.owner.handle}) ${url}`,
         ship.description,
-        ...ship.updates.map((update) => `- ${update.publishedAt.slice(0, 10)} ${update.title}: ${update.description}`),
+        ...ship.updates.map(
+          (update) => `- ${update.publishedAt.slice(0, 10)} ${update.title}: ${update.description}`,
+        ),
       ].join("\n\n"),
       data: { ship: { ...ship, url } },
     }
@@ -325,11 +402,21 @@ const listCraftersTool = defineTool({
   description:
     "Members of the Crafter Station community directory, with handle, display name, role, and links. Live data from the public members API.",
   schema: z.object({
-    limit: z.number().int().min(1).max(200).optional().describe("Maximum members to return. Defaults to 50."),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe("Maximum members to return. Defaults to 50."),
   }),
   async run({ limit }) {
     const members = await listCrafters()
-    if (!members) throw new Error("The members API is unavailable right now. Retry, or read the directory at " + `${baseUrl}/en/crafters.`)
+    if (!members)
+      throw new Error(
+        "The members API is unavailable right now. Retry, or read the directory at " +
+          `${baseUrl}/en/crafters.`,
+      )
 
     const trimmed = members.slice(0, limit ?? 50).map((member) => ({
       ...member,
@@ -337,7 +424,12 @@ const listCraftersTool = defineTool({
     }))
 
     return {
-      text: trimmed.map((member) => `- ${member.displayName} (@${member.handle})${member.currentRole ? `, ${member.currentRole}` : ""} ${member.url}`).join("\n"),
+      text: trimmed
+        .map(
+          (member) =>
+            `- ${member.displayName} (@${member.handle})${member.currentRole ? `, ${member.currentRole}` : ""} ${member.url}`,
+        )
+        .join("\n"),
       data: { count: trimmed.length, total: members.length, members: trimmed },
     }
   },
@@ -354,8 +446,16 @@ const whatsNew = defineTool({
       .regex(/^\d{4}-\d{2}-\d{2}$/, "since must be YYYY-MM-DD")
       .optional()
       .describe("Only entries dated on or after this day, YYYY-MM-DD."),
-    area: z.enum(CHANGELOG_AREAS).optional().describe(`Only one area. One of ${CHANGELOG_AREAS.join(", ")}.`),
-    locale: z.enum(CHANGELOG_LOCALES).optional().describe(`Language of titles and summaries. One of ${CHANGELOG_LOCALES.join(", ")}. Defaults to ${defaultLocale}.`),
+    area: z
+      .enum(CHANGELOG_AREAS)
+      .optional()
+      .describe(`Only one area. One of ${CHANGELOG_AREAS.join(", ")}.`),
+    locale: z
+      .enum(CHANGELOG_LOCALES)
+      .optional()
+      .describe(
+        `Language of titles and summaries. One of ${CHANGELOG_LOCALES.join(", ")}. Defaults to ${defaultLocale}.`,
+      ),
     limit: z.number().int().min(1).max(100).optional().describe("Maximum entries. Defaults to 20."),
   }),
   async run({ since, area, locale, limit }) {
@@ -369,7 +469,10 @@ const whatsNew = defineTool({
         date: entry.date,
         area: entry.area,
         kind: entry.kind,
-        crafters: entry.crafters.map((username) => ({ username, name: crafterMember(username).name })),
+        crafters: entry.crafters.map((username) => ({
+          username,
+          name: crafterMember(username).name,
+        })),
         url: `${baseUrl}${changelogEntryPath(entry.locale, entry.slug)}`,
       }))
 
@@ -377,7 +480,12 @@ const whatsNew = defineTool({
       text:
         entries.length === 0
           ? "No changelog entries match."
-          : entries.map((entry) => `- ${entry.date} [${entry.area}/${entry.kind}] ${entry.title}: ${entry.summary} ${entry.url}`).join("\n"),
+          : entries
+              .map(
+                (entry) =>
+                  `- ${entry.date} [${entry.area}/${entry.kind}] ${entry.title}: ${entry.summary} ${entry.url}`,
+              )
+              .join("\n"),
       data: { locale: language, count: entries.length, entries },
     }
   },
@@ -405,7 +513,12 @@ export function describeTools() {
     title: tool.title,
     description: tool.description,
     inputSchema: z.toJSONSchema(tool.schema, { io: "input" }),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   }))
 }
 
@@ -415,7 +528,11 @@ export async function callTool(name: string, args: unknown) {
 
   const parsed = tool.schema.safeParse(args ?? {})
   if (!parsed.success) {
-    throw new InvalidToolInputError(parsed.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; "))
+    throw new InvalidToolInputError(
+      parsed.error.issues
+        .map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`)
+        .join("; "),
+    )
   }
 
   return tool.run(parsed.data)
@@ -473,7 +590,8 @@ export const resources = [
 
 export async function readResource(uri: string) {
   const resource = resources.find((candidate) => candidate.uri === uri)
-  if (!resource) throw new Error(`Unknown resource "${uri}". Call resources/list for the available resources.`)
+  if (!resource)
+    throw new Error(`Unknown resource "${uri}". Call resources/list for the available resources.`)
 
   const response = await fetch(resource.uri, { next: { revalidate: 3600 } })
   if (!response.ok) throw new Error(`Could not read ${uri}: upstream returned ${response.status}.`)

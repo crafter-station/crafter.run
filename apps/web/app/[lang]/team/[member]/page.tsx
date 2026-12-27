@@ -24,8 +24,27 @@ function calSlug(cal?: string) {
   return cal?.replace("https://cal.com/", "")
 }
 
-const STACK_ORDER = ["Languages", "Frontend", "Backend", "Database", "Data", "AI", "DevOps & Cloud", "Design", "Game", "Tools"]
-const SOFTWARE_ORDER = ["Editor & Terminal", "Design", "Game", "Productivity", "Media", "Communication", "Browser"]
+const STACK_ORDER = [
+  "Languages",
+  "Frontend",
+  "Backend",
+  "Database",
+  "Data",
+  "AI",
+  "DevOps & Cloud",
+  "Design",
+  "Game",
+  "Tools",
+]
+const SOFTWARE_ORDER = [
+  "Editor & Terminal",
+  "Design",
+  "Game",
+  "Productivity",
+  "Media",
+  "Communication",
+  "Browser",
+]
 const HARDWARE_ORDER = ["Computers", "Audio & Video", "Peripherals", "Accessories"]
 
 // Software every team member uses; merged into each member's own software.
@@ -175,9 +194,7 @@ export default async function Page({
 
   const projectLinks = teamMember.projects?.length
     ? teamMember.projects.map((project) =>
-        typeof project === "string"
-          ? { name: project, url: undefined }
-          : project,
+        typeof project === "string" ? { name: project, url: undefined } : project,
       )
     : []
 
@@ -206,12 +223,20 @@ export default async function Page({
         <div className="divide-y divide-line border-t border-line">
           {projectLinks.map((project) =>
             project.url ? (
-              <Link key={project.name} href={project.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between py-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <Link
+                key={project.name}
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between py-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
                 {project.name}
                 <span aria-hidden>↗</span>
               </Link>
             ) : (
-              <p key={project.name} className="py-3 text-sm text-muted-foreground">{project.name}</p>
+              <p key={project.name} className="py-3 text-sm text-muted-foreground">
+                {project.name}
+              </p>
             ),
           )}
         </div>
@@ -240,7 +265,9 @@ export default async function Page({
     tabs.push({
       id: "hardware",
       label: t("tabHardware"),
-      content: <GearList groups={orderGroups(teamMember.hardware, HARDWARE_ORDER)} variant="list" />,
+      content: (
+        <GearList groups={orderGroups(teamMember.hardware, HARDWARE_ORDER)} variant="list" />
+      ),
     })
   }
 
@@ -259,7 +286,9 @@ export default async function Page({
 
       <main className="flex-1">
         <Container innerClassName="station-page-intro py-12 md:py-16">
-          <Link href={withLocale("/team", lang)} className="home-secondary-link mb-10">{t("back")}</Link>
+          <Link href={withLocale("/team", lang)} className="home-secondary-link mb-10">
+            {t("back")}
+          </Link>
           <div className="station-profile-layout">
             {/* Sticky identity sidebar */}
             <aside className="station-profile-identity home-frame space-y-8 lg:sticky lg:top-8 lg:self-start">
@@ -270,15 +299,31 @@ export default async function Page({
                 <h1>{teamMember.name}</h1>
                 <p className="mt-1 text-muted-foreground">{teamMember.role}</p>
                 <div className="mt-4 space-y-1.5">
-                  {teamMember.location ? <p className="home-label-sm">{teamMember.location}</p> : null}
-                  {teamMember.timezone ? <p className="home-label-sm"><LocalTime timezone={teamMember.timezone} /></p> : null}
-                  {teamMember.joinedYear ? <p className="home-label-sm">{t("joined")} {teamMember.joinedYear}</p> : null}
+                  {teamMember.location ? (
+                    <p className="home-label-sm">{teamMember.location}</p>
+                  ) : null}
+                  {teamMember.timezone ? (
+                    <p className="home-label-sm">
+                      <LocalTime timezone={teamMember.timezone} />
+                    </p>
+                  ) : null}
+                  {teamMember.joinedYear ? (
+                    <p className="home-label-sm">
+                      {t("joined")} {teamMember.joinedYear}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               {links.length || teamMember.wechat ? (
                 <div className="station-profile-links">
                   {links.map((link) => (
-                    <Link key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="station-profile-link home-label-sm">
+                    <Link
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="station-profile-link home-label-sm"
+                    >
                       {link.label}
                       <span aria-hidden>↗</span>
                     </Link>
@@ -317,8 +362,17 @@ export default async function Page({
                     ))}
                   </ul>
                   <div className="station-impact-links">
-                    <Link href={withLocale("/impact/petdex", lang)} className="home-secondary-link">{impact.report}</Link>
-                    <Link href="https://github.com/crafter-station/petdex" target="_blank" rel="noopener noreferrer" className="home-secondary-link">{impact.github}</Link>
+                    <Link href={withLocale("/impact/petdex", lang)} className="home-secondary-link">
+                      {impact.report}
+                    </Link>
+                    <Link
+                      href="https://github.com/crafter-station/petdex"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="home-secondary-link"
+                    >
+                      {impact.github}
+                    </Link>
                   </div>
                 </section>
               ) : null}
@@ -345,7 +399,6 @@ export default async function Page({
           </>
         ) : null}
       </main>
-
     </>
   )
 }

@@ -1,4 +1,10 @@
-import { describeTools, MCP_ENDPOINT, MCP_SERVER_NAME, MCP_SERVER_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@/lib/mcp"
+import {
+  describeTools,
+  MCP_ENDPOINT,
+  MCP_SERVER_NAME,
+  MCP_SERVER_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from "@/lib/mcp"
 import { baseUrl } from "@/lib/seo"
 import { siteConfig } from "@/lib/site"
 

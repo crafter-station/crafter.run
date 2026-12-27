@@ -6,7 +6,14 @@ import { revalidatePath } from "next/cache"
 import { getAdmin } from "@/lib/admin"
 import { locales } from "@/lib/i18n"
 import { sendShipLive, type ShipLiveResult } from "@/lib/ship-live-mail"
-import { approveShip, blockMember, sendShipBack, setMemberTrusted, setShipFeatured, setShipHidden } from "@/lib/ship-review"
+import {
+  approveShip,
+  blockMember,
+  sendShipBack,
+  setMemberTrusted,
+  setShipFeatured,
+  setShipHidden,
+} from "@/lib/ship-review"
 
 async function run(action: () => Promise<unknown>) {
   if (!(await getAdmin())) return
@@ -20,10 +27,14 @@ async function run(action: () => Promise<unknown>) {
   }
 }
 
-export type ApproveState = { status: "idle" } | { status: "approved"; mail: ShipLiveResult["status"] } | { status: "gone" }
+export type ApproveState =
+  { status: "idle" } | { status: "approved"; mail: ShipLiveResult["status"] } | { status: "gone" }
 
 /** Publishes the Ship, trusts its owner and emails them that it is live. */
-export async function approveAction(shipId: string, _previous: ApproveState): Promise<ApproveState> {
+export async function approveAction(
+  shipId: string,
+  _previous: ApproveState,
+): Promise<ApproveState> {
   if (!(await getAdmin())) return { status: "gone" }
   const approved = await approveShip(shipId)
   let mail: ShipLiveResult["status"] = "skipped"
@@ -38,7 +49,8 @@ export async function approveAction(shipId: string, _previous: ApproveState): Pr
           { apiKey: process.env.RESEND_API_KEY, suppress: process.env.MAIL_SUPPRESS },
         )
         mail = result.status
-        if (result.status === "unavailable") console.error("Ship live mail skipped because RESEND_API_KEY is not configured.")
+        if (result.status === "unavailable")
+          console.error("Ship live mail skipped because RESEND_API_KEY is not configured.")
         if (result.status === "failed") console.error("Ship live mail failed", shipId)
       }
     } catch (error) {

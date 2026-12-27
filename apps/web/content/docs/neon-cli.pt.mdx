@@ -9,12 +9,12 @@ description: CLI para Neon Postgres pensada para agentes. Histórico de consumo 
 
 O `neonctl` oficial é ótimo para gerenciar recursos, mas não expõe o endpoint de histórico de consumo. Esta CLI consulta o mesmo endpoint v2 de consumo que o Neon usa para faturamento (`/consumption_history/v2/projects`), então os números batem com sua fatura, e `neon invoice` prova isso até o centavo.
 
-| | neonctl | @crafter/neon-cli |
-|---|---|---|
-| Projetos, branches, endpoints | Sim | Somente leitura (escritas no roadmap) |
-| Histórico de consumo por projeto | Não | Sim |
-| Conciliação de faturas | Não | Sim |
-| Saída JSON para agentes | Parcial | Todos os comandos |
+|                                  | neonctl | @crafter/neon-cli                     |
+| -------------------------------- | ------- | ------------------------------------- |
+| Projetos, branches, endpoints    | Sim     | Somente leitura (escritas no roadmap) |
+| Histórico de consumo por projeto | Não     | Sim                                   |
+| Conciliação de faturas           | Não     | Sim                                   |
+| Saída JSON para agentes          | Parcial | Todos os comandos                     |
 
 ## Instalação
 
@@ -52,14 +52,14 @@ Limites de granularidade (conforme a API do Neon): `hourly` cobre as últimas 16
 
 ## Comandos
 
-| Comando | Descrição |
-|---|---|
-| `neon usage` | Histórico de consumo por projeto (compute, armazenamento, egress) |
-| `neon billing` | Totais acumulados do período atual |
-| `neon invoice` | Concilia sua fatura contra a API, até o centavo |
-| `neon projects` | Lista os projetos |
-| `neon orgs` | Lista as organizações |
-| `neon auth` | login / status / whoami / logout |
+| Comando         | Descrição                                                         |
+| --------------- | ----------------------------------------------------------------- |
+| `neon usage`    | Histórico de consumo por projeto (compute, armazenamento, egress) |
+| `neon billing`  | Totais acumulados do período atual                                |
+| `neon invoice`  | Concilia sua fatura contra a API, até o centavo                   |
+| `neon projects` | Lista os projetos                                                 |
+| `neon orgs`     | Lista as organizações                                             |
+| `neon auth`     | login / status / whoami / logout                                  |
 
 ## Links
 

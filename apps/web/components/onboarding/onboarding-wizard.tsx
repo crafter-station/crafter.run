@@ -17,14 +17,27 @@ import { useRouter } from "next/navigation"
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 
 import { AgentFill } from "@/components/onboarding/agent-fill"
-import { Field, RolesField, SwitchCard, TextAreaField, TextField } from "@/components/onboarding/fields"
+import {
+  Field,
+  RolesField,
+  SwitchCard,
+  TextAreaField,
+  TextField,
+} from "@/components/onboarding/fields"
 import { LinksFields } from "@/components/onboarding/links-fields"
 import { HandleField } from "@/components/onboarding/handle-field"
 import { PlacePicker } from "@/components/onboarding/place-picker"
 import { useHandleStatus } from "@/components/onboarding/use-handle-status"
 import { onboardingCopy, fill, profileAgentPrompt } from "@/lib/onboarding-copy"
 import { registerOnboardingTools } from "@/lib/onboarding-webmcp"
-import { draftToRequest, isDraftReady, samePlace, validateDraft, type LinkKey, type ProfileDraft } from "@/lib/profile-draft"
+import {
+  draftToRequest,
+  isDraftReady,
+  samePlace,
+  validateDraft,
+  type LinkKey,
+  type ProfileDraft,
+} from "@/lib/profile-draft"
 import { shipsApi } from "@/lib/ships-client"
 import type { PrivateMemberProfile } from "@crafter/contracts"
 import type { Locale } from "@/lib/i18n"
@@ -32,10 +45,21 @@ import type { Locale } from "@/lib/i18n"
 const STEP_ICONS = [User, MapPin, Briefcase, Link2]
 /** The request fields each step owns, so a server-side problem can send the member to the right step. */
 const FIELD_STEP: Record<string, number> = {
-  handle: 0, displayName: 0,
-  originLocation: 1, basedLocation: 1,
-  bio: 2, currentRole: 2, rolesOpenTo: 2, isJobSeeking: 2,
-  githubUrl: 3, gitlabUrl: 3, linkedinUrl: 3, instagramUrl: 3, xUrl: 3, primaryWebsiteUrl: 3, secondaryWebsiteUrl: 3,
+  handle: 0,
+  displayName: 0,
+  originLocation: 1,
+  basedLocation: 1,
+  bio: 2,
+  currentRole: 2,
+  rolesOpenTo: 2,
+  isJobSeeking: 2,
+  githubUrl: 3,
+  gitlabUrl: 3,
+  linkedinUrl: 3,
+  instagramUrl: 3,
+  xUrl: 3,
+  primaryWebsiteUrl: 3,
+  secondaryWebsiteUrl: 3,
 }
 
 export function OnboardingWizard({
@@ -65,8 +89,12 @@ export function OnboardingWizard({
   const live = useRef({ draft, step, handleStatus })
   live.current = { draft, step, handleStatus }
 
-  const update = useCallback((patch: Partial<ProfileDraft>) => setDraft((current) => ({ ...current, ...patch })), [])
-  const setLink = (key: LinkKey) => (value: string) => setDraft((current) => ({ ...current, links: { ...current.links, [key]: value } }))
+  const update = useCallback(
+    (patch: Partial<ProfileDraft>) => setDraft((current) => ({ ...current, ...patch })),
+    [],
+  )
+  const setLink = (key: LinkKey) => (value: string) =>
+    setDraft((current) => ({ ...current, links: { ...current.links, [key]: value } }))
 
   useEffect(
     () =>
@@ -83,7 +111,12 @@ export function OnboardingWizard({
           live.current.step = index
           setStep(index)
         },
-        handleStatus: () => (live.current.handleStatus === "invalid" ? "unknown" : live.current.handleStatus === "checking" ? "checking" : live.current.handleStatus),
+        handleStatus: () =>
+          live.current.handleStatus === "invalid"
+            ? "unknown"
+            : live.current.handleStatus === "checking"
+              ? "checking"
+              : live.current.handleStatus,
         requestSubmit: () => {
           live.current.step = last
           setStep(last)
@@ -145,9 +178,24 @@ export function OnboardingWizard({
               const StepIcon = STEP_ICONS[index]!
               const state = index === step ? "active" : index < step ? "done" : "todo"
               return (
-                <li className="ob-step" data-state={state} key={name} aria-current={index === step ? "step" : undefined}>
-                  <button type="button" disabled={index > step || (step === 0 && !ready) || pending} onClick={() => setStep(index)}>
-                    <span className="ob-step-dot">{state === "done" ? <Check aria-hidden="true" /> : <StepIcon aria-hidden="true" />}</span>
+                <li
+                  className="ob-step"
+                  data-state={state}
+                  key={name}
+                  aria-current={index === step ? "step" : undefined}
+                >
+                  <button
+                    type="button"
+                    disabled={index > step || (step === 0 && !ready) || pending}
+                    onClick={() => setStep(index)}
+                  >
+                    <span className="ob-step-dot">
+                      {state === "done" ? (
+                        <Check aria-hidden="true" />
+                      ) : (
+                        <StepIcon aria-hidden="true" />
+                      )}
+                    </span>
                     <span>{name}</span>
                   </button>
                   <span className="ob-step-bar" aria-hidden="true" />
@@ -164,17 +212,35 @@ export function OnboardingWizard({
               <h2>{copy.who.title}</h2>
               <p className="ob-lede">{copy.who.lede}</p>
               {source === "github" ? (
-                <p className="ob-note"><Github aria-hidden="true" />{copy.who.fromGithub}</p>
+                <p className="ob-note">
+                  <Github aria-hidden="true" />
+                  {copy.who.fromGithub}
+                </p>
               ) : null}
               <div className="ob-handle">
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="ob-avatar" src={avatarUrl} alt="" width={56} height={56} referrerPolicy="no-referrer" />
+                  <img
+                    className="ob-avatar"
+                    src={avatarUrl}
+                    alt=""
+                    width={56}
+                    height={56}
+                    referrerPolicy="no-referrer"
+                  />
                 ) : (
-                  <span className="ob-avatar ob-avatar-fallback"><User aria-hidden="true" /></span>
+                  <span className="ob-avatar ob-avatar-fallback">
+                    <User aria-hidden="true" />
+                  </span>
                 )}
                 <div style={{ flex: 1 }}>
-                  <HandleField value={draft.handle} onChange={(handle) => update({ handle })} status={handleStatus} copy={copy.who} autoFocus={!draft.handle} />
+                  <HandleField
+                    value={draft.handle}
+                    onChange={(handle) => update({ handle })}
+                    status={handleStatus}
+                    copy={copy.who}
+                    autoFocus={!draft.handle}
+                  />
                 </div>
               </div>
               <TextField
@@ -186,7 +252,9 @@ export function OnboardingWizard({
                 placeholder={copy.who.namePlaceholder}
                 autoFocus={Boolean(draft.handle) && !draft.displayName}
               />
-              {!ready && (draft.handle || draft.displayName) ? <p className="ob-hint">{copy.nav.required}</p> : null}
+              {!ready && (draft.handle || draft.displayName) ? (
+                <p className="ob-hint">{copy.nav.required}</p>
+              ) : null}
             </>
           ) : null}
 
@@ -195,13 +263,30 @@ export function OnboardingWizard({
               <h2>{copy.where.title}</h2>
               <p className="ob-lede">{copy.where.lede}</p>
               <Field label={copy.where.from}>
-                <PlacePicker value={draft.origin} onChange={(origin) => update({ origin })} locale={locale} copy={copy.where} label={copy.where.from} autoFocus={!draft.origin} />
+                <PlacePicker
+                  value={draft.origin}
+                  onChange={(origin) => update({ origin })}
+                  locale={locale}
+                  copy={copy.where}
+                  label={copy.where.from}
+                  autoFocus={!draft.origin}
+                />
               </Field>
               <Field label={copy.where.based}>
-                <PlacePicker value={draft.based} onChange={(based) => update({ based })} locale={locale} copy={copy.where} label={copy.where.based} />
+                <PlacePicker
+                  value={draft.based}
+                  onChange={(based) => update({ based })}
+                  locale={locale}
+                  copy={copy.where}
+                  label={copy.where.based}
+                />
                 {draft.origin && !samePlace(draft.origin, draft.based) ? (
                   <div>
-                    <button type="button" className="ob-same" onClick={() => update({ based: draft.origin })}>
+                    <button
+                      type="button"
+                      className="ob-same"
+                      onClick={() => update({ based: draft.origin })}
+                    >
                       <Equal aria-hidden="true" />
                       {copy.where.sameAsOrigin}
                     </button>
@@ -215,10 +300,34 @@ export function OnboardingWizard({
             <>
               <h2>{copy.work.title}</h2>
               <p className="ob-lede">{copy.work.lede}</p>
-              <TextField label={copy.work.role} value={draft.currentRole} onChange={(currentRole) => update({ currentRole })} maxLength={120} placeholder={copy.work.rolePlaceholder} autoFocus />
-              <TextAreaField label={copy.work.bio} value={draft.bio} onChange={(bio) => update({ bio })} maxLength={280} rows={3} placeholder={copy.work.bioPlaceholder} />
-              <RolesField roles={draft.rolesOpenTo} onChange={(rolesOpenTo) => update({ rolesOpenTo })} copy={copy.work} />
-              <SwitchCard checked={draft.isJobSeeking} onChange={(isJobSeeking) => update({ isJobSeeking })} title={copy.work.jobSeeking} hint={copy.work.jobSeekingHint} icon={<Sparkles aria-hidden="true" />} />
+              <TextField
+                label={copy.work.role}
+                value={draft.currentRole}
+                onChange={(currentRole) => update({ currentRole })}
+                maxLength={120}
+                placeholder={copy.work.rolePlaceholder}
+                autoFocus
+              />
+              <TextAreaField
+                label={copy.work.bio}
+                value={draft.bio}
+                onChange={(bio) => update({ bio })}
+                maxLength={280}
+                rows={3}
+                placeholder={copy.work.bioPlaceholder}
+              />
+              <RolesField
+                roles={draft.rolesOpenTo}
+                onChange={(rolesOpenTo) => update({ rolesOpenTo })}
+                copy={copy.work}
+              />
+              <SwitchCard
+                checked={draft.isJobSeeking}
+                onChange={(isJobSeeking) => update({ isJobSeeking })}
+                title={copy.work.jobSeeking}
+                hint={copy.work.jobSeekingHint}
+                icon={<Sparkles aria-hidden="true" />}
+              />
             </>
           ) : null}
 
@@ -226,16 +335,31 @@ export function OnboardingWizard({
             <>
               <h2>{copy.links.title}</h2>
               <p className="ob-lede">{copy.links.lede}</p>
-              <LinksFields links={draft.links} setLink={setLink} copy={copy.links} showMore={showMore} onMore={() => setShowMore(true)} />
+              <LinksFields
+                links={draft.links}
+                setLink={setLink}
+                copy={copy.links}
+                showMore={showMore}
+                onMore={() => setShowMore(true)}
+              />
             </>
           ) : null}
         </div>
 
-        {error ? <p className="ob-error" role="alert">{error}</p> : null}
+        {error ? (
+          <p className="ob-error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         <div className="ob-actions">
           {step > 0 ? (
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={() => setStep(step - 1)} disabled={pending}>
+            <button
+              type="button"
+              className="ob-btn ob-btn-ghost"
+              onClick={() => setStep(step - 1)}
+              disabled={pending}
+            >
               <ChevronLeft aria-hidden="true" />
               {copy.nav.back}
             </button>
@@ -247,7 +371,12 @@ export function OnboardingWizard({
             </button>
           ) : null}
           {step === last ? (
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={() => void create()} disabled={pending || !ready}>
+            <button
+              type="button"
+              className="ob-btn ob-btn-ghost"
+              onClick={() => void create()}
+              disabled={pending || !ready}
+            >
               {copy.nav.skip}
             </button>
           ) : null}
@@ -264,7 +393,13 @@ export function OnboardingWizard({
         </div>
       </form>
 
-      <AgentFill title={copy.agent.title} body={copy.agent.body} prompt={profileAgentPrompt("onboarding")} copyLabel={copy.agent.copy} copiedLabel={copy.agent.copied} />
+      <AgentFill
+        title={copy.agent.title}
+        body={copy.agent.body}
+        prompt={profileAgentPrompt("onboarding")}
+        copyLabel={copy.agent.copy}
+        copiedLabel={copy.agent.copied}
+      />
     </div>
   )
 }

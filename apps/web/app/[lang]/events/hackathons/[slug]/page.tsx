@@ -77,7 +77,10 @@ export default async function Page({ params }: { params: Params }) {
       <Container>
         <section className="station-callout home-frame">
           {t.body.map((paragraph) => (
-            <p key={paragraph} className="max-w-2xl leading-relaxed text-muted-foreground [&:not(:first-child)]:mt-4">
+            <p
+              key={paragraph}
+              className="max-w-2xl leading-relaxed text-muted-foreground [&:not(:first-child)]:mt-4"
+            >
               {paragraph}
             </p>
           ))}
@@ -116,7 +119,11 @@ export default async function Page({ params }: { params: Params }) {
             {ui.back}
           </Link>
           {others.map((other) => (
-            <Link key={other.slug} href={hackathonPath(lang, other)} className="home-secondary-link">
+            <Link
+              key={other.slug}
+              href={hackathonPath(lang, other)}
+              className="home-secondary-link"
+            >
               {other.name}
             </Link>
           ))}

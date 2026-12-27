@@ -39,7 +39,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   if (!isLocale(lang)) return base
   return {
     ...base,
-    alternates: { ...base.alternates, types: { "application/atom+xml": `${baseUrl}${shipsFeedPath(lang)}` } },
+    alternates: {
+      ...base.alternates,
+      types: { "application/atom+xml": `${baseUrl}${shipsFeedPath(lang)}` },
+    },
   }
 }
 
@@ -62,7 +65,8 @@ export default async function ShipsPage({
   const ships = result?.ships ?? []
   const now = Date.now()
   const totals = shipTotals(ships)
-  const crafterCount = result?.pagination?.crafterCount ?? new Set(ships.map((ship) => ship.owner.handle)).size
+  const crafterCount =
+    result?.pagination?.crafterCount ?? new Set(ships.map((ship) => ship.owner.handle)).size
   const makers = buildMakers(ships, profiles)
   const affiliations = new Map(makers.map((maker) => [maker.handle, maker.affiliation]))
   const featured = pickFeatured(ships)
@@ -71,11 +75,13 @@ export default async function ShipsPage({
 
   const liveCount = ships.filter(hasLiveLink).length
   const filtered = sortShips(ships, view.sort).filter((ship) => !view.live || hasLiveLink(ship))
-  const wall = isDefaultView(view) && featured ? filtered.filter((ship) => ship.id !== featured.id) : filtered
+  const wall =
+    isDefaultView(view) && featured ? filtered.filter((ship) => ship.id !== featured.id) : filtered
   const pages = Math.max(1, Math.ceil(wall.length / pageSize))
   const pageNumber = Math.min(view.page, pages)
   const visible = wall.slice((pageNumber - 1) * pageSize, pageNumber * pageSize)
-  const href = (next: Partial<typeof view>) => `/${lang}/ships${shipsQuery({ ...view, page: 1, ...next })}#ships-wall`
+  const href = (next: Partial<typeof view>) =>
+    `/${lang}/ships${shipsQuery({ ...view, page: 1, ...next })}#ships-wall`
 
   const labels: Record<string, string> = {
     featuredLabel: t("featuredLabel"),
@@ -110,9 +116,20 @@ export default async function ShipsPage({
           <div className="inner-hero-side">
             <p>{t("heroLede")}</p>
             <div className="inner-hero-actions">
-              <Link href={`/${lang}/ships/new`} className="hero-cta">{t("publish")}</Link>
-              <a href="https://crafters.chat" target="_blank" rel="noopener noreferrer" className="hero-cta-ghost">{common("communityCta")}</a>
-              <a href={shipsFeedPath(lang)} className="home-secondary-link">{t("rss")}</a>
+              <Link href={`/${lang}/ships/new`} className="hero-cta">
+                {t("publish")}
+              </Link>
+              <a
+                href="https://crafters.chat"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-cta-ghost"
+              >
+                {common("communityCta")}
+              </a>
+              <a href={shipsFeedPath(lang)} className="home-secondary-link">
+                {t("rss")}
+              </a>
             </div>
           </div>
           <div className="inner-hero-extra">
@@ -133,7 +150,11 @@ export default async function ShipsPage({
                 now={now}
                 labels={labels}
                 votesLabel={t("votesCount", { count: featured.voteCount })}
-                latestLabel={featured.latestUpdate ? t("latestUpdate", { title: featured.latestUpdate.title }) : null}
+                latestLabel={
+                  featured.latestUpdate
+                    ? t("latestUpdate", { title: featured.latestUpdate.title })
+                    : null
+                }
               />
             ) : null}
           </div>
@@ -157,12 +178,24 @@ export default async function ShipsPage({
       ) : (
         <>
           <section aria-labelledby="ships-pulse-title">
-            <HomeHead id="ships-pulse-title" index={1} label={t("eyebrow")} title={t("pulseTitle")} lede={t("pulseLead")} />
+            <HomeHead
+              id="ships-pulse-title"
+              index={1}
+              label={t("eyebrow")}
+              title={t("pulseTitle")}
+              lede={t("pulseLead")}
+            />
             <ShipsPulse events={events} avatars={avatars} locale={lang} now={now} labels={labels} />
           </section>
 
           <section aria-labelledby="ships-makers-title">
-            <HomeHead id="ships-makers-title" index={2} label={t("eyebrow")} title={t("makersTitle")} lede={t("makersLead", { count: makers.length })} />
+            <HomeHead
+              id="ships-makers-title"
+              index={2}
+              label={t("eyebrow")}
+              title={t("makersTitle")}
+              lede={t("makersLead", { count: makers.length })}
+            />
             <MakersWall
               makers={makers}
               locale={lang}
@@ -172,20 +205,44 @@ export default async function ShipsPage({
                 crew: t("crew"),
                 you: t("makersYou"),
                 publish: t("publish"),
-                ships: Object.fromEntries(makers.map((maker) => [maker.handle, t("makerShips", { count: maker.ships })])),
+                ships: Object.fromEntries(
+                  makers.map((maker) => [maker.handle, t("makerShips", { count: maker.ships })]),
+                ),
               }}
             />
           </section>
 
           <section id="ships-wall" className="ships-wall" aria-labelledby="ships-wall-title">
-            <HomeHead id="ships-wall-title" index={3} label={t("gridEyebrow")} title={t("gridTitle")} lede={t("resultCount", { count: filtered.length })}>
+            <HomeHead
+              id="ships-wall-title"
+              index={3}
+              label={t("gridEyebrow")}
+              title={t("gridTitle")}
+              lede={t("resultCount", { count: filtered.length })}
+            >
               <div className="ships-filters" role="group" aria-label={t("sortLabel")}>
                 <nav className="home-tabs" aria-label={t("sortLabel")}>
-                  <Link href={href({ sort: "recent" })} scroll={false} aria-current={view.sort === "recent" ? "true" : undefined}>{t("sortRecent")}</Link>
-                  <Link href={href({ sort: "votes" })} scroll={false} aria-current={view.sort === "votes" ? "true" : undefined}>{t("sortVotes")}</Link>
+                  <Link
+                    href={href({ sort: "recent" })}
+                    scroll={false}
+                    aria-current={view.sort === "recent" ? "true" : undefined}
+                  >
+                    {t("sortRecent")}
+                  </Link>
+                  <Link
+                    href={href({ sort: "votes" })}
+                    scroll={false}
+                    aria-current={view.sort === "votes" ? "true" : undefined}
+                  >
+                    {t("sortVotes")}
+                  </Link>
                 </nav>
                 <nav className="home-tabs" aria-label={t("filterLabel")}>
-                  <Link href={href({ live: !view.live })} scroll={false} aria-current={view.live ? "true" : undefined}>
+                  <Link
+                    href={href({ live: !view.live })}
+                    scroll={false}
+                    aria-current={view.live ? "true" : undefined}
+                  >
                     {t("filterLive")}
                     <span>{liveCount}</span>
                   </Link>
@@ -195,22 +252,46 @@ export default async function ShipsPage({
             {visible.length === 0 ? (
               <div className="jobs-empty home-frame">
                 <h3>{t("noMatches")}</h3>
-                <Link href={`/${lang}/ships#ships-wall`} className="hero-cta-ghost">{t("clearFilters")}</Link>
+                <Link href={`/${lang}/ships#ships-wall`} className="hero-cta-ghost">
+                  {t("clearFilters")}
+                </Link>
               </div>
             ) : (
               <ul className="ships-grid home-frame">
                 {visible.map((ship) => (
                   <li key={ship.id}>
-                    <ShipCard ship={ship} locale={lang} now={now} labels={labels} affiliation={affiliations.get(ship.owner.handle) ?? null} />
+                    <ShipCard
+                      ship={ship}
+                      locale={lang}
+                      now={now}
+                      labels={labels}
+                      affiliation={affiliations.get(ship.owner.handle) ?? null}
+                    />
                   </li>
                 ))}
               </ul>
             )}
             {pages > 1 ? (
               <nav aria-label={t("pageOf", { page: pageNumber, pages })} className="ships-pager">
-                {pageNumber > 1 ? <Link href={`/${lang}/ships${shipsQuery({ ...view, page: pageNumber - 1 })}#ships-wall`} rel="prev" className="home-secondary-link">{`← ${t("previous")}`}</Link> : <span />}
+                {pageNumber > 1 ? (
+                  <Link
+                    href={`/${lang}/ships${shipsQuery({ ...view, page: pageNumber - 1 })}#ships-wall`}
+                    rel="prev"
+                    className="home-secondary-link"
+                  >{`← ${t("previous")}`}</Link>
+                ) : (
+                  <span />
+                )}
                 <span className="home-label">{t("pageOf", { page: pageNumber, pages })}</span>
-                {pageNumber < pages ? <Link href={`/${lang}/ships${shipsQuery({ ...view, page: pageNumber + 1 })}#ships-wall`} rel="next" className="home-secondary-link">{`${t("next")} →`}</Link> : <span />}
+                {pageNumber < pages ? (
+                  <Link
+                    href={`/${lang}/ships${shipsQuery({ ...view, page: pageNumber + 1 })}#ships-wall`}
+                    rel="next"
+                    className="home-secondary-link"
+                  >{`${t("next")} →`}</Link>
+                ) : (
+                  <span />
+                )}
               </nav>
             ) : null}
           </section>
@@ -218,16 +299,40 @@ export default async function ShipsPage({
       )}
 
       <section className="ships-cta" aria-labelledby="ships-cta-title">
-        <HomeHead id="ships-cta-title" index={4} label={t("ctaEyebrow")} title={t("ctaTitle")} lede={t("ctaLead")}>
-          <Link href={`/${lang}/ships/new`} className="hero-cta">{t("publish")}</Link>
+        <HomeHead
+          id="ships-cta-title"
+          index={4}
+          label={t("ctaEyebrow")}
+          title={t("ctaTitle")}
+          lede={t("ctaLead")}
+        >
+          <Link href={`/${lang}/ships/new`} className="hero-cta">
+            {t("publish")}
+          </Link>
         </HomeHead>
         <PublishWays
           locale={lang}
           labels={{
             label: t("ctaWays"),
-            link: { tab: t("wayLinkTab"), title: t("wayLinkTitle"), body: t("wayLinkBody"), action: t("wayLinkAction") },
-            agent: { tab: t("wayAgentTab"), title: t("wayAgentTitle"), body: t("wayAgentBody"), copy: t("copyPrompt"), copied: t("copiedPrompt") },
-            topic: { tab: t("wayTopicTab"), title: t("wayTopicTitle"), body: t("wayTopicBody"), action: t("wayTopicAction") },
+            link: {
+              tab: t("wayLinkTab"),
+              title: t("wayLinkTitle"),
+              body: t("wayLinkBody"),
+              action: t("wayLinkAction"),
+            },
+            agent: {
+              tab: t("wayAgentTab"),
+              title: t("wayAgentTitle"),
+              body: t("wayAgentBody"),
+              copy: t("copyPrompt"),
+              copied: t("copiedPrompt"),
+            },
+            topic: {
+              tab: t("wayTopicTab"),
+              title: t("wayTopicTitle"),
+              body: t("wayTopicBody"),
+              action: t("wayTopicAction"),
+            },
           }}
         />
       </section>

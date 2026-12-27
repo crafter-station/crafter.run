@@ -6,7 +6,10 @@ import { z } from "zod"
 import { getDb } from "@/lib/db"
 import { serializeNextProject, serializeNextProjectVote } from "@/lib/next-projects"
 import { publishNextProjectEvent } from "@/lib/portal"
-import { moderateProjectIdeaSubmission, validatePublicName } from "@/lib/public-submission-validation"
+import {
+  moderateProjectIdeaSubmission,
+  validatePublicName,
+} from "@/lib/public-submission-validation"
 
 const submissionSchema = z.object({
   idea: z.string().trim().min(4).max(600),
@@ -35,7 +38,10 @@ export async function POST(request: Request) {
   const parsed = submissionSchema.safeParse(await request.json().catch(() => null))
 
   if (!parsed.success) {
-    return NextResponse.json({ error: "Share a project idea between 4 and 600 characters." }, { status: 400 })
+    return NextResponse.json(
+      { error: "Share a project idea between 4 and 600 characters." },
+      { status: 400 },
+    )
   }
 
   const aliasError = validatePublicName(parsed.data.alias, "Name or alias", false)
@@ -44,7 +50,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: aliasError }, { status: 400 })
   }
 
-  const moderation = await moderateProjectIdeaSubmission({ idea: parsed.data.idea, alias: parsed.data.alias })
+  const moderation = await moderateProjectIdeaSubmission({
+    idea: parsed.data.idea,
+    alias: parsed.data.alias,
+  })
 
   if (!moderation.allowed) {
     return NextResponse.json(

@@ -30,7 +30,7 @@ export const indexablePaths = [
   "/jobs",
   "/workbench",
   "/events",
-  ...accessEvents.map(event => `/events/${event.slug}`),
+  ...accessEvents.map((event) => `/events/${event.slug}`),
   ...hackathons.map(hackathonRoute),
   "/timeline",
   "/oss",
@@ -78,14 +78,17 @@ export const communityLocales: readonly Locale[] = ["en", "es"]
 
 export function languageAlternates(path: string, only: readonly Locale[] = locales) {
   return {
-    ...Object.fromEntries(
-      only.map((locale) => [locale, localizedUrl(path, locale)]),
-    ),
+    ...Object.fromEntries(only.map((locale) => [locale, localizedUrl(path, locale)])),
     "x-default": localizedUrl(path, defaultLocale),
   }
 }
 
-export function ogImageUrl(title: string, locale: Locale, eyebrow?: string, options: { path?: string; description?: string } = {}) {
+export function ogImageUrl(
+  title: string,
+  locale: Locale,
+  eyebrow?: string,
+  options: { path?: string; description?: string } = {},
+) {
   return socialImageUrl(title, locale, { ...options, eyebrow })
 }
 
@@ -110,7 +113,9 @@ export function buildMetadata({
 }): Metadata {
   const url = localizedUrl(path, locale)
   const fullTitle =
-    title === siteConfig.name ? `${siteConfig.name} · ${siteConfig.tagline[locale]}` : `${title} | ${siteConfig.name}`
+    title === siteConfig.name
+      ? `${siteConfig.name} · ${siteConfig.tagline[locale]}`
+      : `${title} | ${siteConfig.name}`
   const ogTitle = title === siteConfig.name ? siteConfig.tagline[locale] : title
   const ogImage = image?.url ?? ogImageUrl(ogTitle, locale, undefined, { path, description })
 
@@ -122,7 +127,9 @@ export function buildMetadata({
       canonical: url,
       languages: languageAlternates(path, indexLocales),
     },
-    ...(indexLocales && !indexLocales.includes(locale) ? { robots: { index: false, follow: true } } : {}),
+    ...(indexLocales && !indexLocales.includes(locale)
+      ? { robots: { index: false, follow: true } }
+      : {}),
     openGraph: {
       title: fullTitle,
       description,
@@ -136,7 +143,19 @@ export function buildMetadata({
           alt: image?.alt ?? fullTitle,
         },
       ],
-      ...(video ? { videos: [{ url: absoluteUrl(video), secureUrl: absoluteUrl(video), type: "video/mp4", width: 1200, height: 630 }] } : {}),
+      ...(video
+        ? {
+            videos: [
+              {
+                url: absoluteUrl(video),
+                secureUrl: absoluteUrl(video),
+                type: "video/mp4",
+                width: 1200,
+                height: 630,
+              },
+            ],
+          }
+        : {}),
       type: "website",
       locale: ogLocales[locale],
       alternateLocale: locales
@@ -154,10 +173,21 @@ export function buildMetadata({
 
 /** Link preview film per page: a 10 s loop and its first frame as the poster.
  * Regenerate with `apps/web/scripts/og-video/render.sh` when the Ship count moves. */
-const FILMS: Record<string, Partial<Record<Locale, { video: string; poster: string; alt: string }>>> = {
+const FILMS: Record<
+  string,
+  Partial<Record<Locale, { video: string; poster: string; alt: string }>>
+> = {
   "pages.ships": {
-    es: { video: "/og/ships-es.mp4", poster: "/og/ships-es.jpg", alt: "Craft. Ship. Repeat. Proyectos de builders de LATAM publicados en crafter.run" },
-    en: { video: "/og/ships-en.mp4", poster: "/og/ships-en.jpg", alt: "Craft. Ship. Repeat. Projects by LATAM builders published on crafter.run" },
+    es: {
+      video: "/og/ships-es.mp4",
+      poster: "/og/ships-es.jpg",
+      alt: "Craft. Ship. Repeat. Proyectos de builders de LATAM publicados en crafter.run",
+    },
+    en: {
+      video: "/og/ships-en.mp4",
+      poster: "/og/ships-en.jpg",
+      alt: "Craft. Ship. Repeat. Projects by LATAM builders published on crafter.run",
+    },
   },
 }
 

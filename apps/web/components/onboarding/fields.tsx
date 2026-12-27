@@ -4,14 +4,25 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
 import { Briefcase, Plus, X } from "lucide-react"
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react"
 
-
 import type { OnboardingCopy } from "@/lib/onboarding-copy"
 import { MAX_ROLES, SOCIAL_LINKS, socialUsername, type LinkKey } from "@/lib/profile-draft"
 
-export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
+export function Field({
+  label,
+  hint,
+  children,
+  htmlFor,
+}: {
+  label: string
+  hint?: ReactNode
+  children: ReactNode
+  htmlFor?: string
+}) {
   return (
     <div className="ob-field">
-      <label className="ob-label" htmlFor={htmlFor}>{label}</label>
+      <label className="ob-label" htmlFor={htmlFor}>
+        {label}
+      </label>
       {children}
       {hint}
     </div>
@@ -24,11 +35,20 @@ export function TextField({
   onChange,
   hint,
   ...input
-}: { label: string; value: string; onChange: (value: string) => void; hint?: ReactNode } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) {
+}: { label: string; value: string; onChange: (value: string) => void; hint?: ReactNode } & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "onChange" | "value"
+>) {
   const id = useId()
   return (
     <Field label={label} htmlFor={id} hint={hint}>
-      <input id={id} className="ob-input" value={value} onChange={(event) => onChange(event.target.value)} {...input} />
+      <input
+        id={id}
+        className="ob-input"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        {...input}
+      />
     </Field>
   )
 }
@@ -38,11 +58,30 @@ export function TextAreaField({
   value,
   onChange,
   ...input
-}: { label: string; value: string; onChange: (value: string) => void } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value">) {
+}: { label: string; value: string; onChange: (value: string) => void } & Omit<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "onChange" | "value"
+>) {
   const id = useId()
   return (
-    <Field label={label} htmlFor={id} hint={input.maxLength ? <p className="ob-hint" style={{ justifyContent: "flex-end" }}>{value.length}/{input.maxLength}</p> : undefined}>
-      <textarea id={id} className="ob-textarea" value={value} onChange={(event) => onChange(event.target.value)} {...input} />
+    <Field
+      label={label}
+      htmlFor={id}
+      hint={
+        input.maxLength ? (
+          <p className="ob-hint" style={{ justifyContent: "flex-end" }}>
+            {value.length}/{input.maxLength}
+          </p>
+        ) : undefined
+      }
+    >
+      <textarea
+        id={id}
+        className="ob-textarea"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        {...input}
+      />
     </Field>
   )
 }
@@ -100,7 +139,12 @@ export function RolesField({
   const id = useId()
   const add = (role: string) => {
     const value = role.trim().slice(0, 80)
-    if (!value || roles.length >= MAX_ROLES || roles.some((existing) => existing.toLowerCase() === value.toLowerCase())) return
+    if (
+      !value ||
+      roles.length >= MAX_ROLES ||
+      roles.some((existing) => existing.toLowerCase() === value.toLowerCase())
+    )
+      return
     onChange([...roles, value])
   }
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -114,7 +158,9 @@ export function RolesField({
       onChange(roles.slice(0, -1))
     }
   }
-  const suggestions = copy.suggestions.filter((suggestion) => !roles.some((role) => role.toLowerCase() === suggestion.toLowerCase()))
+  const suggestions = copy.suggestions.filter(
+    (suggestion) => !roles.some((role) => role.toLowerCase() === suggestion.toLowerCase()),
+  )
   return (
     <Field label={copy.openTo} htmlFor={id} hint={<p className="ob-hint">{copy.openToHint}</p>}>
       {roles.length > 0 ? (
@@ -122,7 +168,11 @@ export function RolesField({
           {roles.map((role) => (
             <span className="ob-chip" key={role}>
               {role}
-              <button type="button" aria-label={`${copy.remove} ${role}`} onClick={() => onChange(roles.filter((value) => value !== role))}>
+              <button
+                type="button"
+                aria-label={`${copy.remove} ${role}`}
+                onClick={() => onChange(roles.filter((value) => value !== role))}
+              >
                 <X aria-hidden="true" />
               </button>
             </span>
@@ -149,7 +199,12 @@ export function RolesField({
       {suggestions.length > 0 && roles.length < MAX_ROLES ? (
         <div className="ob-chips">
           {suggestions.map((suggestion) => (
-            <button type="button" className="ob-suggest" key={suggestion} onClick={() => add(suggestion)}>
+            <button
+              type="button"
+              className="ob-suggest"
+              key={suggestion}
+              onClick={() => add(suggestion)}
+            >
               <Plus aria-hidden="true" />
               {suggestion}
             </button>
@@ -186,4 +241,3 @@ export function SwitchCard({
     </label>
   )
 }
-

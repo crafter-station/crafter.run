@@ -31,9 +31,7 @@ export async function ProofStats({ locale }: { locale: Locale }) {
             <p className="font-label text-3xl tracking-tight text-accent md:text-4xl">
               {stat.value}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {stat.label}
-            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{stat.label}</p>
           </div>
         ))}
       </div>
@@ -51,9 +49,7 @@ export async function CollaborationStrip({ locale }: { locale: Locale }) {
           <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {t("eyebrow")}
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {collaborations.map((item, i) => (
@@ -107,14 +103,15 @@ export async function CommunityPreview({ locale }: { locale: Locale }) {
           <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {t("eyebrow")}
           </p>
-          <h2 className="mt-4 text-3xl tracking-tight md:text-4xl">
-            {t("title")}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
+          <h2 className="mt-4 text-3xl tracking-tight md:text-4xl">{t("title")}</h2>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="https://crafters.chat" className="group" target="_blank" rel="noopener noreferrer">
+            <Link
+              href="https://crafters.chat"
+              className="group"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <ArrowLink>{t("communityCta")}</ArrowLink>
             </Link>
             <LocalizedLink href="/events" locale={locale} className="group">
@@ -163,9 +160,7 @@ export async function EventsResearchPreview({ locale }: { locale: Locale }) {
                 }
               >
                 <h3 className="text-lg tracking-tight">{event.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {event.body}
-                </p>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{event.body}</p>
               </LocalizedLink>
             ))}
           </div>
@@ -193,9 +188,7 @@ export async function EventsResearchPreview({ locale }: { locale: Locale }) {
                 className="group block p-8 transition-colors hover:bg-accent-surface/10"
               >
                 <h3 className="text-lg tracking-tight">{link.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {link.body}
-                </p>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{link.body}</p>
                 <ArrowLink className="mt-8">{t("openCta")}</ArrowLink>
               </Link>
             ))}
@@ -216,9 +209,7 @@ export async function CommunityQrCode({ locale }: { locale: Locale }) {
           <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {t("eyebrow")}
           </p>
-          <h2 className="mt-3 max-w-2xl text-3xl tracking-tight md:text-4xl">
-            {t("title")}
-          </h2>
+          <h2 className="mt-3 max-w-2xl text-3xl tracking-tight md:text-4xl">{t("title")}</h2>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">
             {t("description")}
           </p>
@@ -233,12 +224,7 @@ export async function CommunityQrCode({ locale }: { locale: Locale }) {
         </div>
         <div className="flex items-center justify-center border-t border-line p-8 md:border-l md:border-t-0 md:p-10">
           <div className="bg-white p-4">
-            <img
-              src="/crafters-chat-qr.svg"
-              alt={t("alt")}
-              className="size-48"
-              loading="lazy"
-            />
+            <img src="/crafters-chat-qr.svg" alt={t("alt")} className="size-48" loading="lazy" />
           </div>
         </div>
       </div>
@@ -257,9 +243,7 @@ export async function InstagramFollow({ locale }: { locale: Locale }) {
             <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
               {t("eyebrow")}
             </p>
-            <h2 className="mt-3 max-w-xl text-3xl tracking-tight md:text-4xl">
-              {t("title")}
-            </h2>
+            <h2 className="mt-3 max-w-xl text-3xl tracking-tight md:text-4xl">{t("title")}</h2>
           </div>
           <div className="flex flex-col justify-center p-8 md:p-10">
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -300,9 +284,7 @@ export async function OpenCalendars({ locale }: { locale: Locale }) {
           <p className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {t("eyebrow")}
           </p>
-          <h2 className="mt-3 max-w-xl text-3xl tracking-tight md:text-4xl">
-            {t("title")}
-          </h2>
+          <h2 className="mt-3 max-w-xl text-3xl tracking-tight md:text-4xl">{t("title")}</h2>
         </div>
         <div className="p-8 md:p-10">
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">

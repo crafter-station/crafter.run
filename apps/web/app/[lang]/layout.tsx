@@ -55,7 +55,9 @@ export default async function LocaleLayout({
       <body
         className={`flex min-h-full flex-col bg-background font-sans text-foreground antialiased`}
       >
-        {cjkLocales.has(lang) ? <link rel="stylesheet" href="/fonts/noto/noto.css" precedence="default" /> : null}
+        {cjkLocales.has(lang) ? (
+          <link rel="stylesheet" href="/fonts/noto/noto.css" precedence="default" />
+        ) : null}
         <ClerkProvider
           localization={authLocalizations[lang]}
           appearance={{
@@ -89,8 +91,13 @@ export default async function LocaleLayout({
         >
           <ThemeProvider>
             <JsonLd data={[organizationSchema(lang), webSiteSchema(lang)]} />
-            <SiteShell locale={lang} footer={<SiteFooter locale={lang} />}
-              event={<StationEventTeaser locale={lang} />}>{children}</SiteShell>
+            <SiteShell
+              locale={lang}
+              footer={<SiteFooter locale={lang} />}
+              event={<StationEventTeaser locale={lang} />}
+            >
+              {children}
+            </SiteShell>
             <CommandPalette locale={lang} />
             <WebMcpProvider locale={lang} />
             <Analytics />
