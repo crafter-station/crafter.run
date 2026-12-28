@@ -6,9 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "
  */
 mock.module("@/lib/source", () => ({
   source: {
-    getPages: () => [
-      { slugs: ["install"], url: "/en/docs/install", data: { title: "Install" } },
-    ],
+    getPages: () => [{ slugs: ["install"], url: "/en/docs/install", data: { title: "Install" } }],
   },
 }))
 

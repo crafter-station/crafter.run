@@ -10,13 +10,23 @@ export type AssetKind = (typeof assetKinds)[number]
 export type AssetStatus = (typeof assetStatuses)[number]
 export type AssetVisibility = (typeof assetVisibilities)[number]
 
-const usernames = new Set(teamMembers.filter((member) => !member.alumni).map((member) => member.username))
+const usernames = new Set(
+  teamMembers.filter((member) => !member.alumni).map((member) => member.username),
+)
 const username = z.string().refine((value) => usernames.has(value), "member")
-const blankToNull = (value: unknown) => (value === undefined || (typeof value === "string" && value.trim() === "") ? null : typeof value === "string" ? value.trim() : value)
+const blankToNull = (value: unknown) =>
+  value === undefined || (typeof value === "string" && value.trim() === "")
+    ? null
+    : typeof value === "string"
+      ? value.trim()
+      : value
 const optional = (schema: z.ZodString) => z.preprocess(blankToNull, schema.nullable())
 
 /** Anything that looks like a credential is refused: the inventory points at the password manager, it never holds one. */
-const looksLikeSecret = (value: string) => /(password|contraseña|clave|passwd|pwd)\s*[:=]/i.test(value) || /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/.test(value) || /\bgh[pousr]_[A-Za-z0-9]{20,}/.test(value)
+const looksLikeSecret = (value: string) =>
+  /(password|contraseña|clave|passwd|pwd)\s*[:=]/i.test(value) ||
+  /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/.test(value) ||
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/.test(value)
 
 export const assetInput = z
   .object({
@@ -27,7 +37,10 @@ export const assetInput = z
     status: z.enum(assetStatuses),
     visibility: z.enum(assetVisibilities),
     owner: z.preprocess(blankToNull, username.nullable()),
-    access: z.array(username).default([]).transform((list) => [...new Set(list)]),
+    access: z
+      .array(username)
+      .default([])
+      .transform((list) => [...new Set(list)]),
     perk: optional(z.string()),
     notes: optional(z.string()),
     secretRef: optional(z.string().max(200)),
@@ -35,7 +48,8 @@ export const assetInput = z
   .superRefine((asset, context) => {
     for (const field of ["notes", "perk", "secretRef"] as const) {
       const value = asset[field]
-      if (value && looksLikeSecret(value)) context.addIssue({ code: "custom", path: [field], message: "secret" })
+      if (value && looksLikeSecret(value))
+        context.addIssue({ code: "custom", path: [field], message: "secret" })
     }
   })
 

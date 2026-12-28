@@ -12,18 +12,32 @@ export function KnotDemo({ pointerLabel, fallback }: { pointerLabel: string; fal
   useEffect(() => setGpu("gpu" in navigator), [])
 
   return (
-    <div className="wb-knot" ref={stage}
-      onPointerMove={event => {
+    <div
+      className="wb-knot"
+      ref={stage}
+      onPointerMove={(event) => {
         const box = event.currentTarget.getBoundingClientRect()
         setPoint([Math.round(event.clientX - box.left), Math.round(event.clientY - box.top)])
       }}
-      onPointerLeave={() => setPoint(null)}>
+      onPointerLeave={() => setPoint(null)}
+    >
       <HeroField centered />
-      <svg className="hero-knot wb-knot-outline" viewBox="-8 -8 273 273" aria-hidden="true"><path d={BRAND_MARK_PATH} pathLength={1} /></svg>
+      <svg className="hero-knot wb-knot-outline" viewBox="-8 -8 273 273" aria-hidden="true">
+        <path d={BRAND_MARK_PATH} pathLength={1} />
+      </svg>
       <p className="wb-knot-meta">
-        {gpu
-          ? <span>{pointerLabel} <b>{point ? `${String(point[0]).padStart(3, "0")}, ${String(point[1]).padStart(3, "0")}` : "---, ---"}</b></span>
-          : <span>{fallback}</span>}
+        {gpu ? (
+          <span>
+            {pointerLabel}{" "}
+            <b>
+              {point
+                ? `${String(point[0]).padStart(3, "0")}, ${String(point[1]).padStart(3, "0")}`
+                : "---, ---"}
+            </b>
+          </span>
+        ) : (
+          <span>{fallback}</span>
+        )}
       </p>
     </div>
   )

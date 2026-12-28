@@ -7,14 +7,21 @@ import { ShipDraftEditor } from "@/components/ship-draft-editor"
 import { env } from "@/env"
 import { isLocale } from "@/lib/i18n"
 
-export default async function EditShipPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+export default async function EditShipPage({
+  params,
+}: {
+  params: Promise<{ lang: string; slug: string }>
+}) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
   const identity = await auth()
-  if (!identity.isAuthenticated) redirect(`/${lang}/sign-in?redirect_url=/${lang}/ships/${slug}/edit`)
+  if (!identity.isAuthenticated)
+    redirect(`/${lang}/sign-in?redirect_url=/${lang}/ships/${slug}/edit`)
   const token = await identity.getToken()
   if (!token) redirect(`/${lang}/sign-in`)
-  const apiUrl = env.API_URL ?? (process.env.NODE_ENV === "production" ? "https://api.crafter.run" : "http://localhost:3001")
+  const apiUrl =
+    env.API_URL ??
+    (process.env.NODE_ENV === "production" ? "https://api.crafter.run" : "http://localhost:3001")
   const response = await fetch(new URL("/v1/me/ships", apiUrl), {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
@@ -22,17 +29,24 @@ export default async function EditShipPage({ params }: { params: Promise<{ lang:
   if (response.status === 428) redirect(`/${lang}/onboarding`)
   if (!response.ok) notFound()
   const parsed = listOwnedShipsResponseSchema.safeParse(await response.json())
-  const ship = parsed.success ? parsed.data.ships.find((candidate) => candidate.slug === slug && candidate.status === "published") : null
+  const ship = parsed.success
+    ? parsed.data.ships.find(
+        (candidate) => candidate.slug === slug && candidate.status === "published",
+      )
+    : null
   if (!ship) notFound()
 
-  return <>
-
-    <main className="flex-1">
-      <Container innerClassName="station-form-page">
-        <p className="font-label text-xs uppercase tracking-[0.3em] text-accent">Edit Ship</p>
-        <h1 className="mt-5 text-5xl font-semibold tracking-tighter">Keep your Ship current.</h1>
-        <div className="mt-12"><ShipDraftEditor initialShip={ship} locale={lang} published /></div>
-      </Container>
-    </main>
-  </>
+  return (
+    <>
+      <main className="flex-1">
+        <Container innerClassName="station-form-page">
+          <p className="font-label text-xs uppercase tracking-[0.3em] text-accent">Edit Ship</p>
+          <h1 className="mt-5 text-5xl font-semibold tracking-tighter">Keep your Ship current.</h1>
+          <div className="mt-12">
+            <ShipDraftEditor initialShip={ship} locale={lang} published />
+          </div>
+        </Container>
+      </main>
+    </>
+  )
 }

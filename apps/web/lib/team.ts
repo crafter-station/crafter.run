@@ -88,10 +88,16 @@ export const teamMembers: TeamMember[] = [
     ],
     stack: [
       { category: "Languages", items: ["TypeScript", "JavaScript", "GDScript", "C"] },
-      { category: "Frontend", items: ["React JS", "Next.js", "Tailwind", "HTML5", "CSS3", "Three.js", "WebGL"] },
+      {
+        category: "Frontend",
+        items: ["React JS", "Next.js", "Tailwind", "HTML5", "CSS3", "Three.js", "WebGL"],
+      },
       { category: "Backend", items: ["Clerk"] },
       { category: "AI", items: ["Claude Code", "v0"] },
-      { category: "DevOps & Cloud", items: ["Vercel", "Supabase", "Trigger", "Neon", "Firecrawl", "GitHub Actions"] },
+      {
+        category: "DevOps & Cloud",
+        items: ["Vercel", "Supabase", "Trigger", "Neon", "Firecrawl", "GitHub Actions"],
+      },
       { category: "Design", items: ["Figma", "Aseprite", "Blender", "Krita"] },
       { category: "Game", items: ["Godot", "Unity"] },
     ],
@@ -191,7 +197,10 @@ export const teamMembers: TeamMember[] = [
     software: [
       { category: "Editor & Terminal", items: ["Ghostty"] },
       { category: "Design", items: ["Figma"] },
-      { category: "Productivity", items: ["Obsidian", "Raycast", "Linear", "Toggl Track", "Notion Calendar"] },
+      {
+        category: "Productivity",
+        items: ["Obsidian", "Raycast", "Linear", "Toggl Track", "Notion Calendar"],
+      },
       { category: "Media", items: ["Screen Studio"] },
       { category: "Communication", items: ["Discord & Slack"] },
       { category: "Browser", items: ["Comet"] },
@@ -246,7 +255,16 @@ export const teamMembers: TeamMember[] = [
       zh: "来自秘鲁利马的软件工程师，致力于打造让复杂想法更易使用的 Web 产品，涵盖电商与管理系统。专注于使用 Angular 和 Next.js 进行前端开发，也使用 Tailwind CSS、Laravel 和 Spring Boot；关注整洁、可扩展的软件与贴心的用户体验。",
       ja: "ペルー・リマを拠点とするソフトウェアエンジニア。ECから管理システムまで、複雑なアイデアを使いやすくするWebプロダクトを開発しています。AngularとNext.jsを使ったフロントエンド開発を中心に、Tailwind CSS、Laravel、Spring Bootも扱います。クリーンで拡張性のあるソフトウェアと丁寧なユーザー体験を大切にしています。",
     },
-    skills: ["Frontend Engineering", "Angular", "Next.js", "Tailwind CSS", "Laravel", "Spring Boot", "TypeScript", "JavaScript"],
+    skills: [
+      "Frontend Engineering",
+      "Angular",
+      "Next.js",
+      "Tailwind CSS",
+      "Laravel",
+      "Spring Boot",
+      "TypeScript",
+      "JavaScript",
+    ],
     github: "https://github.com/CristianOlivera1",
     linkedin: "https://linkedin.com/in/cristian-olivera-chavez",
     x: "https://x.com/CrisOliveraDev",
@@ -269,12 +287,23 @@ export const teamMembers: TeamMember[] = [
       {
         category: "Frontend",
         items: [
-          "Angular", "React", "Next.js", "Astro", "Tailwind CSS",
-          "Radix UI", "shadcn/ui", "Three.js", "React Three Fiber",
-          "Framer Motion", "GSAP",
+          "Angular",
+          "React",
+          "Next.js",
+          "Astro",
+          "Tailwind CSS",
+          "Radix UI",
+          "shadcn/ui",
+          "Three.js",
+          "React Three Fiber",
+          "Framer Motion",
+          "GSAP",
         ],
       },
-      { category: "Backend", items: ["Laravel", "Spring Boot", "Node.js", "Supabase", "REST APIs"] },
+      {
+        category: "Backend",
+        items: ["Laravel", "Spring Boot", "Node.js", "Supabase", "REST APIs"],
+      },
       { category: "Database", items: ["PostgreSQL", "MySQL"] },
       { category: "DevOps & Cloud", items: ["Cloudflare", "Vercel", "GitHub Actions"] },
     ],
@@ -305,7 +334,16 @@ export const teamMembers: TeamMember[] = [
       zh: "痴迷于 ship 和公开构建的产品工程师。自学成才的软件工程师，目前在一家加密创业公司工作。组织线下活动在拉美传播 shipping 文化，并以壮大 Crafter Station 社区为使命。可以在职业建议和产品 ship 方面提供帮助。",
       ja: "シップすることと公開の場で開発することに夢中なプロダクトエンジニア。独学のソフトウェアエンジニアで、現在は暗号資産スタートアップで働いています。LATAM にシップの文化を広めるためオフラインイベントを主催し、Crafter Station コミュニティを育てることをミッションにしています。キャリア相談やプロダクトのシップの相談に乗れます。",
     },
-    skills: ["Next.js", "TypeScript", "PostgreSQL", "Vercel", "React", "Astro", "Content Creation", "Career Advice"],
+    skills: [
+      "Next.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Vercel",
+      "React",
+      "Astro",
+      "Content Creation",
+      "Career Advice",
+    ],
     github: "https://github.com/cuevaio",
     linkedin: "https://linkedin.com/in/cuevaio",
     x: "https://x.com/cuevaio",
@@ -323,7 +361,19 @@ export const teamMembers: TeamMember[] = [
     stack: [
       { category: "Languages", items: ["TypeScript"] },
       { category: "Frontend", items: ["React", "ShadCN", "Next.js"] },
-      { category: "Backend", items: ["BetterAuth", "Clerk", "Polar", "Stripe", "Unkey", "Kapso", "WasenderAPI", "Trigger.dev"] },
+      {
+        category: "Backend",
+        items: [
+          "BetterAuth",
+          "Clerk",
+          "Polar",
+          "Stripe",
+          "Unkey",
+          "Kapso",
+          "WasenderAPI",
+          "Trigger.dev",
+        ],
+      },
       { category: "Database", items: ["Neon"] },
       { category: "AI", items: ["AI SDK", "AI Gateway"] },
       { category: "DevOps & Cloud", items: ["Cloudflare R2"] },
@@ -395,7 +445,15 @@ export const teamMembers: TeamMember[] = [
       zh: "深耕大数据工程的软件工程师兼统计学家。政府数据 API 平台 Croma 的创始人，此前创办 Kebo，一个在拉美被 10 万+ 人使用的开源 AI 财务助手。八年从业经历：在 Rappi、Platzi 和 Nubank 打造数据基础设施，并把实时产品从 0 做到 1。",
       ja: "ビッグデータエンジニアリングに深く根ざしたソフトウェアエンジニア兼統計家。政府データ API を提供する Croma の創業者で、その前は LATAM で 10 万人以上に使われるオープンソースの AI 家計エージェント Kebo を立ち上げました。テック業界 8 年、Rappi・Platzi・Nubank でデータ基盤を築き、リアルタイムプロダクトをゼロからイチへと届けています。",
     },
-    skills: ["Data Engineering", "Machine Learning", "Real-time", "Python", "TypeScript", "dbt", "SQL"],
+    skills: [
+      "Data Engineering",
+      "Machine Learning",
+      "Real-time",
+      "Python",
+      "TypeScript",
+      "dbt",
+      "SQL",
+    ],
     github: "https://github.com/camilocbarrera",
     linkedin: "https://www.linkedin.com/in/cristiancamilocorrea/",
     x: "https://x.com/camilocbarrera",
@@ -544,9 +602,7 @@ export const teamMembers: TeamMember[] = [
     website: "https://jibaru.dev",
     cal: "https://cal.com/irueda/30min",
     joinedYear: 2024,
-    software: [
-      { category: "Media", items: ["FFmpeg", "OBS", "Filmora"] },
-    ],
+    software: [{ category: "Media", items: ["FFmpeg", "OBS", "Filmora"] }],
     hardware: [
       {
         category: "Computers",
@@ -598,7 +654,17 @@ export const teamMembers: TeamMember[] = [
       zh: "专精前端开发的全栈开发者，在 Docker 和服务可扩展性方面经验扎实。能灵活穿梭于前后端环境，热爱有挑战的项目。",
       ja: "フロントエンドを専門とするフルスタック開発者。Docker とサービスのスケーラビリティに確かな経験があります。フロントエンドとバックエンドの両方を柔軟にこなし、挑戦しがいのあるプロジェクトに情熱を注いでいます。",
     },
-    skills: ["Python", "Go", "TypeScript", "React", "Angular", "Node.js", "Docker", "LangChain", "PostgreSQL"],
+    skills: [
+      "Python",
+      "Go",
+      "TypeScript",
+      "React",
+      "Angular",
+      "Node.js",
+      "Docker",
+      "LangChain",
+      "PostgreSQL",
+    ],
     github: "https://github.com/antunesgabriel",
     linkedin: "https://www.linkedin.com/in/gabriel-antunes/",
     joinedYear: 2026,
@@ -636,14 +702,7 @@ export const teamMembers: TeamMember[] = [
       zh: "软件工程师，专注于构建能为海外拉美人解决真实问题的实用工具。",
       ja: "ソフトウェアエンジニア。海外にいるラテンアメリカの人々の現実の課題を解決する、便利なツールをつくることに注力しています。",
     },
-    skills: [
-      "TypeScript",
-      "Next.js",
-      "React",
-      "Node.js",
-      "PostgreSQL",
-      "Product Engineering",
-    ],
+    skills: ["TypeScript", "Next.js", "React", "Node.js", "PostgreSQL", "Product Engineering"],
     github: "https://github.com/juanortega10",
     linkedin: "https://www.linkedin.com/in/juanortegariveros/",
     joinedYear: 2026,
@@ -682,7 +741,21 @@ export const teamMembers: TeamMember[] = [
     },
     stack: [
       { category: "Languages", items: ["JavaScript", "TypeScript", "Python", "Dart"] },
-      { category: "Frontend", items: ["React", "Next.js", "Tailwind", "Bootstrap", "MUI", "Flutter", "ShadCN", "Zustand", "TanStack Query", "Astro"] },
+      {
+        category: "Frontend",
+        items: [
+          "React",
+          "Next.js",
+          "Tailwind",
+          "Bootstrap",
+          "MUI",
+          "Flutter",
+          "ShadCN",
+          "Zustand",
+          "TanStack Query",
+          "Astro",
+        ],
+      },
       { category: "Backend", items: ["Node.js", "Express", "Flask"] },
       { category: "Database", items: ["PostgreSQL", "SQLite", "Redis"] },
       { category: "AI", items: ["Cursor", "v0"] },
@@ -690,7 +763,10 @@ export const teamMembers: TeamMember[] = [
     ],
     software: [
       { category: "Editor & Terminal", items: ["Cursor", "VS Code", "Ghostty"] },
-      { category: "Productivity", items: ["Obsidian", "Notion", "Linear", "Raycast", "Google Calendar"] },
+      {
+        category: "Productivity",
+        items: ["Obsidian", "Notion", "Linear", "Raycast", "Google Calendar"],
+      },
       { category: "Communication", items: ["Discord", "Slack", "WhatsApp"] },
       { category: "Browser", items: ["Brave", "Comet"] },
     ],
@@ -748,16 +824,18 @@ export const teamMembers: TeamMember[] = [
   },
 ]
 
-export const activeTeamMembers = teamMembers.filter((member) => !member.alumni && !member.hiddenFromRoster)
-
-export const alumniTeamMembers = teamMembers.filter((member) => member.alumni && !member.hiddenFromRoster)
-
-export const featuredTeamMembers = ["railly", "ignacio", "liz", "edward"].flatMap(
-  (username) => {
-    const member = activeTeamMembers.find((person) => person.username === username)
-    return member ? [member] : []
-  },
+export const activeTeamMembers = teamMembers.filter(
+  (member) => !member.alumni && !member.hiddenFromRoster,
 )
+
+export const alumniTeamMembers = teamMembers.filter(
+  (member) => member.alumni && !member.hiddenFromRoster,
+)
+
+export const featuredTeamMembers = ["railly", "ignacio", "liz", "edward"].flatMap((username) => {
+  const member = activeTeamMembers.find((person) => person.username === username)
+  return member ? [member] : []
+})
 
 export const teamAreas = ["engineering", "design", "growth", "community"] as const
 

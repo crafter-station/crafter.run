@@ -57,13 +57,14 @@ export function ContactForm({ copy }: { copy: CtaCopy }) {
   return (
     <div className="cta-form-container">
       {success ? (
-        <div className="cta-success mx-auto max-w-md border border-line p-6 text-left" role="status">
+        <div
+          className="cta-success mx-auto max-w-md border border-line p-6 text-left"
+          role="status"
+        >
           <h3 className="font-label text-sm uppercase tracking-[0.2em] text-accent">
             {copy.successTitle}
           </h3>
-          <p className="mt-2 text-foreground">
-            {copy.successDescription}
-          </p>
+          <p className="mt-2 text-foreground">{copy.successDescription}</p>
         </div>
       ) : (
         <form
@@ -100,7 +101,10 @@ export function ContactForm({ copy }: { copy: CtaCopy }) {
       )}
 
       {error ? (
-        <div className="cta-error mt-4 inline-flex items-center justify-center gap-2 border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive" role="alert">
+        <div
+          className="cta-error mt-4 inline-flex items-center justify-center gap-2 border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          role="alert"
+        >
           <AlertCircle className="size-4 shrink-0" />
           {error}
         </div>
@@ -118,12 +122,8 @@ export function CTA({ copy }: { copy: CtaCopy }) {
             <p className="mb-4 font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
               {copy.eyebrow}
             </p>
-            <h2 className="pb-4 text-3xl tracking-tight md:text-4xl">
-              {copy.title}
-            </h2>
-            <p className="mb-8 text-balance text-muted-foreground">
-              {copy.description}
-            </p>
+            <h2 className="pb-4 text-3xl tracking-tight md:text-4xl">{copy.title}</h2>
+            <p className="mb-8 text-balance text-muted-foreground">{copy.description}</p>
             <ContactForm copy={copy} />
           </div>
         </div>

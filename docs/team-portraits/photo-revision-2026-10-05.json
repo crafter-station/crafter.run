@@ -28,16 +28,8 @@
       "web": "cris-cutout-v2.webp",
       "webSha256": "4545eb4daecbcd8e31e84beb4315efb46a72683a31942bfb3bda5dbe0352067f",
       "webBytes": 88662,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        149,
-        37,
-        1002,
-        961
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [149, 37, 1002, 961],
       "transparentPercent": 54.59
     },
     {
@@ -58,16 +50,8 @@
       "web": "liz-cutout-v2.webp",
       "webSha256": "721e78a9b61d97edf51d3ca5d72a5c4cfbf5cc09583318fc0027b02d18609640",
       "webBytes": 76176,
-      "dimensions": [
-        768,
-        768
-      ],
-      "alphaBounds": [
-        192,
-        45,
-        960,
-        952
-      ],
+      "dimensions": [768, 768],
+      "alphaBounds": [192, 45, 960, 952],
       "transparentPercent": 53.77
     }
   ],

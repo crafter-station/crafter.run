@@ -2,7 +2,15 @@
 
 import { useState } from "react"
 
-export function CopyMarkdown({ markdown, label, copiedLabel }: { markdown: string; label: string; copiedLabel: string }) {
+export function CopyMarkdown({
+  markdown,
+  label,
+  copiedLabel,
+}: {
+  markdown: string
+  label: string
+  copiedLabel: string
+}) {
   const [copied, setCopied] = useState(false)
   return (
     <button
@@ -15,7 +23,15 @@ export function CopyMarkdown({ markdown, label, copiedLabel }: { markdown: strin
         setTimeout(() => setCopied(false), 2000)
       }}
     >
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         {copied ? (
           <path d="m5 10.5 3.2 3L15 6.5" />
         ) : (

@@ -4,16 +4,22 @@ type ModeratedShip = { name: string; tagline: string; description: string }
 // Ship waits for an admin instead of going live unchecked.
 export type ModerationResult = { allowed: boolean; review: boolean; reason: string }
 
-const unsafeContent = /(?:-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9]{16,})/
+const unsafeContent =
+  /(?:-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9]{16,})/
 
 export async function moderateShip(ship: ModeratedShip): Promise<ModerationResult> {
   const content = `${ship.name}\n${ship.tagline}\n${ship.description}`
   if (unsafeContent.test(content)) {
-    return { allowed: false, review: false, reason: "Remove credentials or private keys before publishing." }
+    return {
+      allowed: false,
+      review: false,
+      reason: "Remove credentials or private keys before publishing.",
+    }
   }
 
   const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) return { allowed: true, review: true, reason: "Automated moderation is not configured." }
+  if (!apiKey)
+    return { allowed: true, review: true, reason: "Automated moderation is not configured." }
   let response: Response
   try {
     response = await fetch("https://api.openai.com/v1/moderations", {
@@ -24,9 +30,19 @@ export async function moderateShip(ship: ModeratedShip): Promise<ModerationResul
   } catch {
     return { allowed: true, review: true, reason: "Automated moderation is unavailable." }
   }
-  if (!response.ok) return { allowed: true, review: true, reason: `Moderation service returned ${response.status}.` }
+  if (!response.ok)
+    return {
+      allowed: true,
+      review: true,
+      reason: `Moderation service returned ${response.status}.`,
+    }
   const body = (await response.json()) as { results?: Array<{ flagged?: boolean }> }
   return body.results?.[0]?.flagged
-    ? { allowed: false, review: false, reason: "The Ship description was flagged for review. Revise it or contact Crafter Station." }
+    ? {
+        allowed: false,
+        review: false,
+        reason:
+          "The Ship description was flagged for review. Revise it or contact Crafter Station.",
+      }
     : { allowed: true, review: false, reason: "Moderation passed." }
 }

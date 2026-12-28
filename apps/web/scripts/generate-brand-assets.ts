@@ -11,7 +11,9 @@ import { BRAND_MARK_PATH, brandPalette } from "../lib/brand"
 const ROOT = join(import.meta.dir, "..")
 const OUT = join(ROOT, "public", "brand")
 const fontFile = readFileSync(join(ROOT, "app", "fonts", "CrafterSansPreview-Medium.ttf"))
-const font = opentype.parse(fontFile.buffer.slice(fontFile.byteOffset, fontFile.byteOffset + fontFile.byteLength))
+const font = opentype.parse(
+  fontFile.buffer.slice(fontFile.byteOffset, fontFile.byteOffset + fontFile.byteLength),
+)
 
 // Sidebar lockup: 32px mark, 10px gap, 21px text, line-height .95, tracking -.035em.
 // Horizontal lockup: 32px mark, 10px gap, 25px text on one line (mobile header).
@@ -77,7 +79,12 @@ function iconLayout(): Layout {
   return { body: markGroup(0, 0, MARK_VIEW), box: { x1: 0, y1: 0, x2: MARK_VIEW, y2: MARK_VIEW } }
 }
 
-function lockupLayout(texts: string[], size: number, lineHeight: number, withMark: boolean): Layout {
+function lockupLayout(
+  texts: string[],
+  size: number,
+  lineHeight: number,
+  withMark: boolean,
+): Layout {
   const mark = 32
   const gap = 10
   const textX = withMark ? mark + gap : 0
@@ -106,7 +113,9 @@ function svg({ body, box }: Layout, ink: string, background?: string, pad = 0) {
   const h = box.y2 - box.y1 + pad * 2
   const x = box.x1 - pad
   const y = box.y1 - pad
-  const bg = background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>` : ""
+  const bg = background
+    ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>`
+    : ""
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x.toFixed(3)} ${y.toFixed(3)} ${w.toFixed(3)} ${h.toFixed(3)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}">${bg}<g fill="${ink}">${body}</g></svg>\n`
 }
 
@@ -116,7 +125,12 @@ const variants = {
   dark: { ink: brandPalette.dark.ink, paper: brandPalette.dark.paper },
 } as const
 
-const RASTER_WIDTH = { icon: 1024, "logo-stacked": 1600, "logo-wordmark": 2000, wordmark: 2000 } as const
+const RASTER_WIDTH = {
+  icon: 1024,
+  "logo-stacked": 1600,
+  "logo-wordmark": 2000,
+  wordmark: 2000,
+} as const
 
 for (const [name, layout] of Object.entries(layouts) as [keyof typeof layouts, Layout][]) {
   for (const [variant, colors] of Object.entries(variants)) {

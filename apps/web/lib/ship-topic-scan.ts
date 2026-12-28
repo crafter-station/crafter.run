@@ -35,7 +35,13 @@ export type ScanReport = {
   unmatched: UnmatchedRepo[]
 }
 
-export type UnmatchedRepo = { repo: string; url: string; owner: string; stars: number; reason: string }
+export type UnmatchedRepo = {
+  repo: string
+  url: string
+  owner: string
+  stars: number
+  reason: string
+}
 
 function headers(accept = "application/vnd.github+json") {
   return {
@@ -47,8 +53,12 @@ function headers(accept = "application/vnd.github+json") {
 }
 
 async function github<T>(path: string, fetcher: Fetcher): Promise<T | null> {
-  const response = await fetcher(`https://api.github.com${path}`, { headers: headers(), cache: "no-store" })
-  if (response.status === 404 || (response.status === 403 && path.includes("/contributors"))) return null
+  const response = await fetcher(`https://api.github.com${path}`, {
+    headers: headers(),
+    cache: "no-store",
+  })
+  if (response.status === 404 || (response.status === 403 && path.includes("/contributors")))
+    return null
   if (!response.ok) throw new Error(`GitHub ${path} answered ${response.status}`)
   return (await response.json()) as T
 }
@@ -106,12 +116,24 @@ export async function syncShipReleases(input: {
   const contributors =
     repo.owner.type === "User" || !linkedLogins.length
       ? []
-      : ((await github<Contributor[]>(`/repos/${repo.full_name}/contributors?per_page=100`, fetcher)) ?? [])
-  const verified = verifyOwnerGithub({ ownerLogin: repo.owner.login, ownerType: repo.owner.type, contributors, linkedLogins })
+      : ((await github<Contributor[]>(
+          `/repos/${repo.full_name}/contributors?per_page=100`,
+          fetcher,
+        )) ?? [])
+  const verified = verifyOwnerGithub({
+    ownerLogin: repo.owner.login,
+    ownerType: repo.owner.type,
+    contributors,
+    linkedLogins,
+  })
   if (!verified.ok) return none(verified.reason)
 
-  const releases = (await github<GithubRelease[]>(`/repos/${repo.full_name}/releases?per_page=30`, fetcher)) ?? []
-  const known = await db.select({ url: shipUpdates.socialPostUrl }).from(shipUpdates).where(eq(shipUpdates.shipId, ship.id))
+  const releases =
+    (await github<GithubRelease[]>(`/repos/${repo.full_name}/releases?per_page=30`, fetcher)) ?? []
+  const known = await db
+    .select({ url: shipUpdates.socialPostUrl })
+    .from(shipUpdates)
+    .where(eq(shipUpdates.shipId, ship.id))
   const plan = planReleaseUpdates({
     releases,
     shipPublishedAt: ship.publishedAt,
@@ -120,12 +142,16 @@ export async function syncShipReleases(input: {
     ...(mode === "auto" ? { windowDays: AUTO_SYNC_WINDOW_DAYS } : { limit: MANUAL_SYNC_LIMIT }),
   })
   if (!plan.length) return none("no-new-releases")
-  if (!input.dryRun) await db.insert(shipUpdates).values(plan.map((update) => ({ shipId: ship.id, ...update })))
+  if (!input.dryRun)
+    await db.insert(shipUpdates).values(plan.map((update) => ({ shipId: ship.id, ...update })))
   return { added: plan.map((update) => ({ title: update.title })) }
 }
 
 /** Manual sync for a Ship's owner; ownership is checked here against the Clerk user id. */
-export async function syncShipForOwner(slug: string, clerkUserId: string): Promise<SyncResult | { error: "not-found" | "forbidden" }> {
+export async function syncShipForOwner(
+  slug: string,
+  clerkUserId: string,
+): Promise<SyncResult | { error: "not-found" | "forbidden" }> {
   const db = getDb()
   if (!db) throw new Error("DATABASE_URL is not configured.")
   const [ship] = await db
@@ -154,10 +180,23 @@ export async function syncShipForOwner(slug: string, clerkUserId: string): Promi
   return syncShipReleases({ db, ship, repo, mode: "manual" })
 }
 
-export async function scanTopic({ dryRun, fetcher = fetch }: { dryRun: boolean; fetcher?: Fetcher }): Promise<ScanReport> {
+export async function scanTopic({
+  dryRun,
+  fetcher = fetch,
+}: {
+  dryRun: boolean
+  fetcher?: Fetcher
+}): Promise<ScanReport> {
   const db = getDb()
   if (!db) throw new Error("DATABASE_URL is not configured.")
-  const report: ScanReport = { dryRun, scanned: 0, updatesCreated: 0, updates: [], skipped: [], unmatched: [] }
+  const report: ScanReport = {
+    dryRun,
+    scanned: 0,
+    updatesCreated: 0,
+    updates: [],
+    skipped: [],
+    unmatched: [],
+  }
 
   const repos = await searchTopicRepos(fetcher)
   report.scanned = repos.length
@@ -175,12 +214,26 @@ export async function scanTopic({ dryRun, fetcher = fetch }: { dryRun: boolean; 
     .from(shipLinks)
     .innerJoin(ships, eq(ships.id, shipLinks.shipId))
     .innerJoin(members, eq(members.id, ships.ownerMemberId))
-    .where(and(eq(shipLinks.type, "repository"), inArray(sql`lower(${shipLinks.url})`, repos.map((repo) => normalizeRepoUrl(repo.html_url)))))
+    .where(
+      and(
+        eq(shipLinks.type, "repository"),
+        inArray(
+          sql`lower(${shipLinks.url})`,
+          repos.map((repo) => normalizeRepoUrl(repo.html_url)),
+        ),
+      ),
+    )
   const shipByUrl = new Map(rows.map((row) => [normalizeRepoUrl(row.url), row]))
 
   for (const repo of repos) {
     const unmatched = (reason: string) =>
-      report.unmatched.push({ repo: repo.full_name, url: repo.html_url, owner: repo.owner.login, stars: repo.stargazers_count, reason })
+      report.unmatched.push({
+        repo: repo.full_name,
+        url: repo.html_url,
+        owner: repo.owner.login,
+        stars: repo.stargazers_count,
+        reason,
+      })
     const skip = repoSkipReason(repo)
     if (skip) {
       report.skipped.push({ repo: repo.full_name, reason: skip })
@@ -200,10 +253,17 @@ export async function scanTopic({ dryRun, fetcher = fetch }: { dryRun: boolean; 
       }
       if (result.reason) {
         report.skipped.push({ repo: repo.full_name, reason: result.reason })
-        if (result.reason === "github-not-linked" || result.reason === "not-repo-owner-or-contributor") unmatched(result.reason)
+        if (
+          result.reason === "github-not-linked" ||
+          result.reason === "not-repo-owner-or-contributor"
+        )
+          unmatched(result.reason)
       }
     } catch (error) {
-      report.skipped.push({ repo: repo.full_name, reason: `error: ${error instanceof Error ? error.message : String(error)}` })
+      report.skipped.push({
+        repo: repo.full_name,
+        reason: `error: ${error instanceof Error ? error.message : String(error)}`,
+      })
     }
   }
   return report

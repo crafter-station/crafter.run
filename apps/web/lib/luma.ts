@@ -110,9 +110,7 @@ export async function fetchCrafterStationEvents(): Promise<CrafterStationEvents>
     .filter((entry) => entry.tags?.some((tag) => tag.name === CS_TAG))
     .map((entry): LumaEvent => {
       const event = entry.event
-      const tags = (entry.tags ?? [])
-        .map((tag) => tag.name)
-        .filter((name) => name !== CS_TAG)
+      const tags = (entry.tags ?? []).map((tag) => tag.name).filter((name) => name !== CS_TAG)
 
       return {
         id: entry.api_id,
@@ -134,16 +132,13 @@ export async function fetchCrafterStationEvents(): Promise<CrafterStationEvents>
   const past = events
     .filter((event) => event.startAt <= now)
     .sort((a, b) => b.startAt.valueOf() - a.startAt.valueOf())
-  const filterTags = Array.from(
-    new Set(events.flatMap((event) => event.tags)),
-  ).sort()
+  const filterTags = Array.from(new Set(events.flatMap((event) => event.tags))).sort()
 
   return { upcoming, past, all: [...upcoming, ...past], filterTags }
 }
 
 export function formatEventDate(date: Date, locale: string) {
-  const dateLocale =
-    locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "en-US"
+  const dateLocale = locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "en-US"
 
   return date.toLocaleDateString(dateLocale, {
     day: "numeric",

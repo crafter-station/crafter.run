@@ -17,11 +17,9 @@ export default async function NotFound() {
 
   return (
     <>
-
       <main className="station-not-found flex-1">
         <NotFoundView locale={locale} />
       </main>
-
     </>
   )
 }

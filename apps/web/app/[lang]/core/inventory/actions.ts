@@ -7,7 +7,13 @@ import { saveTeamAsset, verifyTeamAsset } from "@/lib/core-inventory"
 import { assetInput } from "@/lib/core-inventory-input"
 import { locales } from "@/lib/i18n"
 
-export type InventoryResult = { ok: true } | { ok: false; error: "forbidden" | "invalid" | "taken" | "failed"; fields?: Record<string, string> }
+export type InventoryResult =
+  | { ok: true }
+  | {
+      ok: false
+      error: "forbidden" | "invalid" | "taken" | "failed"
+      fields?: Record<string, string>
+    }
 
 async function coreActor() {
   const viewer = await getCoreViewer()
@@ -26,11 +32,14 @@ export async function saveAsset(input: unknown, previousSlug?: string): Promise<
   if (!(await coreActor())) return { ok: false, error: "forbidden" }
   const parsed = assetInput.safeParse(input)
   if (!parsed.success) {
-    const fields = Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]))
+    const fields = Object.fromEntries(
+      parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+    )
     return { ok: false, error: "invalid", fields }
   }
   try {
-    if (!(await saveTeamAsset(parsed.data, previousSlug))) return { ok: false, error: previousSlug ? "failed" : "taken" }
+    if (!(await saveTeamAsset(parsed.data, previousSlug)))
+      return { ok: false, error: previousSlug ? "failed" : "taken" }
   } catch (error) {
     console.warn("[inventory] save failed", error)
     return { ok: false, error: "failed" }

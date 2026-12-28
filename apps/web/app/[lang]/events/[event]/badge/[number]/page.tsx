@@ -38,10 +38,24 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const title = hotReloadText(b.shareTitle, values)
   const description = hotReloadText(b.shareDescription, values)
   const url = `https://crafter.run/${lang}/events/${event.slug}/badge/${badge.number}`
-  const image = { url: `https://crafter.run${eventBadgeImagePath(badge, "og")}`, width: BADGE_OG_WIDTH, height: BADGE_OG_HEIGHT, alt: title }
+  const image = {
+    url: `https://crafter.run${eventBadgeImagePath(badge, "og")}`,
+    width: BADGE_OG_WIDTH,
+    height: BADGE_OG_HEIGHT,
+    alt: title,
+  }
   return {
-    title, description, robots: { index: false },
-    openGraph: { title, description, url, type: "website", siteName: "Crafter Station", images: [image] },
+    title,
+    description,
+    robots: { index: false },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      siteName: "Crafter Station",
+      images: [image],
+    },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   }
 }
@@ -63,7 +77,10 @@ export default async function Page({ params }: { params: Params }) {
       <section className="hot-reload-badge-page" data-editor="">
         <HotReloadBadgeView
           design={design.design}
-          prints={{ front: eventBadgeImagePath(badge, "front"), back: eventBadgeImagePath(badge, "back") }}
+          prints={{
+            front: eventBadgeImagePath(badge, "front"),
+            back: eventBadgeImagePath(badge, "back"),
+          }}
           variant={isBadgeVariant(badge.variant) ? badge.variant : "a"}
           variants={design.variants}
           name={badge.name}
@@ -71,7 +88,8 @@ export default async function Page({ params }: { params: Params }) {
         >
           <header className="hot-reload-badge-head">
             <nav aria-label={t.agenda} className="hot-reload-caps hot-reload-crumbs">
-              <Link href={withLocale("/events", lang)}>{t.agenda}</Link> / <Link href={withLocale(`/events/${event.slug}`, lang)}>{design.name}</Link> /{" "}
+              <Link href={withLocale("/events", lang)}>{t.agenda}</Link> /{" "}
+              <Link href={withLocale(`/events/${event.slug}`, lang)}>{design.name}</Link> /{" "}
               <span aria-current="page">Nº {number}</span>
             </nav>
             <h1>{badge.name}</h1>

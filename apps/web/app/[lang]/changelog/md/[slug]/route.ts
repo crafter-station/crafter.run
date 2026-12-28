@@ -19,13 +19,19 @@ export function generateStaticParams() {
   return getSlugs().flatMap((slug) => entryLocales(slug).map((lang) => ({ lang, slug })))
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ lang: string; slug: string }> }) {
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ lang: string; slug: string }> },
+) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
   const entry = getEntry(slug, lang)
   if (!entry) notFound()
 
-  const tr = (await getTranslations({ locale: lang, namespace: "pages.changelog" })) as unknown as Tr
+  const tr = (await getTranslations({
+    locale: lang,
+    namespace: "pages.changelog",
+  })) as unknown as Tr
 
   return new Response(entryMarkdown(entry, lang, tr), {
     headers: {

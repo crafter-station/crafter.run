@@ -6,7 +6,8 @@ const es = {
   inventory: "Inventario",
   brandStudio: "Brand Studio",
   indexTitle: "Lo que hablamos como core.",
-  indexDescription: "Resúmenes y transcripts de cada reunión del core, con dueños y pendientes. Solo lo ven los 10 de crafter.run/team.",
+  indexDescription:
+    "Resúmenes y transcripts de cada reunión del core, con dueños y pendientes. Solo lo ven los 10 de crafter.run/team.",
   count: (n: number) => (n === 1 ? "1 reunión" : `${n} reuniones`),
   empty: "Todavía no hay reuniones guardadas.",
   unavailable: "No pudimos leer las reuniones ahora. Prueba de nuevo en un rato.",
@@ -22,7 +23,8 @@ const es = {
   back: "Todas las reuniones",
   lockedEyebrow: "Solo Core",
   lockedTitle: "Esto es del core.",
-  lockedBody: "Las reuniones del core son privadas. Entra con la cuenta de GitHub que figura en crafter.run/team.",
+  lockedBody:
+    "Las reuniones del core son privadas. Entra con la cuenta de GitHub que figura en crafter.run/team.",
   signIn: "Entrar",
   you: "Tú",
   signedInAs: "Entraste como",
@@ -38,7 +40,8 @@ const en: typeof es = {
   inventory: "Inventory",
   brandStudio: "Brand Studio",
   indexTitle: "What we talked about as the core.",
-  indexDescription: "Summaries and transcripts of every core meeting, with owners and open items. Only the 10 people on crafter.run/team can see them.",
+  indexDescription:
+    "Summaries and transcripts of every core meeting, with owners and open items. Only the 10 people on crafter.run/team can see them.",
   count: (n) => (n === 1 ? "1 meeting" : `${n} meetings`),
   empty: "No meetings saved yet.",
   unavailable: "We couldn't read the meetings right now. Try again in a while.",
@@ -54,7 +57,8 @@ const en: typeof es = {
   back: "All meetings",
   lockedEyebrow: "Core only",
   lockedTitle: "This belongs to the core.",
-  lockedBody: "Core meetings are private. Sign in with the GitHub account listed on crafter.run/team.",
+  lockedBody:
+    "Core meetings are private. Sign in with the GitHub account listed on crafter.run/team.",
   signIn: "Sign in",
   you: "You",
   signedInAs: "Signed in as",

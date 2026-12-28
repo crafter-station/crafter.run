@@ -1,7 +1,15 @@
 "use client"
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react"
-import { ChevronDown, ChevronUp, Loader2, MessageSquareText, Radio, Send, Sparkles } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
+import {
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  MessageSquareText,
+  Radio,
+  Send,
+  Sparkles,
+} from "lucide-react"
 import { PortalProvider, useChannel } from "@portalsdk/react"
 
 import { Button } from "@/components/ui/button"
@@ -115,37 +123,43 @@ function WorkshopQuestionsBoardContent({
   const [, startVoteTransition] = useTransition()
   const voterIdRef = useRef<string | null>(null)
 
-  const loadBoard = useEffectEvent(async (signal?: AbortSignal, showLoading = false) => {
-    if (showLoading) {
-      setIsLoading(true)
-    }
-
-    const response = await fetch(`/api/workshop-questions?board=${encodeURIComponent(boardSlug)}`, {
-      signal,
-    }).catch((error) => {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return null
+  const loadBoard = useCallback(
+    async (signal?: AbortSignal, showLoading = false) => {
+      if (showLoading) {
+        setIsLoading(true)
       }
 
-      throw error
-    })
+      const response = await fetch(
+        `/api/workshop-questions?board=${encodeURIComponent(boardSlug)}`,
+        {
+          signal,
+        },
+      ).catch((error) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return null
+        }
 
-    if (!response) {
-      return
-    }
+        throw error
+      })
 
-    const data = await response.json()
+      if (!response) {
+        return
+      }
 
-    if (!response.ok) {
-      setMessage(data.error ?? "Could not load the questions.")
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMessage(data.error ?? "Could not load the questions.")
+        setIsLoading(false)
+        return
+      }
+
+      setQuestions(data.questions ?? [])
+      setVotes(data.votes ?? [])
       setIsLoading(false)
-      return
-    }
-
-    setQuestions(data.questions ?? [])
-    setVotes(data.votes ?? [])
-    setIsLoading(false)
-  })
+    },
+    [boardSlug],
+  )
 
   const { status: realtimeStatus } = useChannel<WorkshopQuestionRealtimeEvent>({
     channelId: workshopQuestionsChannelId(boardSlug),
@@ -188,7 +202,7 @@ function WorkshopQuestionsBoardContent({
     return () => {
       controller.abort()
     }
-  }, [boardSlug])
+  }, [boardSlug, loadBoard])
 
   function submitQuestion(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -211,7 +225,10 @@ function WorkshopQuestionsBoardContent({
       setQuestion("")
       setContext("")
       setDialogOpen(false)
-      setQuestions((current) => [data.question, ...current.filter((item) => item.id !== data.question.id)])
+      setQuestions((current) => [
+        data.question,
+        ...current.filter((item) => item.id !== data.question.id),
+      ])
       setMessage("Question received. Vote totals will update live as attendees prioritize it.")
     })
   }
@@ -232,7 +249,9 @@ function WorkshopQuestionsBoardContent({
     }
 
     setVotes((current) => {
-      const withoutVote = current.filter((vote) => !(vote.question_id === item.id && vote.voter_id === voterId))
+      const withoutVote = current.filter(
+        (vote) => !(vote.question_id === item.id && vote.voter_id === voterId),
+      )
 
       return nextActive ? [...withoutVote, optimisticVote] : withoutVote
     })
@@ -248,7 +267,9 @@ function WorkshopQuestionsBoardContent({
       if (!response.ok) {
         setMessage(data.error ?? "Could not update your vote.")
         setVotes((current) => {
-          const withoutVote = current.filter((vote) => !(vote.question_id === item.id && vote.voter_id === voterId))
+          const withoutVote = current.filter(
+            (vote) => !(vote.question_id === item.id && vote.voter_id === voterId),
+          )
 
           return item.hasVoted ? [...withoutVote, optimisticVote] : withoutVote
         })
@@ -329,7 +350,9 @@ function WorkshopQuestionsBoardContent({
             </Button>
 
             {message ? (
-              <p className="mt-4 border border-line bg-background/80 p-3 text-sm text-muted-foreground">{message}</p>
+              <p className="mt-4 border border-line bg-background/80 p-3 text-sm text-muted-foreground">
+                {message}
+              </p>
             ) : null}
           </form>
         </DialogContent>
@@ -339,10 +362,17 @@ function WorkshopQuestionsBoardContent({
         <div className="flex flex-col justify-between gap-4 border-b border-line p-4 md:flex-row md:items-center md:p-6">
           <div>
             <div className="home-label inline-flex items-center gap-2">
-              <Radio className={cn("h-3.5 w-3.5", realtimeStatus === "ready" ? "text-emerald-300" : "text-muted-foreground")} />
+              <Radio
+                className={cn(
+                  "h-3.5 w-3.5",
+                  realtimeStatus === "ready" ? "text-emerald-300" : "text-muted-foreground",
+                )}
+              />
               Realtime Q&A queue
             </div>
-            <h2 className="mt-2 font-[family-name:var(--font-crafter)] text-xl font-medium tracking-tight sm:text-2xl">{heading}</h2>
+            <h2 className="mt-2 font-[family-name:var(--font-crafter)] text-xl font-medium tracking-tight sm:text-2xl">
+              {heading}
+            </h2>
           </div>
           <div className="w-fit border border-line px-3 py-2 text-sm text-muted-foreground md:w-auto">
             {board.length} questions · {votes.length} votes
@@ -363,7 +393,10 @@ function WorkshopQuestionsBoardContent({
           ) : (
             board.map((item, index) => {
               return (
-                <article key={item.id} className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 p-3 transition-colors hover:bg-primary/3 sm:gap-4 sm:p-4 md:grid-cols-[72px_minmax(0,1fr)] md:p-6">
+                <article
+                  key={item.id}
+                  className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 p-3 transition-colors hover:bg-primary/3 sm:gap-4 sm:p-4 md:grid-cols-[72px_minmax(0,1fr)] md:p-6"
+                >
                   <button
                     type="button"
                     onClick={() => toggleVote(item)}
@@ -392,7 +425,9 @@ function WorkshopQuestionsBoardContent({
                           <span>·</span>
                         </>
                       ) : null}
-                      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString()}</time>
+                      <time dateTime={item.created_at}>
+                        {new Date(item.created_at).toLocaleDateString()}
+                      </time>
                     </div>
                     <p className="wrap-break-word text-lg font-semibold leading-7 text-foreground sm:text-xl md:text-2xl">
                       {item.question}

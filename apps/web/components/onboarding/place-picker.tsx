@@ -18,12 +18,27 @@ import { fill } from "@/lib/onboarding-copy"
 import { placeFromCity, placeFromCountry, placeLabel, type Place } from "@/lib/place"
 
 const POPULAR: [string, string][] = [
-  ["Lima", "PE"], ["Buenos Aires", "AR"], ["Mexico City", "MX"], ["Bogotá", "CO"], ["Santiago", "CL"], ["Madrid", "ES"],
+  ["Lima", "PE"],
+  ["Buenos Aires", "AR"],
+  ["Mexico City", "MX"],
+  ["Bogotá", "CO"],
+  ["Santiago", "CL"],
+  ["Madrid", "ES"],
 ]
 
-type Option = { value: string; label: string; flag: string; detail?: string; place: Place | null; custom?: string }
+type Option = {
+  value: string
+  label: string
+  flag: string
+  detail?: string
+  place: Place | null
+  custom?: string
+}
 
-function cityOption(city: { city: string; region: string | null; countryCode: string }, locale: string): Option {
+function cityOption(
+  city: { city: string; region: string | null; countryCode: string },
+  locale: string,
+): Option {
   const place = placeFromCity(city)
   return {
     value: `city:${city.city}|${city.countryCode}`,
@@ -39,7 +54,9 @@ function useOptions(query: string, locale: string, copy: OnboardingCopy["where"]
     const q = query.trim()
     if (!q) {
       const popular = POPULAR.flatMap(([name, code]) => {
-        const hit = searchProfileCities(name, 6).find((city) => city.city === name && city.countryCode === code)
+        const hit = searchProfileCities(name, 6).find(
+          (city) => city.city === name && city.countryCode === code,
+        )
         return hit ? [cityOption(hit, locale)] : []
       })
       return { groups: [{ label: copy.popular, options: popular }] }
@@ -47,7 +64,11 @@ function useOptions(query: string, locale: string, copy: OnboardingCopy["where"]
     const folded = foldText(q)
     const cities = searchProfileCities(q, 6).map((city) => cityOption(city, locale))
     const countries = orderedCountries(locale)
-      .filter((country) => foldText(country.name).includes(folded) || foldText(localizedCountryName(country.code, "en")).includes(folded))
+      .filter(
+        (country) =>
+          foldText(country.name).includes(folded) ||
+          foldText(localizedCountryName(country.code, "en")).includes(folded),
+      )
       .slice(0, 4)
       .map<Option>((country) => ({
         value: `country:${country.code}`,
@@ -56,7 +77,17 @@ function useOptions(query: string, locale: string, copy: OnboardingCopy["where"]
         place: placeFromCountry(country.code),
       }))
     const exact = cities.some((city) => foldText(city.label) === folded)
-    const custom: Option[] = exact ? [] : [{ value: `custom:${q}`, label: fill(copy.useTyped, { q }), flag: "", place: null, custom: q }]
+    const custom: Option[] = exact
+      ? []
+      : [
+          {
+            value: `custom:${q}`,
+            label: fill(copy.useTyped, { q }),
+            flag: "",
+            place: null,
+            custom: q,
+          },
+        ]
     return {
       groups: [
         { label: copy.cities, options: cities },
@@ -115,7 +146,12 @@ export function PlacePicker({
           label={copy.pickCountry}
           autoFocus
           onPick={(code) => {
-            onChange({ city: typedCity, region: null, country: placeFromCountry(code).country, countryCode: code })
+            onChange({
+              city: typedCity,
+              region: null,
+              country: placeFromCountry(code).country,
+              countryCode: code,
+            })
             setTypedCity(null)
           }}
         />
@@ -127,7 +163,14 @@ export function PlacePicker({
     return (
       <div className="ob-place-chip">
         <span aria-hidden="true">{countryCodeToFlagEmoji(value.countryCode) ?? "\u{1F4CD}"}</span>
-        <span>{placeLabel({ ...value, country: value.countryCode ? localizedCountryName(value.countryCode, locale) : value.country })}</span>
+        <span>
+          {placeLabel({
+            ...value,
+            country: value.countryCode
+              ? localizedCountryName(value.countryCode, locale)
+              : value.country,
+          })}
+        </span>
         <button type="button" aria-label={`${copy.clear}: ${label}`} onClick={() => onChange(null)}>
           <X aria-hidden="true" />
         </button>
@@ -149,7 +192,12 @@ export function PlacePicker({
       <div className="ob-place">
         <div className="ob-place-input">
           <Search aria-hidden="true" />
-          <ComboboxInput aria-label={label} placeholder={copy.search} autoFocus={autoFocus} autoComplete="off" />
+          <ComboboxInput
+            aria-label={label}
+            placeholder={copy.search}
+            autoFocus={autoFocus}
+            autoComplete="off"
+          />
         </div>
       </div>
       <ComboboxContent className="ob-place-list">
@@ -159,8 +207,15 @@ export function PlacePicker({
             <div key={group.label || "custom"} role="group" aria-label={group.label || undefined}>
               {group.label ? <div className="ob-place-group">{group.label}</div> : null}
               {group.options.map((option) => (
-                <ComboboxItem key={option.value} value={option.value} label={option.label} className="ob-place-item">
-                  <span className="ob-place-flag" aria-hidden="true">{option.flag || <MapPin size={17} />}</span>
+                <ComboboxItem
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  className="ob-place-item"
+                >
+                  <span className="ob-place-flag" aria-hidden="true">
+                    {option.flag || <MapPin size={17} />}
+                  </span>
                   {option.label}
                   {option.detail ? <small>{option.detail}</small> : null}
                 </ComboboxItem>
@@ -190,7 +245,9 @@ function CountryPicker({
   const countries = useMemo(() => {
     const folded = foldText(query)
     const list = orderedCountries(locale)
-    return (folded ? list.filter((country) => foldText(country.name).includes(folded)) : list).slice(0, 40)
+    return (
+      folded ? list.filter((country) => foldText(country.name).includes(folded)) : list
+    ).slice(0, 40)
   }, [locale, query])
   return (
     <Combobox
@@ -205,14 +262,26 @@ function CountryPicker({
     >
       <div className="ob-place-input">
         <MapPin aria-hidden="true" />
-        <ComboboxInput aria-label={label} placeholder={label} autoFocus={autoFocus} autoComplete="off" />
+        <ComboboxInput
+          aria-label={label}
+          placeholder={label}
+          autoFocus={autoFocus}
+          autoComplete="off"
+        />
       </div>
       <ComboboxContent className="ob-place-list">
         <ComboboxEmpty>{copy.noMatch}</ComboboxEmpty>
         <ComboboxList>
           {countries.map((country) => (
-            <ComboboxItem key={country.code} value={`country:${country.code}`} label={country.name} className="ob-place-item">
-              <span className="ob-place-flag" aria-hidden="true">{countryCodeToFlagEmoji(country.code)}</span>
+            <ComboboxItem
+              key={country.code}
+              value={`country:${country.code}`}
+              label={country.name}
+              className="ob-place-item"
+            >
+              <span className="ob-place-flag" aria-hidden="true">
+                {countryCodeToFlagEmoji(country.code)}
+              </span>
               {country.name}
             </ComboboxItem>
           ))}

@@ -7,10 +7,25 @@ import { MakerAvatar } from "@/components/ships/ship-meta"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Maker } from "@/lib/ships-showcase"
 
-export type MakersLabels = { wall: string; core: string; crew: string; you: string; publish: string; ships: Record<string, string> }
+export type MakersLabels = {
+  wall: string
+  core: string
+  crew: string
+  you: string
+  publish: string
+  ships: Record<string, string>
+}
 
 /** Everyone who has shipped, as faces. Core and Crew carry a ring; the last seat invites the reader. */
-export function MakersWall({ makers, locale, labels }: { makers: Maker[]; locale: string; labels: MakersLabels }) {
+export function MakersWall({
+  makers,
+  locale,
+  labels,
+}: {
+  makers: Maker[]
+  locale: string
+  labels: MakersLabels
+}) {
   return (
     <div className="ships-makers">
       <ul aria-label={labels.wall}>
@@ -18,7 +33,13 @@ export function MakersWall({ makers, locale, labels }: { makers: Maker[]; locale
           <li key={maker.handle}>
             <Tooltip>
               <TooltipTrigger
-                render={<Link href={`/${locale}/crafters/${maker.handle}`} className="ships-maker" data-kind={maker.affiliation ?? undefined} />}
+                render={
+                  <Link
+                    href={`/${locale}/crafters/${maker.handle}`}
+                    className="ships-maker"
+                    data-kind={maker.affiliation ?? undefined}
+                  />
+                }
                 aria-label={`${maker.displayName}, ${labels.ships[maker.handle]}`}
               >
                 <MakerAvatar owner={maker} />
@@ -32,7 +53,11 @@ export function MakersWall({ makers, locale, labels }: { makers: Maker[]; locale
           </li>
         ))}
         <li>
-          <Link href={`/${locale}/ships/new`} className="ships-maker ships-maker-you" aria-label={labels.publish}>
+          <Link
+            href={`/${locale}/ships/new`}
+            className="ships-maker ships-maker-you"
+            aria-label={labels.publish}
+          >
             <Plus aria-hidden="true" />
           </Link>
         </li>

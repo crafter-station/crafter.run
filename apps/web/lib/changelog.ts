@@ -53,9 +53,15 @@ const frontmatterSchema = changelogFrontmatterSchema.extend({
     for (const id of ids) {
       const member = getTeamMember(id)
       if (!member) {
-        ctx.addIssue({ code: "custom", message: `unknown crafter "${id}"; usernames come from lib/team.ts` })
+        ctx.addIssue({
+          code: "custom",
+          message: `unknown crafter "${id}"; usernames come from lib/team.ts`,
+        })
       } else if (member.alumni) {
-        ctx.addIssue({ code: "custom", message: `crafter "${id}" is alumni and cannot be credited` })
+        ctx.addIssue({
+          code: "custom",
+          message: `crafter "${id}" is alumni and cannot be credited`,
+        })
       }
     }
   }),
@@ -87,7 +93,9 @@ export function parseEntry(
   const [, fileDate, slug, locale] = match as unknown as [string, string, string, string]
 
   if (CHANGELOG_RESERVED_SLUGS.has(slug)) {
-    throw new Error(`Changelog slug "${slug}" is reserved by a changelog route; rename "${filename}".`)
+    throw new Error(
+      `Changelog slug "${slug}" is reserved by a changelog route; rename "${filename}".`,
+    )
   }
   if (!(CHANGELOG_LOCALES as readonly string[]).includes(locale)) {
     throw new Error(
@@ -107,12 +115,18 @@ export function parseEntry(
     )
   }
   if (parsed.data.date !== fileDate) {
-    throw new Error(`"${filename}": frontmatter date ${parsed.data.date} does not match the filename date ${fileDate}.`)
+    throw new Error(
+      `"${filename}": frontmatter date ${parsed.data.date} does not match the filename date ${fileDate}.`,
+    )
   }
   // Media referenced from the body (Figure, Clip, posters) must ship too.
-  const bodyAssets = [...content.matchAll(/(?:src|poster)="(\/changelog\/[^"]+)"/g)].map((match) => match[1])
+  const bodyAssets = [...content.matchAll(/(?:src|poster)="(\/changelog\/[^"]+)"/g)].map(
+    (match) => match[1],
+  )
   // An entry with a cover also ships its social card, built by generate-changelog-covers.
-  const socialCard = parsed.data.image ? changelogSocialCard(slug, locale as ChangelogLocale) : undefined
+  const socialCard = parsed.data.image
+    ? changelogSocialCard(slug, locale as ChangelogLocale)
+    : undefined
   for (const asset of [parsed.data.image, socialCard, parsed.data.video, ...bodyAssets]) {
     if (asset && !assetExists(asset)) {
       throw new Error(`"${filename}" references ${asset}, which does not exist under public/.`)
@@ -129,7 +143,9 @@ export function parseEntry(
 }
 
 /** Sorts newest first, then `order` (highest first), then slug for stability. */
-export function sortEntries<T extends { date: string; order?: number; slug: string }>(entries: T[]): T[] {
+export function sortEntries<T extends { date: string; order?: number; slug: string }>(
+  entries: T[],
+): T[] {
   return entries.sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date)
     if ((a.order ?? 0) !== (b.order ?? 0)) return (b.order ?? 0) - (a.order ?? 0)
@@ -152,7 +168,9 @@ export function assertConsistent(entries: readonly ChangelogEntry[]): void {
       )
     }
     if ((first.order ?? 0) !== (entry.order ?? 0)) {
-      throw new Error(`Changelog slug "${entry.slug}" has a different order in ${first.locale} and ${entry.locale}.`)
+      throw new Error(
+        `Changelog slug "${entry.slug}" has a different order in ${first.locale} and ${entry.locale}.`,
+      )
     }
   }
 }
@@ -160,7 +178,9 @@ export function assertConsistent(entries: readonly ChangelogEntry[]): void {
 function contentDir(): string {
   // `bun test` runs from the repo root; Next runs from apps/web.
   const here = path.join(process.cwd(), "content", "changelog")
-  return fs.existsSync(here) ? here : path.join(process.cwd(), "apps", "web", "content", "changelog")
+  return fs.existsSync(here)
+    ? here
+    : path.join(process.cwd(), "apps", "web", "content", "changelog")
 }
 
 function publicDir(): string {
@@ -176,12 +196,16 @@ function readAll(): ChangelogEntry[] {
   // checked where it exists: build, dev and tests. Static permalinks render at
   // build time, which keeps a missing asset a build failure.
   const root = publicDir()
-  const assetExists = fs.existsSync(root) ? (asset: string) => fs.existsSync(path.join(root, asset)) : () => true
+  const assetExists = fs.existsSync(root)
+    ? (asset: string) => fs.existsSync(path.join(root, asset))
+    : () => true
   const entries = fs
     .readdirSync(dir)
     .sort()
     .filter((filename) => filename.endsWith(".mdx"))
-    .map((filename) => parseEntry(filename, fs.readFileSync(path.join(dir, filename), "utf8"), assetExists))
+    .map((filename) =>
+      parseEntry(filename, fs.readFileSync(path.join(dir, filename), "utf8"), assetExists),
+    )
 
   assertConsistent(entries)
   return sortEntries(entries)
@@ -212,7 +236,11 @@ export function getSlugs(): string[] {
 }
 
 export function entryLocales(slug: string): Locale[] {
-  const written = new Set(allEntries().filter((entry) => entry.slug === slug).map((entry) => entry.locale))
+  const written = new Set(
+    allEntries()
+      .filter((entry) => entry.slug === slug)
+      .map((entry) => entry.locale),
+  )
   return locales.filter((locale) => written.has(locale as ChangelogLocale))
 }
 
@@ -226,33 +254,48 @@ export function getIndexEntries(locale: Locale): ChangelogEntry[] {
   })
 }
 
-export function filterByArea<T extends { area: ChangelogArea }>(entries: readonly T[], area: ChangelogArea | undefined): T[] {
+export function filterByArea<T extends { area: ChangelogArea }>(
+  entries: readonly T[],
+  area: ChangelogArea | undefined,
+): T[] {
   return area ? entries.filter((entry) => entry.area === area) : [...entries]
 }
 
 export function parseArea(value: string | string[] | undefined): ChangelogArea | undefined {
   const first = Array.isArray(value) ? value[0] : value
-  return (CHANGELOG_AREAS as readonly string[]).includes(first ?? "") ? (first as ChangelogArea) : undefined
+  return (CHANGELOG_AREAS as readonly string[]).includes(first ?? "")
+    ? (first as ChangelogArea)
+    : undefined
 }
 
 /** Neighbours in the unfiltered timeline: `newer` is the one above, `older` the one below. */
 export function getNeighbors(slug: string, locale: Locale) {
   const list = getIndexEntries(locale)
   const index = list.findIndex((entry) => entry.slug === slug)
-  return { newer: index > 0 ? list[index - 1] : undefined, older: index >= 0 ? list[index + 1] : undefined }
+  return {
+    newer: index > 0 ? list[index - 1] : undefined,
+    older: index >= 0 ? list[index + 1] : undefined,
+  }
 }
 
 export function entryLanguageAlternates(slug: string): Record<string, string> {
   const written = entryLocales(slug)
   const fallback = written.includes(defaultLocale) ? defaultLocale : written[0]!
   return {
-    ...Object.fromEntries(written.map((locale) => [locale, localizedUrl(`/changelog/${slug}`, locale)])),
+    ...Object.fromEntries(
+      written.map((locale) => [locale, localizedUrl(`/changelog/${slug}`, locale)]),
+    ),
     "x-default": localizedUrl(`/changelog/${slug}`, fallback),
   }
 }
 
 export function changelogUpdated(): string {
-  return allEntries().map((entry) => entry.date).sort().at(-1) ?? "1970-01-01"
+  return (
+    allEntries()
+      .map((entry) => entry.date)
+      .sort()
+      .at(-1) ?? "1970-01-01"
+  )
 }
 
 /** Crafter ids that appear in at least one entry, for display. */

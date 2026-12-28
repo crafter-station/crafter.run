@@ -19,8 +19,15 @@ export async function JoinCallout({ locale }: { locale: Locale }) {
           <div>
             <p className="leading-relaxed text-muted-foreground">{t("joinBody")}</p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <a className="hero-cta" href={`mailto:${JOIN_EMAIL}?subject=${encodeURIComponent(t("joinSubject"))}`}>{t("joinAction")}</a>
-              <Link href={withLocale("/oss#contribute", locale)} className="home-secondary-link">{participationCopy[locale].team.contribute}</Link>
+              <a
+                className="hero-cta"
+                href={`mailto:${JOIN_EMAIL}?subject=${encodeURIComponent(t("joinSubject"))}`}
+              >
+                {t("joinAction")}
+              </a>
+              <Link href={withLocale("/oss#contribute", locale)} className="home-secondary-link">
+                {participationCopy[locale].team.contribute}
+              </Link>
             </div>
           </div>
         </div>

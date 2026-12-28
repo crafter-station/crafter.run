@@ -40,12 +40,19 @@ export async function isTrustedPublisher(
 }
 
 /** Trusted Ships go live unless automated moderation could not run; everything else waits for an admin. */
-export function publishStatus(trusted: boolean, moderation: { review: boolean }): "published" | "pending" {
+export function publishStatus(
+  trusted: boolean,
+  moderation: { review: boolean },
+): "published" | "pending" {
   return trusted && !moderation.review ? "published" : "pending"
 }
 
 /** Tells the team a Ship is waiting, when SHIPS_REVIEW_WEBHOOK_URL is set. Never fails the publish. */
-export async function notifyShipReview(ship: ShipDetail, reason: string, send: typeof fetch = fetch) {
+export async function notifyShipReview(
+  ship: ShipDetail,
+  reason: string,
+  send: typeof fetch = fetch,
+) {
   const url = process.env.SHIPS_REVIEW_WEBHOOK_URL
   if (!url) return
   const reviewUrl = `${process.env.WEB_URL ?? "https://crafter.run"}/en/admin/ships`
@@ -54,7 +61,12 @@ export async function notifyShipReview(ship: ShipDetail, reason: string, send: t
     await send(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, ship: { slug: ship.slug, name: ship.name, owner: ship.owner.handle }, reason, reviewUrl }),
+      body: JSON.stringify({
+        text,
+        ship: { slug: ship.slug, name: ship.name, owner: ship.owner.handle },
+        reason,
+        reviewUrl,
+      }),
       signal: AbortSignal.timeout(3000),
     })
   } catch (error) {

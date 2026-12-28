@@ -31,7 +31,13 @@ export const products: Product[] = [
     name: "Ojito",
     url: "https://ojito.dev",
     platform: "macOS",
-    status: { en: "Private beta", es: "Beta privada", pt: "Beta privado", zh: "内测中", ja: "プライベートベータ" },
+    status: {
+      en: "Private beta",
+      es: "Beta privada",
+      pt: "Beta privado",
+      zh: "内测中",
+      ja: "プライベートベータ",
+    },
     tagline: {
       en: "Everything you saw, one ⌘⌘ away.",
       es: "Todo lo que viste, a un ⌘⌘.",
@@ -47,13 +53,35 @@ export const products: Product[] = [
       ja: "画面に表示されているものを内容ごと保存し、コーディングエージェントが読めるようにするメニューバーアプリ。",
     },
     features: {
-      en: ["⌘⌘ saves the whole thing, not a screenshot", "⌥⌥ finds it by what it said", "One MCP for any coding agent"],
-      es: ["⌘⌘ guarda todo el contenido, no solo un screenshot", "⌥⌥ lo encuentra por lo que decía", "Un MCP para cualquier agente de código"],
-      pt: ["⌘⌘ salva o conteúdo inteiro, não só um screenshot", "⌥⌥ encontra pelo que dizia", "Um MCP para qualquer agente de código"],
+      en: [
+        "⌘⌘ saves the whole thing, not a screenshot",
+        "⌥⌥ finds it by what it said",
+        "One MCP for any coding agent",
+      ],
+      es: [
+        "⌘⌘ guarda todo el contenido, no solo un screenshot",
+        "⌥⌥ lo encuentra por lo que decía",
+        "Un MCP para cualquier agente de código",
+      ],
+      pt: [
+        "⌘⌘ salva o conteúdo inteiro, não só um screenshot",
+        "⌥⌥ encontra pelo que dizia",
+        "Um MCP para qualquer agente de código",
+      ],
       zh: ["⌘⌘ 保存完整内容，而不只是截图", "⌥⌥ 按内容找到它", "一个 MCP，适配任何编程代理"],
-      ja: ["⌘⌘ でスクリーンショットではなく内容ごと保存", "⌥⌥ で書かれていた言葉から探せる", "どのコーディングエージェントにも使える MCP"],
+      ja: [
+        "⌘⌘ でスクリーンショットではなく内容ごと保存",
+        "⌥⌥ で書かれていた言葉から探せる",
+        "どのコーディングエージェントにも使える MCP",
+      ],
     },
-    cta: { en: "Join the beta", es: "Únete a la beta", pt: "Entre no beta", zh: "加入内测", ja: "ベータに参加" },
+    cta: {
+      en: "Join the beta",
+      es: "Únete a la beta",
+      pt: "Entre no beta",
+      zh: "加入内测",
+      ja: "ベータに参加",
+    },
     entityId: "https://ojito.dev/#app",
     price: "39",
     maker: { name: "Railly Hugo", id: "https://www.railly.dev/#person", url: "https://railly.dev" },
@@ -63,7 +91,13 @@ export const products: Product[] = [
     name: "Maca",
     url: "https://maca.sh",
     platform: "macOS",
-    status: { en: "Free to start", es: "Gratis para empezar", pt: "Grátis para começar", zh: "免费开始", ja: "無料で始められます" },
+    status: {
+      en: "Free to start",
+      es: "Gratis para empezar",
+      pt: "Grátis para começar",
+      zh: "免费开始",
+      ja: "無料で始められます",
+    },
     tagline: {
       en: "Hold Fn, speak, and your words are typed anywhere.",
       es: "Mantén Fn, habla, y tus palabras se escriben donde estés.",
@@ -79,20 +113,48 @@ export const products: Product[] = [
       ja: "Mac のための音声入力。聞き取って言葉を整え、カーソルの位置に仕上がったテキストを貼り付けます。",
     },
     features: {
-      en: ["One hotkey: hold to speak, release to paste", "Works in every app on your Mac", "Cleans up filler and delivers what you meant"],
-      es: ["Un solo atajo: mantén para hablar, suelta para pegar", "Funciona en todas las apps de tu Mac", "Limpia las muletillas y entrega lo que querías decir"],
-      pt: ["Um atalho: segure para falar, solte para colar", "Funciona em todos os apps do seu Mac", "Limpa as hesitações e entrega o que você quis dizer"],
+      en: [
+        "One hotkey: hold to speak, release to paste",
+        "Works in every app on your Mac",
+        "Cleans up filler and delivers what you meant",
+      ],
+      es: [
+        "Un solo atajo: mantén para hablar, suelta para pegar",
+        "Funciona en todas las apps de tu Mac",
+        "Limpia las muletillas y entrega lo que querías decir",
+      ],
+      pt: [
+        "Um atalho: segure para falar, solte para colar",
+        "Funciona em todos os apps do seu Mac",
+        "Limpa as hesitações e entrega o que você quis dizer",
+      ],
       zh: ["一个快捷键：按住说话，松开粘贴", "适用于 Mac 上的所有应用", "去除口头禅，表达你的本意"],
-      ja: ["ひとつのキー：押して話し、離して貼り付け", "Mac のすべてのアプリで使えます", "言いよどみを整えて、伝えたい内容に"],
+      ja: [
+        "ひとつのキー：押して話し、離して貼り付け",
+        "Mac のすべてのアプリで使えます",
+        "言いよどみを整えて、伝えたい内容に",
+      ],
     },
-    cta: { en: "Try Maca", es: "Probar Maca", pt: "Experimentar Maca", zh: "试用 Maca", ja: "Maca を試す" },
+    cta: {
+      en: "Try Maca",
+      es: "Probar Maca",
+      pt: "Experimentar Maca",
+      zh: "试用 Maca",
+      ja: "Maca を試す",
+    },
   },
   {
     slug: "muelle",
     name: "Muelle",
     url: "https://muelle.crafter.run",
     platform: "Windows",
-    status: { en: "Open source", es: "Open source", pt: "Open source", zh: "开源", ja: "オープンソース" },
+    status: {
+      en: "Open source",
+      es: "Open source",
+      pt: "Open source",
+      zh: "开源",
+      ja: "オープンソース",
+    },
     tagline: {
       en: "The macOS Dock, made for Windows.",
       es: "El Dock de macOS, hecho para Windows.",
@@ -108,25 +170,86 @@ export const products: Product[] = [
       ja: "Rust で書かれた Windows 10 と 11 向けの無料 Dock。タスクバーをカーソルの下で拡大するアイコンに置き換え、メニューバーに AI プランの使用量を表示します。",
     },
     features: {
-      en: ["Genie effect and live window thumbnails", "Claude Code, Codex and Gemini limits in the menu bar", "MIT licensed, the taskbar comes back when it quits"],
-      es: ["Efecto Genie y miniaturas en vivo de ventanas", "Límites de Claude Code, Codex y Gemini en la barra de menú", "Licencia MIT, la barra de tareas vuelve al cerrarlo"],
-      pt: ["Efeito Genie e miniaturas de janelas ao vivo", "Limites do Claude Code, Codex e Gemini na barra de menus", "Licença MIT, a barra de tarefas volta ao fechar"],
-      zh: ["神灯效果与实时窗口缩略图", "菜单栏显示 Claude Code、Codex 和 Gemini 用量", "MIT 许可，退出后任务栏自动恢复"],
-      ja: ["ジニーエフェクトとライブのウィンドウサムネイル", "Claude Code、Codex、Gemini の上限をメニューバーに表示", "MIT ライセンス、終了するとタスクバーが戻ります"],
+      en: [
+        "Genie effect and live window thumbnails",
+        "Claude Code, Codex and Gemini limits in the menu bar",
+        "MIT licensed, the taskbar comes back when it quits",
+      ],
+      es: [
+        "Efecto Genie y miniaturas en vivo de ventanas",
+        "Límites de Claude Code, Codex y Gemini en la barra de menú",
+        "Licencia MIT, la barra de tareas vuelve al cerrarlo",
+      ],
+      pt: [
+        "Efeito Genie e miniaturas de janelas ao vivo",
+        "Limites do Claude Code, Codex e Gemini na barra de menus",
+        "Licença MIT, a barra de tarefas volta ao fechar",
+      ],
+      zh: [
+        "神灯效果与实时窗口缩略图",
+        "菜单栏显示 Claude Code、Codex 和 Gemini 用量",
+        "MIT 许可，退出后任务栏自动恢复",
+      ],
+      ja: [
+        "ジニーエフェクトとライブのウィンドウサムネイル",
+        "Claude Code、Codex、Gemini の上限をメニューバーに表示",
+        "MIT ライセンス、終了するとタスクバーが戻ります",
+      ],
     },
-    cta: { en: "Download Muelle", es: "Descargar Muelle", pt: "Baixar Muelle", zh: "下载 Muelle", ja: "Muelle をダウンロード" },
+    cta: {
+      en: "Download Muelle",
+      es: "Descargar Muelle",
+      pt: "Baixar Muelle",
+      zh: "下载 Muelle",
+      ja: "Muelle をダウンロード",
+    },
     entityId: "https://muelle.crafter.run/#app",
     price: "0",
-    maker: { name: "Cristian Olivera Chávez", id: "https://crafter.run/en/team/cristianolivera1#person", url: "https://crafter.run/en/team/cristianolivera1" },
+    maker: {
+      name: "Cristian Olivera Chávez",
+      id: "https://crafter.run/en/team/cristianolivera1#person",
+      url: "https://crafter.run/en/team/cristianolivera1",
+    },
     repository: "https://github.com/crafter-station/Muelle",
     license: "MIT",
   },
 ]
 
-export const productsCopy: Record<Locale, { name: string; eyebrow: string; title: string; description: string }> = {
-  en: { name: "Products", eyebrow: "Products", title: "Tools we build and use every day.", description: "Apps made at Crafter Station for people who work with their computer and their agents." },
-  es: { name: "Productos", eyebrow: "Productos", title: "Herramientas que construimos y usamos a diario.", description: "Apps hechas en Crafter Station para quienes trabajan con su computadora y sus agentes." },
-  pt: { name: "Produtos", eyebrow: "Produtos", title: "Ferramentas que construímos e usamos todos os dias.", description: "Apps feitos na Crafter Station para quem trabalha com o computador e com seus agentes." },
-  zh: { name: "产品", eyebrow: "产品", title: "我们打造并每天使用的工具。", description: "Crafter Station 为与电脑和代理协作的人打造的应用。" },
-  ja: { name: "プロダクト", eyebrow: "プロダクト", title: "私たちが作り、毎日使っているツール。", description: "コンピューターとエージェントで働く人のために Crafter Station が作ったアプリ。" },
+export const productsCopy: Record<
+  Locale,
+  { name: string; eyebrow: string; title: string; description: string }
+> = {
+  en: {
+    name: "Products",
+    eyebrow: "Products",
+    title: "Tools we build and use every day.",
+    description:
+      "Apps made at Crafter Station for people who work with their computer and their agents.",
+  },
+  es: {
+    name: "Productos",
+    eyebrow: "Productos",
+    title: "Herramientas que construimos y usamos a diario.",
+    description:
+      "Apps hechas en Crafter Station para quienes trabajan con su computadora y sus agentes.",
+  },
+  pt: {
+    name: "Produtos",
+    eyebrow: "Produtos",
+    title: "Ferramentas que construímos e usamos todos os dias.",
+    description:
+      "Apps feitos na Crafter Station para quem trabalha com o computador e com seus agentes.",
+  },
+  zh: {
+    name: "产品",
+    eyebrow: "产品",
+    title: "我们打造并每天使用的工具。",
+    description: "Crafter Station 为与电脑和代理协作的人打造的应用。",
+  },
+  ja: {
+    name: "プロダクト",
+    eyebrow: "プロダクト",
+    title: "私たちが作り、毎日使っているツール。",
+    description: "コンピューターとエージェントで働く人のために Crafter Station が作ったアプリ。",
+  },
 }

@@ -24,7 +24,10 @@ const toneOfImage = unstable_cache(
 )
 
 /** The palette tone for a Ship: from its cover when it has one, otherwise stable per name. */
-export async function shipTone(ship: { slug: string; imageUrl?: string | null }): Promise<ShipTone> {
+export async function shipTone(ship: {
+  slug: string
+  imageUrl?: string | null
+}): Promise<ShipTone> {
   if (ship.imageUrl?.startsWith("https://")) {
     const tone = await toneOfImage(ship.imageUrl)
     if (tone) return tone

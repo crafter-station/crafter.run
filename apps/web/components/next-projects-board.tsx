@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { ChevronDown, ChevronUp, Loader2, Radio, Send, Sparkles } from "lucide-react"
 import { PortalProvider, useChannel } from "@portalsdk/react"
 
@@ -98,7 +98,7 @@ function NextProjectsBoardContent() {
   const [, startVoteTransition] = useTransition()
   const voterIdRef = useRef<string | null>(null)
 
-  const loadBoard = useEffectEvent(async (signal?: AbortSignal, showLoading = false) => {
+  const loadBoard = useCallback(async (signal?: AbortSignal, showLoading = false) => {
     if (showLoading) {
       setIsLoading(true)
     }
@@ -126,7 +126,7 @@ function NextProjectsBoardContent() {
     setProjects(data.projects ?? [])
     setVotes(data.votes ?? [])
     setIsLoading(false)
-  })
+  }, [])
 
   const { status: realtimeStatus } = useChannel<NextProjectRealtimeEvent>({
     channelId: nextProjectsChannelId,
@@ -169,7 +169,7 @@ function NextProjectsBoardContent() {
     return () => {
       controller.abort()
     }
-  }, [])
+  }, [loadBoard])
 
   function submitIdea(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -191,7 +191,10 @@ function NextProjectsBoardContent() {
       setIdea("")
       setAlias("")
       setDialogOpen(false)
-      setProjects((current) => [data.project, ...current.filter((project) => project.id !== data.project.id)])
+      setProjects((current) => [
+        data.project,
+        ...current.filter((project) => project.id !== data.project.id),
+      ])
       setMessage("Idea received. If others are watching, they saw it land in realtime.")
     })
   }
@@ -244,7 +247,9 @@ function NextProjectsBoardContent() {
     <div className="station-board mx-auto max-w-4xl">
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <div className="mb-4 flex justify-center">
-          <DialogTrigger className={buttonVariants({ className: "h-12 w-full rounded-none px-6 sm:w-auto" })}>
+          <DialogTrigger
+            className={buttonVariants({ className: "h-12 w-full rounded-none px-6 sm:w-auto" })}
+          >
             <Send />
             Add a project idea
           </DialogTrigger>
@@ -300,7 +305,9 @@ function NextProjectsBoardContent() {
             </Button>
 
             {message ? (
-              <p className="mt-4 border border-line bg-background/80 p-3 text-sm text-muted-foreground">{message}</p>
+              <p className="mt-4 border border-line bg-background/80 p-3 text-sm text-muted-foreground">
+                {message}
+              </p>
             ) : null}
           </form>
         </DialogContent>
@@ -310,10 +317,17 @@ function NextProjectsBoardContent() {
         <div className="flex flex-col justify-between gap-4 border-b border-line p-4 md:flex-row md:items-center md:p-6">
           <div>
             <div className="inline-flex items-center gap-2 font-label text-xs uppercase tracking-[0.24em] text-muted-foreground">
-              <Radio className={cn("h-3.5 w-3.5", realtimeStatus === "ready" ? "text-emerald-300" : "text-muted-foreground")} />
+              <Radio
+                className={cn(
+                  "h-3.5 w-3.5",
+                  realtimeStatus === "ready" ? "text-emerald-300" : "text-muted-foreground",
+                )}
+              />
               Realtime queue
             </div>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">Community-ranked builds</h2>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              Community-ranked builds
+            </h2>
           </div>
           <div className="w-fit border border-line px-3 py-2 text-sm text-muted-foreground md:w-auto">
             {board.length} ideas · {votes.length} votes
@@ -333,7 +347,10 @@ function NextProjectsBoardContent() {
           ) : (
             board.map((project, index) => {
               return (
-                <article key={project.id} className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 p-3 transition-colors hover:bg-primary/3 sm:gap-4 sm:p-4 md:grid-cols-[72px_minmax(0,1fr)] md:p-6">
+                <article
+                  key={project.id}
+                  className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 p-3 transition-colors hover:bg-primary/3 sm:gap-4 sm:p-4 md:grid-cols-[72px_minmax(0,1fr)] md:p-6"
+                >
                   <button
                     type="button"
                     onClick={() => toggleVote(project)}
@@ -355,16 +372,22 @@ function NextProjectsBoardContent() {
 
                   <div className="min-w-0">
                     <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:mb-3 sm:text-xs">
-                      <span className="font-label uppercase tracking-[0.18em]">#{String(index + 1).padStart(2, "0")}</span>
+                      <span className="font-label uppercase tracking-[0.18em]">
+                        #{String(index + 1).padStart(2, "0")}
+                      </span>
                       {project.alias ? (
                         <>
                           <span className="min-w-0 wrap-break-word">by {project.alias}</span>
                           <span>·</span>
                         </>
                       ) : null}
-                      <time dateTime={project.created_at}>{new Date(project.created_at).toLocaleDateString()}</time>
+                      <time dateTime={project.created_at}>
+                        {new Date(project.created_at).toLocaleDateString()}
+                      </time>
                     </div>
-                    <p className="wrap-break-word text-base leading-7 text-foreground sm:text-lg md:text-xl md:leading-8">{project.idea}</p>
+                    <p className="wrap-break-word text-base leading-7 text-foreground sm:text-lg md:text-xl md:leading-8">
+                      {project.idea}
+                    </p>
                   </div>
                 </article>
               )

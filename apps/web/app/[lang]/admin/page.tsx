@@ -2,7 +2,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { getAdmin } from "@/lib/admin"
-import { adminEvents, adminEventsCopy, adminEventsUrl, hotReloadAdminLinks } from "@/lib/admin-events"
+import {
+  adminEvents,
+  adminEventsCopy,
+  adminEventsUrl,
+  hotReloadAdminLinks,
+} from "@/lib/admin-events"
 import { isLocale } from "@/lib/i18n"
 import { countPendingShips } from "@/lib/ship-review"
 
@@ -22,7 +27,9 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <span className="station-label">Ships</span>
           <span className="min-w-0">
             <h3 className="text-xl">Ships review</h3>
-            <span className="text-muted-foreground">{pendingShips ? `${pendingShips} waiting for review` : "Nothing waiting"}</span>
+            <span className="text-muted-foreground">
+              {pendingShips ? `${pendingShips} waiting for review` : "Nothing waiting"}
+            </span>
           </span>
           <span className="station-label text-muted-foreground">→</span>
         </Link>
@@ -42,7 +49,12 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             <span className="min-w-0">
               <h3 className="text-xl">{event.title}</h3>
               <span className="text-muted-foreground">
-                {event.startsAt ? new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: event.timeZone }).format(new Date(event.startsAt)) : t.unannounced}
+                {event.startsAt
+                  ? new Intl.DateTimeFormat(lang, {
+                      dateStyle: "long",
+                      timeZone: event.timeZone,
+                    }).format(new Date(event.startsAt))
+                  : t.unannounced}
               </span>
             </span>
             <span className="station-label text-muted-foreground">→</span>

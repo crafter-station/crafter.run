@@ -1,12 +1,12 @@
-import { createRequire } from "node:module";
-import createNextIntlPlugin from "next-intl/plugin";
-import { createMDX } from "fumadocs-mdx/next";
-import { hotReloadRedirects } from "./lib/hot-reload-redirects.mjs";
+import { createRequire } from "node:module"
+import createNextIntlPlugin from "next-intl/plugin"
+import { createMDX } from "fumadocs-mdx/next"
+import { hotReloadRedirects } from "./lib/hot-reload-redirects.mjs"
 
-const require = createRequire(import.meta.url);
-const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
-const withMDX = createMDX();
-const wgslLoader = require.resolve("@vgpu/wgsl/loader-webpack");
+const require = createRequire(import.meta.url)
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts")
+const withMDX = createMDX()
+const wgslLoader = require.resolve("@vgpu/wgsl/loader-webpack")
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -25,8 +25,8 @@ const nextConfig = {
   },
   webpack(config) {
     // Keep the optional Webpack development server compatible with the shaders.
-    config.module.rules.push({ test: /\.wgsl$/, use: [wgslLoader] });
-    return config;
+    config.module.rules.push({ test: /\.wgsl$/, use: [wgslLoader] })
+    return config
   },
   typescript: {
     ignoreBuildErrors: true,
@@ -94,8 +94,14 @@ const nextConfig = {
       { source: "/changelog/rss.xml", destination: "/en/changelog/rss.xml" },
       { source: "/changelog/feed.xml", destination: "/en/changelog/rss.xml" },
       { source: "/changelog/atom.xml", destination: "/en/changelog/rss.xml" },
-      { source: "/:lang(en|es|pt|zh|ja)/changelog/feed.xml", destination: "/:lang/changelog/rss.xml" },
-      { source: "/:lang(en|es|pt|zh|ja)/changelog/atom.xml", destination: "/:lang/changelog/rss.xml" },
+      {
+        source: "/:lang(en|es|pt|zh|ja)/changelog/feed.xml",
+        destination: "/:lang/changelog/rss.xml",
+      },
+      {
+        source: "/:lang(en|es|pt|zh|ja)/changelog/atom.xml",
+        destination: "/:lang/changelog/rss.xml",
+      },
       { source: "/changelog/sitemap.md", destination: "/en/changelog/sitemap.md" },
       // Community activity feed aliases.
       { source: "/ships/rss.xml", destination: "/en/ships/rss.xml" },
@@ -103,7 +109,7 @@ const nextConfig = {
       { source: "/ships/atom.xml", destination: "/en/ships/rss.xml" },
       { source: "/:lang(en|es|pt|zh|ja)/ships/feed.xml", destination: "/:lang/ships/rss.xml" },
       { source: "/:lang(en|es|pt|zh|ja)/ships/atom.xml", destination: "/:lang/ships/rss.xml" },
-    ];
+    ]
   },
   async redirects() {
     // Keep the remaining shared links working after the October 2026
@@ -116,7 +122,7 @@ const nextConfig = {
       ["/events-sponsors", "/services#proof"],
       ["/events/sponsors", "/services#proof"],
       ["/hackathons", "/services#proof"],
-    ];
+    ]
     // Retired journal posts now resolve to the blog index.
     const retiredPosts = [
       "a-website-agents-can-read",
@@ -125,12 +131,16 @@ const nextConfig = {
       "pick-tools-your-coding-agent-already-knows",
       "two-ways-to-build-on-whatsapp",
       "what-the-free-tier-costs-when-it-stops-being-free",
-    ];
+    ]
     return [
       ...hotReloadRedirects,
       ...retiredPosts.flatMap((slug) => [
         { source: `/blog/${slug}`, destination: "/en/blog", permanent: true },
-        { source: `/:lang(en|es|pt|zh|ja)/blog/${slug}`, destination: "/:lang/blog", permanent: true },
+        {
+          source: `/:lang(en|es|pt|zh|ja)/blog/${slug}`,
+          destination: "/:lang/blog",
+          permanent: true,
+        },
       ]),
       ...consolidatedPages.flatMap(([source, destination]) => [
         { source, destination: `/en${destination}`, permanent: true },
@@ -162,8 +172,8 @@ const nextConfig = {
         destination: "/:lang/oss",
         permanent: true,
       },
-    ];
+    ]
   },
-};
+}
 
-export default withMDX(withNextIntl(nextConfig));
+export default withMDX(withNextIntl(nextConfig))

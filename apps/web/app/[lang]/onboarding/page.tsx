@@ -11,7 +11,11 @@ import { isLocale, type Locale } from "@/lib/i18n"
 import { onboardingCopy } from "@/lib/onboarding-copy"
 
 // Signed-in tools: titled for the tab, kept out of search.
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return { robots: { index: false, follow: false } }
   return { title: onboardingCopy[lang].eyebrow, robots: { index: false, follow: false } }
@@ -42,5 +46,12 @@ export default async function OnboardingPage({ params }: { params: Promise<{ lan
 
 async function PrefilledWizard({ locale }: { locale: Locale }) {
   const prefill = await buildOnboardingPrefill(await currentUser())
-  return <OnboardingWizard locale={locale} initial={prefill.draft} source={prefill.source} avatarUrl={prefill.avatarUrl} />
+  return (
+    <OnboardingWizard
+      locale={locale}
+      initial={prefill.draft}
+      source={prefill.source}
+      avatarUrl={prefill.avatarUrl}
+    />
+  )
 }

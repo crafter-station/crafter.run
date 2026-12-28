@@ -9,22 +9,43 @@ import { hotReloadBadgeCopy } from "@/lib/hot-reload-badge-copy"
 import type { Locale } from "@/lib/i18n"
 
 /** DevDay-site hero: date and venue on one line, the title in event colors, lede and pill actions. */
-export function DevdayHero({ event, locale, entry = false, admin = false }: { event: AccessEvent; locale: Locale; entry?: boolean; admin?: boolean }) {
+export function DevdayHero({
+  event,
+  locale,
+  entry = false,
+  admin = false,
+}: {
+  event: AccessEvent
+  locale: Locale
+  entry?: boolean
+  admin?: boolean
+}) {
   const t = eventAccessCopy[locale]
   // Access and the Luma request only make sense until the event is over.
   const open = Date.now() < new Date(event.endsAt).getTime()
-  const weekday = new Intl.DateTimeFormat(locale, { timeZone: event.timeZone, weekday: "long" }).format(new Date(event.startsAt))
+  const weekday = new Intl.DateTimeFormat(locale, {
+    timeZone: event.timeZone,
+    weekday: "long",
+  }).format(new Date(event.startsAt))
   return (
     <section className="dd-hero">
       <div className="dd-meta">
-        <span>{weekday[0].toUpperCase() + weekday.slice(1)}, {accessEventDay(event, locale)} · {accessEventHours(event, locale)}</span>
-        <span className="dd-place"><MapPin aria-hidden size={20} strokeWidth={1.75} />{event.venue}</span>
+        <span>
+          {weekday[0].toUpperCase() + weekday.slice(1)}, {accessEventDay(event, locale)} ·{" "}
+          {accessEventHours(event, locale)}
+        </span>
+        <span className="dd-place">
+          <MapPin aria-hidden size={20} strokeWidth={1.75} />
+          {event.venue}
+        </span>
       </div>
       {entry ? (
         <h1 className="dd-title dd-title-sm">{t.entry}</h1>
       ) : (
         <h1 className="dd-title" aria-label={event.title}>
-          <span className="dd-green">DevDay</span> Exchange <span className="dd-bracket">[</span><span className="dd-purple">Lima</span><span className="dd-bracket">]</span>
+          <span className="dd-green">DevDay</span> Exchange <span className="dd-bracket">[</span>
+          <span className="dd-purple">Lima</span>
+          <span className="dd-bracket">]</span>
         </h1>
       )}
       <div className="dd-lede">
@@ -33,10 +54,27 @@ export function DevdayHero({ event, locale, entry = false, admin = false }: { ev
       </div>
       {entry ? null : (
         <div className="dd-actions">
-          {open ? <Link className="dd-pill" href={`/${locale}/events/${event.slug}/access`}>{t.access}</Link> : null}
-          {open ? <a className="dd-pill dd-pill-ghost" href={event.lumaUrl} target="_blank" rel="noopener noreferrer">{t.request} ↗</a> : null}
+          {open ? (
+            <Link className="dd-pill" href={`/${locale}/events/${event.slug}/access`}>
+              {t.access}
+            </Link>
+          ) : null}
+          {open ? (
+            <a
+              className="dd-pill dd-pill-ghost"
+              href={event.lumaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.request} ↗
+            </a>
+          ) : null}
           {/* Admins see the badge before it opens to everyone. */}
-          {findEventBadge(event.slug)?.entry || admin ? <Link className="dd-pill dd-pill-ghost" href={`/${locale}/events/${event.slug}/badge`}>{hotReloadBadgeCopy[locale].badge}</Link> : null}
+          {findEventBadge(event.slug)?.entry || admin ? (
+            <Link className="dd-pill dd-pill-ghost" href={`/${locale}/events/${event.slug}/badge`}>
+              {hotReloadBadgeCopy[locale].badge}
+            </Link>
+          ) : null}
         </div>
       )}
     </section>
@@ -75,9 +113,14 @@ export function DevdayEventBody({ event, locale }: { event: AccessEvent; locale:
       <section className="dd-section dd-split">
         <div>
           <h2 className="dd-h2">{t.bring}</h2>
-          <p className="dd-body" style={{ marginTop: 20 }}>{t.bringBody}</p>
+          <p className="dd-body" style={{ marginTop: 20 }}>
+            {t.bringBody}
+          </p>
           <div className="dd-venue">
-            <h3 className="dd-place"><MapPin aria-hidden size={18} strokeWidth={1.75} />{event.venue}</h3>
+            <h3 className="dd-place">
+              <MapPin aria-hidden size={18} strokeWidth={1.75} />
+              {event.venue}
+            </h3>
             <p className="dd-body">{event.address}</p>
             <p className="dd-body">{t.disclaimer}</p>
           </div>

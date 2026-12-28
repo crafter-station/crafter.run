@@ -13,9 +13,15 @@ export type ParsedMeeting = {
 }
 
 const fold = (value: string) =>
-  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[-_]+/g, " ").trim()
+  value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .trim()
 
-const unwikilink = (text: string) => text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => label ?? target)
+const unwikilink = (text: string) =>
+  text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => label ?? target)
 
 function splitFrontmatter(note: string) {
   const match = note.match(/^---\n([\s\S]*?)\n---\n?/)
@@ -41,7 +47,9 @@ export function matchAttendee(raw: string) {
   const wanted = fold(unwikilink(raw)).split(/\s+/)
   const member = teamMembers.find((candidate) => {
     const name = fold(candidate.name).split(/\s+/)
-    return wanted.every((token) => name.includes(token)) || fold(candidate.username) === wanted.join(" ")
+    return (
+      wanted.every((token) => name.includes(token)) || fold(candidate.username) === wanted.join(" ")
+    )
   })
   return member?.username ?? null
 }
@@ -50,7 +58,12 @@ export function matchAttendee(raw: string) {
 function takeAbstract(body: string) {
   const match = body.match(/^> \[!abstract\][^\n]*\n((?:>[^\n]*\n?)+)/m)
   if (!match) return { summary: "", body }
-  const summary = match[1].split("\n").map((line) => line.replace(/^>\s?/, "")).join(" ").replace(/\s+/g, " ").trim()
+  const summary = match[1]
+    .split("\n")
+    .map((line) => line.replace(/^>\s?/, ""))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim()
   return { summary, body: body.replace(match[0], "") }
 }
 
@@ -60,7 +73,8 @@ export function parseMeetingNote(note: string, slug: string): ParsedMeeting {
   if (!title) throw new Error("The note needs a top-level # title.")
 
   const heldAt = String(fields.held_at ?? fields.created ?? "")
-  if (Number.isNaN(Date.parse(heldAt))) throw new Error("The note needs held_at or created in its frontmatter.")
+  if (Number.isNaN(Date.parse(heldAt)))
+    throw new Error("The note needs held_at or created in its frontmatter.")
   const duration = String(fields.duration ?? "").match(/\d+/)
 
   const rawAttendees = Array.isArray(fields.attendees) ? fields.attendees : []
@@ -90,7 +104,10 @@ export function parseMeetingNote(note: string, slug: string): ParsedMeeting {
 function paragraphs(text: string, size = 480) {
   const out: string[] = []
   let current = ""
-  for (const sentence of text.replace(/\s+/g, " ").trim().split(/(?<=[.?!])\s+/)) {
+  for (const sentence of text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.?!])\s+/)) {
     current = current ? `${current} ${sentence}` : sentence
     if (current.length >= size) {
       out.push(current)
@@ -104,7 +121,9 @@ function paragraphs(text: string, size = 480) {
 /** Keeps the `##` sections only: the frontmatter, the title and the vault notes above them are dropped. */
 export function parseTranscriptNote(note: string) {
   const { rest } = splitFrontmatter(note)
-  const sections = unwikilink(rest).split(/^(?=## )/m).filter((part) => part.startsWith("## "))
+  const sections = unwikilink(rest)
+    .split(/^(?=## )/m)
+    .filter((part) => part.startsWith("## "))
   return sections
     .map((section) => {
       const [heading, ...lines] = section.split("\n")
@@ -114,8 +133,23 @@ export function parseTranscriptNote(note: string) {
 }
 
 /** The meeting as one Markdown document, the way it reads on the page. */
-export function meetingMarkdown(meeting: CoreMeeting, view: "summary" | "transcript", facts: { date: string; attendees: string[] }) {
-  const header = [`# ${meeting.title}${view === "transcript" ? " · Transcript" : ""}`, "", [facts.date, meeting.durationMinutes ? `${meeting.durationMinutes} min` : null, facts.attendees.join(", ")].filter(Boolean).join(" · ")]
-  const body = view === "transcript" ? [meeting.transcript ?? ""] : [`> ${meeting.summary}`, "", meeting.body]
+export function meetingMarkdown(
+  meeting: CoreMeeting,
+  view: "summary" | "transcript",
+  facts: { date: string; attendees: string[] },
+) {
+  const header = [
+    `# ${meeting.title}${view === "transcript" ? " · Transcript" : ""}`,
+    "",
+    [
+      facts.date,
+      meeting.durationMinutes ? `${meeting.durationMinutes} min` : null,
+      facts.attendees.join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ]
+  const body =
+    view === "transcript" ? [meeting.transcript ?? ""] : [`> ${meeting.summary}`, "", meeting.body]
   return `${[...header, "", ...body].join("\n").trim()}\n`
 }

@@ -34,11 +34,14 @@ describe("Crafter API", () => {
   })
 
   test("requires explicit publish confirmation", async () => {
-    const response = await app.request("/v1/ship-drafts/71fcfa4f-31c8-4660-bad9-0b73875a2580/publish", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ confirm: false }),
-    })
+    const response = await app.request(
+      "/v1/ship-drafts/71fcfa4f-31c8-4660-bad9-0b73875a2580/publish",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirm: false }),
+      },
+    )
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ error: { code: "validation_error" } })
   })
@@ -71,11 +74,16 @@ describe("Crafter API", () => {
   })
 
   test("requires a revision and a change for published Ship edits", () => {
-    expect(updatePublishedShipRequestSchema.safeParse({ expectedUpdatedAt: new Date().toISOString() }).success).toBe(false)
-    expect(updatePublishedShipRequestSchema.safeParse({
-      tagline: "An updated Ship tagline",
-      expectedUpdatedAt: new Date().toISOString(),
-    }).success).toBe(true)
+    expect(
+      updatePublishedShipRequestSchema.safeParse({ expectedUpdatedAt: new Date().toISOString() })
+        .success,
+    ).toBe(false)
+    expect(
+      updatePublishedShipRequestSchema.safeParse({
+        tagline: "An updated Ship tagline",
+        expectedUpdatedAt: new Date().toISOString(),
+      }).success,
+    ).toBe(true)
   })
 
   test("validates published Ship edits before authentication", async () => {
@@ -108,7 +116,9 @@ describe("Crafter API", () => {
   })
 
   test("publishes protected resource metadata pointing at the authorization server", async () => {
-    const response = await app.request("http://api.crafter.run/.well-known/oauth-protected-resource")
+    const response = await app.request(
+      "http://api.crafter.run/.well-known/oauth-protected-resource",
+    )
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
       resource: "http://api.crafter.run",
@@ -197,9 +207,9 @@ describe("Ship featuring", () => {
   test("featuredAt is optional and nullable so an older API still parses", () => {
     expect(shipSummarySchema.parse(summary).featuredAt).toBeUndefined()
     expect(shipSummarySchema.parse({ ...summary, featuredAt: null }).featuredAt).toBeNull()
-    expect(shipSummarySchema.parse({ ...summary, featuredAt: "2026-02-01T00:00:00.000Z" }).featuredAt).toBe(
-      "2026-02-01T00:00:00.000Z",
-    )
+    expect(
+      shipSummarySchema.parse({ ...summary, featuredAt: "2026-02-01T00:00:00.000Z" }).featuredAt,
+    ).toBe("2026-02-01T00:00:00.000Z")
   })
 })
 
@@ -222,8 +232,14 @@ describe("Ship moderation", () => {
 
 describe("Ship link identity", () => {
   test("normalizes equivalent repository URLs", () => {
-    const first = editableShipLinkSchema.parse({ type: "repository", url: "https://GitHub.com/Crafter/Repo.git/?utm_source=test" })
-    const second = editableShipLinkSchema.parse({ type: "repository", url: "https://github.com/crafter/repo" })
+    const first = editableShipLinkSchema.parse({
+      type: "repository",
+      url: "https://GitHub.com/Crafter/Repo.git/?utm_source=test",
+    })
+    const second = editableShipLinkSchema.parse({
+      type: "repository",
+      url: "https://github.com/crafter/repo",
+    })
     expect(first.url).toBe(second.url)
   })
 })
@@ -256,7 +272,10 @@ describe("Crafter profiles", () => {
   })
 
   test("keeps omitted optional profile fields distinguishable from explicit clearing", () => {
-    const omitted = upsertMemberRequestSchema.parse({ handle: "test-crafter", displayName: "Test Crafter" })
+    const omitted = upsertMemberRequestSchema.parse({
+      handle: "test-crafter",
+      displayName: "Test Crafter",
+    })
     const cleared = upsertMemberRequestSchema.parse({
       handle: "test-crafter",
       displayName: "Test Crafter",
@@ -268,7 +287,12 @@ describe("Crafter profiles", () => {
 
     expect(Object.hasOwn(omitted, "githubUrl")).toBe(false)
     expect(Object.hasOwn(omitted, "rolesOpenTo")).toBe(false)
-    expect(cleared).toMatchObject({ githubUrl: null, gitlabUrl: null, rolesOpenTo: [], isJobSeeking: false })
+    expect(cleared).toMatchObject({
+      githubUrl: null,
+      gitlabUrl: null,
+      rolesOpenTo: [],
+      isJobSeeking: false,
+    })
   })
 
   test("validates private career preferences", () => {
@@ -351,7 +375,11 @@ describe("Crafter profiles", () => {
 
     expect(Object.hasOwn(publicProfile, "salaryRange")).toBe(false)
     expect(Object.hasOwn(publicProfile, "resumeUrl")).toBe(false)
-    expect(publicProfile.originLocation).toMatchObject({ city: "Lima", country: "Peru", countryCode: "PE" })
+    expect(publicProfile.originLocation).toMatchObject({
+      city: "Lima",
+      country: "Peru",
+      countryCode: "PE",
+    })
     expect(publicProfile.basedLocation).toBeNull()
   })
 
@@ -360,7 +388,12 @@ describe("Crafter profiles", () => {
       handle: "test-crafter",
       displayName: "Test Crafter",
       originLocation: { city: "Lima", countryCode: "pe" },
-      basedLocation: { city: "Mexico City", country: "Mexico", countryCode: "MX", region: "Mexico City" },
+      basedLocation: {
+        city: "Mexico City",
+        country: "Mexico",
+        countryCode: "MX",
+        region: "Mexico City",
+      },
     })
 
     expect(profile.originLocation).toEqual({
@@ -489,7 +522,10 @@ describe("Crafter profiles", () => {
   })
 
   test("existing profiles remain valid without location data", () => {
-    const omitted = upsertMemberRequestSchema.parse({ handle: "test-crafter", displayName: "Test Crafter" })
+    const omitted = upsertMemberRequestSchema.parse({
+      handle: "test-crafter",
+      displayName: "Test Crafter",
+    })
     const publicProfile = memberProfileSchema.parse({
       handle: "test-crafter",
       displayName: "Test Crafter",
@@ -514,6 +550,8 @@ describe("Crafter profiles", () => {
     expect(Object.hasOwn(omitted, "basedLocation")).toBe(false)
     expect(publicProfile.originLocation).toBeNull()
     expect(publicProfile.basedLocation).toBeNull()
-    expect(formatProfileLocationLine(publicProfile.originLocation, publicProfile.basedLocation)).toBeNull()
+    expect(
+      formatProfileLocationLine(publicProfile.originLocation, publicProfile.basedLocation),
+    ).toBeNull()
   })
 })

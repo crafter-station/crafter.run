@@ -13,12 +13,18 @@ describe("API authentication", () => {
         calls.push(options)
         return {
           isAuthenticated: true,
-          toAuth: () => ({ clientId: "cli-client", tokenType: "oauth_token" as const, userId: "user_123" }),
+          toAuth: () => ({
+            clientId: "cli-client",
+            tokenType: "oauth_token" as const,
+            userId: "user_123",
+          }),
         }
       },
     }
 
-    await expect(authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"])).resolves.toEqual({
+    await expect(
+      authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"]),
+    ).resolves.toEqual({
       clerkUserId: "user_123",
       tokenType: "oauth_token",
     })
@@ -30,12 +36,18 @@ describe("API authentication", () => {
       async authenticateRequest() {
         return {
           isAuthenticated: true,
-          toAuth: () => ({ clientId: "other-client", tokenType: "oauth_token" as const, userId: "user_123" }),
+          toAuth: () => ({
+            clientId: "other-client",
+            tokenType: "oauth_token" as const,
+            userId: "user_123",
+          }),
         }
       },
     }
 
-    expect(await authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"])).toBeNull()
+    expect(
+      await authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"]),
+    ).toBeNull()
   })
 
   test("keeps authorized-party validation for session tokens", async () => {
@@ -56,7 +68,9 @@ describe("API authentication", () => {
       },
     }
 
-    await expect(authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"])).resolves.toEqual({
+    await expect(
+      authenticateUserWithClerk(request, clerk, "cli-client", ["https://crafter.run"]),
+    ).resolves.toEqual({
       clerkUserId: "user_123",
       tokenType: "session_token",
     })

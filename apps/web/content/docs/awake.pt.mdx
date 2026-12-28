@@ -9,13 +9,13 @@ description: CLI de macOS + app de barra de menus que mantém o notebook acordad
 
 O macOS força o sono do notebook no momento em que a tampa fecha, não importa quais assertions estejam ativas. O único interruptor que sobrevive à tampa fechada é o `pmset disablesleep`, que exige root e vem sem nenhuma proteção. O awake embrulha exatamente esse interruptor com a ergonomia que ele merece.
 
-| | caffeinate | @crafter/awake |
-|---|---|---|
-| Evitar sono por inatividade | Sim | Sim |
-| Sobreviver à tampa fechada | Não | Sim |
-| Timer de auto-desligamento | Não | Sim (1h por padrão) |
-| Estado visível na barra de menus | Não | Sim |
-| Saída JSON para agentes | Não | Todos os comandos |
+|                                  | caffeinate | @crafter/awake      |
+| -------------------------------- | ---------- | ------------------- |
+| Evitar sono por inatividade      | Sim        | Sim                 |
+| Sobreviver à tampa fechada       | Não        | Sim                 |
+| Timer de auto-desligamento       | Não        | Sim (1h por padrão) |
+| Estado visível na barra de menus | Não        | Sim                 |
+| Saída JSON para agentes          | Não        | Todos os comandos   |
 
 ## Instalação
 
@@ -53,12 +53,12 @@ awake off --json     # terminou antes, restaurar o sono normal
 
 ## Comandos
 
-| Comando | Descrição |
-|---|---|
+| Comando              | Descrição                                                               |
+| -------------------- | ----------------------------------------------------------------------- |
 | `awake on [duração]` | Manter o Mac acordado (1h por padrão, rodar de novo reprograma o timer) |
-| `awake off` | Restaurar o sono normal (idempotente) |
-| `awake status` | Estado atual, timer, bateria |
-| `awake setup` | Autorização única sem senha (`--check`, `--uninstall`) |
+| `awake off`          | Restaurar o sono normal (idempotente)                                   |
+| `awake status`       | Estado atual, timer, bateria                                            |
+| `awake setup`        | Autorização única sem senha (`--check`, `--uninstall`)                  |
 
 ## App de barra de menus
 

@@ -1,14 +1,25 @@
 import { expect, test } from "bun:test"
 
 import { getTableConfig } from "drizzle-orm/pg-core"
-import { hotReloadPrints, hotReloadTourVotes, members, rateLimits, ships, shipUpdates, shipVotes } from "../src/schema"
+import {
+  hotReloadPrints,
+  hotReloadTourVotes,
+  members,
+  rateLimits,
+  ships,
+  shipUpdates,
+  shipVotes,
+} from "../src/schema"
 
 test("both prints belong to one existing badge and carry a size limit", () => {
   const config = getTableConfig(hotReloadPrints)
-  expect(config.primaryKeys[0]?.columns.map(column => column.name)).toEqual(["edition", "number"])
+  expect(config.primaryKeys[0]?.columns.map((column) => column.name)).toEqual(["edition", "number"])
   expect(config.foreignKeys[0]?.getName()).toBe("hot_reload_prints_badge_fk")
   expect(config.foreignKeys[0]?.onDelete).toBe("cascade")
-  expect(config.checks.map(check => check.name)).toEqual(["hot_reload_prints_front_check", "hot_reload_prints_back_check"])
+  expect(config.checks.map((check) => check.name)).toEqual([
+    "hot_reload_prints_front_check",
+    "hot_reload_prints_back_check",
+  ])
   for (const face of [hotReloadPrints.front, hotReloadPrints.back]) {
     expect(face.getSQLType()).toBe("bytea")
     expect(face.notNull).toBe(true)
@@ -17,12 +28,12 @@ test("both prints belong to one existing badge and carry a size limit", () => {
 
 test("tour votes are unique per season and voter, with separate optional email consent", () => {
   const config = getTableConfig(hotReloadTourVotes)
-  expect(config.primaryKeys[0]?.columns.map(column => column.name)).toEqual(["year", "voter_id"])
+  expect(config.primaryKeys[0]?.columns.map((column) => column.name)).toEqual(["year", "voter_id"])
   expect(hotReloadTourVotes.countryCode.notNull).toBe(true)
   expect(hotReloadTourVotes.city.notNull).toBe(false)
   expect(hotReloadTourVotes.clerkEmailId.notNull).toBe(false)
   expect(hotReloadTourVotes.optedInAt.notNull).toBe(false)
-  expect(config.checks.map(check => check.name)).toContain("hot_reload_tour_consent_check")
+  expect(config.checks.map((check) => check.name)).toContain("hot_reload_tour_consent_check")
 })
 
 test("Crafter origin and based locations are optional structured fields", () => {

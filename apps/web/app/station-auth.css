@@ -1,19 +1,76 @@
 /* Sign-in and sign-up: one narrow column, centered in the viewport. */
-.station-shell .station-signin-page { display: flex; justify-content: center; align-items: center; min-height: calc(100svh - 96px); padding-block: 48px; }
-.station-signin { width: 100%; max-width: 380px; }
-.station-signin h1 { font-family: var(--font-crafter), sans-serif; font-weight: 500; font-size: 32px; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
-.station-signin-lede { margin-top: 10px; font-size: 16px; line-height: 1.5; color: hsl(var(--muted-foreground)); }
-.station-signin-form { margin-top: 32px; min-height: 260px; }
-.station-signin-form :is(.cl-rootBox, .cl-cardBox, .cl-card, .cl-main, .cl-form, .cl-socialButtons) { width: 100%; max-width: 100%; }
+.station-shell .station-signin-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100svh - 96px);
+  padding-block: 48px;
+}
+.station-signin {
+  width: 100%;
+  max-width: 380px;
+}
+.station-signin h1 {
+  font-family: var(--font-crafter), sans-serif;
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.station-signin-lede {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+.station-signin-form {
+  margin-top: 32px;
+  min-height: 260px;
+}
+.station-signin-form
+  :is(.cl-rootBox, .cl-cardBox, .cl-card, .cl-main, .cl-form, .cl-socialButtons) {
+  width: 100%;
+  max-width: 100%;
+}
 /* Clerk clips the card box and pulls the card 1px out, cutting the button border and the "Last used" badge. */
-.station-signin-form .cl-cardBox { overflow: visible; }
-.station-signin-form .cl-card { margin: 0; }
-.station-signin-switch { margin-top: 24px; font-size: 14px; color: hsl(var(--muted-foreground)); }
-.station-signin-switch a { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 4px; }
+.station-signin-form .cl-cardBox {
+  overflow: visible;
+}
+.station-signin-form .cl-card {
+  margin: 0;
+}
+.station-signin-switch {
+  margin-top: 24px;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+.station-signin-switch a {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 @media (max-width: 640px) {
-  .station-shell .station-signin-page { align-items: flex-start; padding-block: 32px; min-height: 0; }
-  .station-signin h1 { font-size: 28px; }
+  .station-shell .station-signin-page {
+    align-items: flex-start;
+    padding-block: 32px;
+    min-height: 0;
+  }
+  .station-signin h1 {
+    font-size: 28px;
+  }
 }
 /* Clerk sets its own radius and tracking after the appearance classes; square them here. */
-.station-signin-form :is(.cl-socialButtonsBlockButton, .cl-formFieldInput, .cl-formButtonPrimary, .cl-otpCodeFieldInput, .cl-alternativeMethodsBlockButton) { border-radius: 0; }
-.station-signin-form .cl-dividerText { letter-spacing: .08em; }
+.station-signin-form
+  :is(
+    .cl-socialButtonsBlockButton,
+    .cl-formFieldInput,
+    .cl-formButtonPrimary,
+    .cl-otpCodeFieldInput,
+    .cl-alternativeMethodsBlockButton
+  ) {
+  border-radius: 0;
+}
+.station-signin-form .cl-dividerText {
+  letter-spacing: 0.08em;
+}

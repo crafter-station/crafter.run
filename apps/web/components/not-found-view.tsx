@@ -21,7 +21,12 @@ export async function NotFoundView({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "pages.notFound" })
 
   return (
-    <StationPageHero eyebrow={t("eyebrow")} title={t("title")} description={t("description")} art="lost">
+    <StationPageHero
+      eyebrow={t("eyebrow")}
+      title={t("title")}
+      description={t("description")}
+      art="lost"
+    >
       <div className="station-not-found-actions">
         <Link href={withLocale("/", locale)} className="hero-cta">
           {t("homeCta")}

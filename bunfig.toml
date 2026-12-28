@@ -1,0 +1,10 @@
+[fmt]
+semi = false
+singleQuote = false
+printWidth = 100
+tabWidth = 2
+trailingComma = "all"
+ignorePatterns = ["apps/web/vendor/**"]
+
+[lint]
+ignorePatterns = ["apps/web/vendor/**"]

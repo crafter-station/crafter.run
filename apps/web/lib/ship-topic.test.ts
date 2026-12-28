@@ -28,8 +28,22 @@ const repo = (over: Partial<TopicRepo> = {}): TopicRepo => ({
 
 describe("owner verification", () => {
   test("personal repo: the linked login must be the repo owner", () => {
-    expect(verifyOwnerGithub({ ownerLogin: "Ana", ownerType: "User", contributors: [], linkedLogins: ["ana"] })).toEqual({ ok: true })
-    expect(verifyOwnerGithub({ ownerLogin: "ana", ownerType: "User", contributors: [{ login: "bob", contributions: 9 }], linkedLogins: ["bob"] })).toEqual({
+    expect(
+      verifyOwnerGithub({
+        ownerLogin: "Ana",
+        ownerType: "User",
+        contributors: [],
+        linkedLogins: ["ana"],
+      }),
+    ).toEqual({ ok: true })
+    expect(
+      verifyOwnerGithub({
+        ownerLogin: "ana",
+        ownerType: "User",
+        contributors: [{ login: "bob", contributions: 9 }],
+        linkedLogins: ["bob"],
+      }),
+    ).toEqual({
       ok: false,
       reason: "not-repo-owner-or-contributor",
     })
@@ -47,7 +61,14 @@ describe("owner verification", () => {
   })
 
   test("no linked GitHub account", () => {
-    expect(verifyOwnerGithub({ ownerLogin: "ana", ownerType: "User", contributors: [], linkedLogins: [] })).toEqual({ ok: false, reason: "github-not-linked" })
+    expect(
+      verifyOwnerGithub({
+        ownerLogin: "ana",
+        ownerType: "User",
+        contributors: [],
+        linkedLogins: [],
+      }),
+    ).toEqual({ ok: false, reason: "github-not-linked" })
   })
 })
 
@@ -70,13 +91,22 @@ describe("release updates", () => {
     const plan = planReleaseUpdates({
       ...base,
       windowDays: AUTO_SYNC_WINDOW_DAYS,
-      releases: [release("old", "2026-02-07T12:00:00Z"), release("edge", "2026-02-08T11:59:00Z"), release("new", "2026-02-09T12:00:00Z")],
+      releases: [
+        release("old", "2026-02-07T12:00:00Z"),
+        release("edge", "2026-02-08T11:59:00Z"),
+        release("new", "2026-02-09T12:00:00Z"),
+      ],
     })
     expect(plan.map((u) => u.title)).toEqual(["new"])
   })
 
   test("never imports releases from before the Ship was published", () => {
-    const plan = planReleaseUpdates({ ...base, shipPublishedAt: "2026-02-09T13:00:00Z", windowDays: 2, releases: [release("v1", "2026-02-09T12:00:00Z"), release("v2", "2026-02-10T01:00:00Z")] })
+    const plan = planReleaseUpdates({
+      ...base,
+      shipPublishedAt: "2026-02-09T13:00:00Z",
+      windowDays: 2,
+      releases: [release("v1", "2026-02-09T12:00:00Z"), release("v2", "2026-02-10T01:00:00Z")],
+    })
     expect(plan.map((u) => u.title)).toEqual(["v2"])
   })
 
@@ -92,12 +122,18 @@ describe("release updates", () => {
       ],
     })
     expect(plan).toHaveLength(1)
-    expect(plan[0]).toMatchObject({ title: "Third", description: "Released v3.", socialPostUrl: "https://github.com/ana/cool-tool/releases/tag/v3" })
+    expect(plan[0]).toMatchObject({
+      title: "Third",
+      description: "Released v3.",
+      socialPostUrl: "https://github.com/ana/cool-tool/releases/tag/v3",
+    })
   })
 
   test("a manual sync keeps the newest 10, oldest first, without a window", () => {
     expect(MANUAL_SYNC_LIMIT).toBe(10)
-    const releases = Array.from({ length: 14 }, (_, i) => release(`v${i + 1}`, `2026-01-${String(i + 2).padStart(2, "0")}T00:00:00Z`))
+    const releases = Array.from({ length: 14 }, (_, i) =>
+      release(`v${i + 1}`, `2026-01-${String(i + 2).padStart(2, "0")}T00:00:00Z`),
+    )
     const plan = planReleaseUpdates({ ...base, releases, limit: MANUAL_SYNC_LIMIT })
     expect(plan).toHaveLength(10)
     expect(plan[0].title).toBe("v5")
@@ -105,7 +141,10 @@ describe("release updates", () => {
   })
 
   test("long titles are cut to 100", () => {
-    const [update] = planReleaseUpdates({ ...base, releases: [release("v1", "2026-02-02T00:00:00Z", { name: "n".repeat(150) })] })
+    const [update] = planReleaseUpdates({
+      ...base,
+      releases: [release("v1", "2026-02-02T00:00:00Z", { name: "n".repeat(150) })],
+    })
     expect(update.title).toHaveLength(100)
   })
 })

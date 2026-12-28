@@ -13,8 +13,16 @@ export function HomeServices({ locale, index }: { locale: Locale; index: number 
   const t = landingCopy[locale]
   return (
     <section className="home-services" aria-labelledby="home-services-title">
-      <HomeHead id="home-services-title" index={index} label={t.sections.services} title={t.servicesTitle} lede={t.servicesLabel}>
-        <Link href={withLocale("/services", locale)} className="home-action-link">{t.servicesCta}</Link>
+      <HomeHead
+        id="home-services-title"
+        index={index}
+        label={t.sections.services}
+        title={t.servicesTitle}
+        lede={t.servicesLabel}
+      >
+        <Link href={withLocale("/services", locale)} className="home-action-link">
+          {t.servicesCta}
+        </Link>
       </HomeHead>
       <ol className="home-services-grid home-frame">
         {t.services.map((service, i) => (

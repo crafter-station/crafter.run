@@ -25,7 +25,8 @@ const scenes = [
     <path d="M54 68 L60 90 Q61 93 65 92 L71 91 Q74 90 73 86 L69 74" />
     <path d="M108 45 q8 11 0 22 M117 37 q14 21 0 38 M127 28 q19 31 0 56" />
     <path d="M62 24 l3 5 M76 17 v6 M104 22 l-4 5 M46 38 q-4 -3 -2 -8" />
-    <circle cx="36" cy="80" r="2" /><circle cx="130" cy="94" r="2" />
+    <circle cx="36" cy="80" r="2" />
+    <circle cx="130" cy="94" r="2" />
   </>,
   // Workshops: a whiteboard with a plan on it.
   <>
@@ -41,9 +42,12 @@ const scenes = [
     <path d="M80 98 V42" />
     <path d="M80 80 Q80 68 100 64 V46" />
     <path d="M80 62 Q80 52 58 48 V36" />
-    <circle cx="80" cy="102" r="5" /><circle cx="80" cy="38" r="5" />
-    <circle cx="100" cy="42" r="5" /><circle cx="58" cy="32" r="5" />
-    <circle cx="80" cy="80" r="3" /><circle cx="80" cy="62" r="3" />
+    <circle cx="80" cy="102" r="5" />
+    <circle cx="80" cy="38" r="5" />
+    <circle cx="100" cy="42" r="5" />
+    <circle cx="58" cy="32" r="5" />
+    <circle cx="80" cy="80" r="3" />
+    <circle cx="80" cy="62" r="3" />
     <path d="M110 80 q8 -5 14 2 q-8 5 -14 -2Z M124 82 l8 4 M36 70 q-8 -5 -14 2 q8 5 14 -2Z M22 72 l-6 4" />
     <path d="M122 30 v8 M118 34 h8" />
   </>,

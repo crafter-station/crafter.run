@@ -7,7 +7,15 @@ import type { ChangelogLabels } from "@/components/changelog/labels"
 import { type Locale, withLocale } from "@/lib/i18n"
 
 /** One entry in the timeline. Whole card is plain server HTML: no client state. */
-export function ChangelogCard({ entry, t, locale }: { entry: ChangelogView; t: ChangelogLabels; locale: Locale }) {
+export function ChangelogCard({
+  entry,
+  t,
+  locale,
+}: {
+  entry: ChangelogView
+  t: ChangelogLabels
+  locale: Locale
+}) {
   const note =
     entry.entryLocale && (entry.entryLocale === "en" || entry.entryLocale === "es")
       ? t.availableIn(t.languages[entry.entryLocale])
@@ -20,8 +28,20 @@ export function ChangelogCard({ entry, t, locale }: { entry: ChangelogView; t: C
       </div>
       <div className="changelog-entry-main">
         {entry.image && (
-          <Link href={entry.href} hrefLang={entry.locale} tabIndex={-1} aria-hidden className="changelog-cover">
-            <Image src={entry.image} alt={entry.title} width={1600} height={1000} sizes="(min-width: 1024px) 720px, 100vw" />
+          <Link
+            href={entry.href}
+            hrefLang={entry.locale}
+            tabIndex={-1}
+            aria-hidden
+            className="changelog-cover"
+          >
+            <Image
+              src={entry.image}
+              alt={entry.title}
+              width={1600}
+              height={1000}
+              sizes="(min-width: 1024px) 720px, 100vw"
+            />
           </Link>
         )}
         <p className="changelog-tag">

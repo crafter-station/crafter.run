@@ -5,13 +5,47 @@ import path from "node:path"
 import { createDraftBroadcast, type DigestEntry, readEntries, renderDigest } from "@/lib/digest"
 
 const entries: DigestEntry[] = [
-  { slug: "pulse-v2", locale: "es", title: "Pulse v2 <beta>", summary: "Nuevo tablero & métricas.", date: "2026-11-12", area: "lab", kind: "ship", crafters: ["railly", "unknown-handle"], image: "/changelog/pulse.png" },
-  { slug: "meetup", locale: "es", title: "Meetup", summary: "Nos vimos.", date: "2026-11-03", area: "station", kind: "event", crafters: [], image: "https://cdn.example.com/m.png" },
+  {
+    slug: "pulse-v2",
+    locale: "es",
+    title: "Pulse v2 <beta>",
+    summary: "Nuevo tablero & métricas.",
+    date: "2026-11-12",
+    area: "lab",
+    kind: "ship",
+    crafters: ["railly", "unknown-handle"],
+    image: "/changelog/pulse.png",
+  },
+  {
+    slug: "meetup",
+    locale: "es",
+    title: "Meetup",
+    summary: "Nos vimos.",
+    date: "2026-11-03",
+    area: "station",
+    kind: "event",
+    crafters: [],
+    image: "https://cdn.example.com/m.png",
+  },
 ]
-const metrics = { monthCommits: 1214, monthAdditions: 1376009, monthDeletions: 189025, totalCommits: 15533, teamStreak: 23, weekTop: [{ name: "Ada", commits: 88 }], asOf: "2026-11-15" }
+const metrics = {
+  monthCommits: 1214,
+  monthAdditions: 1376009,
+  monthDeletions: 189025,
+  totalCommits: 15533,
+  teamStreak: 23,
+  weekTop: [{ name: "Ada", commits: 88 }],
+  asOf: "2026-11-15",
+}
 
 describe("renderDigest", () => {
-  const out = renderDigest({ month: "2026-11", locale: "es", entries, metrics, nameFor: u => (u === "railly" ? "Railly Hugo" : u) })
+  const out = renderDigest({
+    month: "2026-11",
+    locale: "es",
+    entries,
+    metrics,
+    nameFor: (u) => (u === "railly" ? "Railly Hugo" : u),
+  })
 
   test("renders entries, credits and absolute cover URLs", () => {
     expect(out.subject).toBe("Crafter Station, noviembre de 2026")
@@ -50,7 +84,9 @@ describe("renderDigest", () => {
 
   test("every locale renders", () => {
     for (const locale of ["en", "es", "pt", "zh", "ja"] as const) {
-      expect(renderDigest({ month: "2026-11", locale, entries, metrics }).html).toContain(`<html lang="${locale}">`)
+      expect(renderDigest({ month: "2026-11", locale, entries, metrics }).html).toContain(
+        `<html lang="${locale}">`,
+      )
     }
   })
 })
@@ -63,9 +99,12 @@ describe("readEntries", () => {
     for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body)
     return dir
   }
-  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }) })
+  afterEach(() => {
+    for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
+  })
 
-  const mdx = (title: string, date: string) => `---\ntitle: ${title}\nsummary: S\ndate: ${date}\narea: lab\nkind: ship\ncrafters: [railly]\nevidence: []\n---\nBody\n`
+  const mdx = (title: string, date: string) =>
+    `---\ntitle: ${title}\nsummary: S\ndate: ${date}\narea: lab\nkind: ship\ncrafters: [railly]\nevidence: []\n---\nBody\n`
 
   test("a missing or empty directory is an empty month", () => {
     expect(readEntries("/nonexistent/changelog", "2026-11", "en")).toEqual([])
@@ -74,10 +113,12 @@ describe("readEntries", () => {
 
   test("filters by month, prefers the locale, falls back to English, sorts newest first", () => {
     const dir = makeDir({
-      "2026-11-02-a.en.mdx": mdx("A en", "2026-11-02"), "2026-11-02-a.es.mdx": mdx("A es", "2026-11-02"),
-      "2026-11-09-b.en.mdx": mdx("B en", "2026-11-09"), "2026-10-30-old.en.mdx": mdx("Old", "2026-10-30"),
+      "2026-11-02-a.en.mdx": mdx("A en", "2026-11-02"),
+      "2026-11-02-a.es.mdx": mdx("A es", "2026-11-02"),
+      "2026-11-09-b.en.mdx": mdx("B en", "2026-11-09"),
+      "2026-10-30-old.en.mdx": mdx("Old", "2026-10-30"),
     })
-    expect(readEntries(dir, "2026-11", "es").map(e => e.title)).toEqual(["B en", "A es"])
+    expect(readEntries(dir, "2026-11", "es").map((e) => e.title)).toEqual(["B en", "A es"])
   })
 
   test("rejects malformed frontmatter with the file name", () => {
@@ -88,7 +129,9 @@ describe("readEntries", () => {
 
 describe("createDraftBroadcast", () => {
   const realFetch = globalThis.fetch
-  afterEach(() => { globalThis.fetch = realFetch })
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
 
   test("creates one draft: POST /broadcasts without send or scheduled_at", async () => {
     const calls: { url: string; method?: string; body: Record<string, unknown> }[] = []
@@ -96,7 +139,10 @@ describe("createDraftBroadcast", () => {
       calls.push({ url, method: init.method, body: JSON.parse(String(init.body)) })
       return Response.json({ id: "bc_1" })
     }) as unknown as typeof fetch
-    const id = await createDraftBroadcast({ name: "n", from: "A <a@b.c>", subject: "s", html: "<p>x</p>", text: "x" }, { apiKey: "re_k", segmentId: "seg_1" })
+    const id = await createDraftBroadcast(
+      { name: "n", from: "A <a@b.c>", subject: "s", html: "<p>x</p>", text: "x" },
+      { apiKey: "re_k", segmentId: "seg_1" },
+    )
     expect(id).toBe("bc_1")
     expect(calls).toHaveLength(1)
     expect(calls[0].url).toBe("https://api.resend.com/broadcasts")
@@ -107,7 +153,13 @@ describe("createDraftBroadcast", () => {
   })
 
   test("surfaces Resend errors", async () => {
-    globalThis.fetch = (async () => Response.json({ message: "bad segment" }, { status: 422 })) as unknown as typeof fetch
-    await expect(createDraftBroadcast({ name: "n", from: "f", subject: "s", html: "h", text: "t" }, { apiKey: "k", segmentId: "x" })).rejects.toThrow("422: bad segment")
+    globalThis.fetch = (async () =>
+      Response.json({ message: "bad segment" }, { status: 422 })) as unknown as typeof fetch
+    await expect(
+      createDraftBroadcast(
+        { name: "n", from: "f", subject: "s", html: "h", text: "t" },
+        { apiKey: "k", segmentId: "x" },
+      ),
+    ).rejects.toThrow("422: bad segment")
   })
 })

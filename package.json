@@ -1,7 +1,7 @@
 {
   "name": "crafter-run",
   "private": true,
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,7 +13,11 @@
     "cli": "bun run packages/cli/src/index.ts",
     "build": "turbo run build",
     "start": "turbo run start --filter=@crafter/web",
-    "lint": "turbo run lint",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
+    "typecheck": "turbo run typecheck",
+    "test": "bun test apps/web packages/cli packages/db apps/api",
     "changeset": "changeset",
     "version:cli": "changeset version",
     "release:cli": "bun run --cwd packages/cli build && changeset publish",

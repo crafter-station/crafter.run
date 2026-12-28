@@ -82,7 +82,10 @@ export const socialPostUrlSchema = z
   .refine(isHttpUrl, "URL must use HTTP or HTTPS")
 
 const socialUrlSchema = (hosts: string[]) =>
-  httpUrlSchema.refine((value) => hosts.includes(new URL(value).hostname), `URL must use ${hosts.join(" or ")}`)
+  httpUrlSchema.refine(
+    (value) => hosts.includes(new URL(value).hostname),
+    `URL must use ${hosts.join(" or ")}`,
+  )
 
 export const rolesOpenToSchema = z
   .array(z.string().trim().min(1).max(80))
@@ -93,11 +96,18 @@ export const salaryRangeSchema = z
   .object({
     min: z.number().int().nonnegative().max(10_000_000),
     max: z.number().int().nonnegative().max(10_000_000),
-    currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three-letter currency code"),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, "Use a three-letter currency code"),
   })
   .refine((range) => range.min <= range.max, "Minimum salary must not exceed maximum salary")
 
-export const workArrangementsSchema = z.array(z.enum(workArrangements)).max(3).transform((values) => [...new Set(values)])
+export const workArrangementsSchema = z
+  .array(z.enum(workArrangements))
+  .max(3)
+  .transform((values) => [...new Set(values)])
 
 export const handleSchema = z
   .string()
@@ -145,36 +155,49 @@ export const privateMemberProfileSchema = memberProfileSchema.extend({
   resumeUrl: privateDocumentUrlSchema.nullable(),
 })
 
-export const upsertMemberRequestSchema = z.object({
-  handle: handleSchema,
-  displayName: z.string().trim().min(1).max(80),
-  bio: z.string().trim().min(1).max(280).nullable().optional(),
-  avatarUrl: httpUrlSchema.nullable().optional(),
-  githubUrl: socialUrlSchema(["github.com"]).nullable().optional(),
-  gitlabUrl: socialUrlSchema(["gitlab.com"]).nullable().optional(),
-  linkedinUrl: socialUrlSchema(["linkedin.com", "www.linkedin.com"]).nullable().optional(),
-  instagramUrl: socialUrlSchema(["instagram.com", "www.instagram.com"]).nullable().optional(),
-  xUrl: socialUrlSchema(["x.com", "www.x.com", "twitter.com", "www.twitter.com"]).nullable().optional(),
-  primaryWebsiteUrl: httpUrlSchema.nullable().optional(),
-  secondaryWebsiteUrl: httpUrlSchema.nullable().optional(),
-  currentRole: z.string().trim().min(1).max(120).nullable().optional(),
-  rolesOpenTo: rolesOpenToSchema.optional(),
-  isJobSeeking: z.boolean().optional(),
-  salaryRange: salaryRangeSchema.nullable().optional(),
-  workArrangements: workArrangementsSchema.optional(),
-  onsiteCity: z.string().trim().min(1).max(120).nullable().optional(),
-  resumeUrl: privateDocumentUrlSchema.nullable().optional(),
-  originLocation: upsertProfileLocationSchema.optional(),
-  basedLocation: upsertProfileLocationSchema.optional(),
-}).superRefine((profile, context) => {
-  const worksOnsite = profile.workArrangements?.some((value) => value === "onsite" || value === "hybrid") ?? false
-  if (worksOnsite && !profile.onsiteCity) {
-    context.addIssue({ code: "custom", path: ["onsiteCity"], message: "Add the city where you can work onsite" })
-  }
-  if (!worksOnsite && profile.onsiteCity) {
-    context.addIssue({ code: "custom", path: ["onsiteCity"], message: "Onsite city requires onsite or hybrid availability" })
-  }
-})
+export const upsertMemberRequestSchema = z
+  .object({
+    handle: handleSchema,
+    displayName: z.string().trim().min(1).max(80),
+    bio: z.string().trim().min(1).max(280).nullable().optional(),
+    avatarUrl: httpUrlSchema.nullable().optional(),
+    githubUrl: socialUrlSchema(["github.com"]).nullable().optional(),
+    gitlabUrl: socialUrlSchema(["gitlab.com"]).nullable().optional(),
+    linkedinUrl: socialUrlSchema(["linkedin.com", "www.linkedin.com"]).nullable().optional(),
+    instagramUrl: socialUrlSchema(["instagram.com", "www.instagram.com"]).nullable().optional(),
+    xUrl: socialUrlSchema(["x.com", "www.x.com", "twitter.com", "www.twitter.com"])
+      .nullable()
+      .optional(),
+    primaryWebsiteUrl: httpUrlSchema.nullable().optional(),
+    secondaryWebsiteUrl: httpUrlSchema.nullable().optional(),
+    currentRole: z.string().trim().min(1).max(120).nullable().optional(),
+    rolesOpenTo: rolesOpenToSchema.optional(),
+    isJobSeeking: z.boolean().optional(),
+    salaryRange: salaryRangeSchema.nullable().optional(),
+    workArrangements: workArrangementsSchema.optional(),
+    onsiteCity: z.string().trim().min(1).max(120).nullable().optional(),
+    resumeUrl: privateDocumentUrlSchema.nullable().optional(),
+    originLocation: upsertProfileLocationSchema.optional(),
+    basedLocation: upsertProfileLocationSchema.optional(),
+  })
+  .superRefine((profile, context) => {
+    const worksOnsite =
+      profile.workArrangements?.some((value) => value === "onsite" || value === "hybrid") ?? false
+    if (worksOnsite && !profile.onsiteCity) {
+      context.addIssue({
+        code: "custom",
+        path: ["onsiteCity"],
+        message: "Add the city where you can work onsite",
+      })
+    }
+    if (!worksOnsite && profile.onsiteCity) {
+      context.addIssue({
+        code: "custom",
+        path: ["onsiteCity"],
+        message: "Onsite city requires onsite or hybrid availability",
+      })
+    }
+  })
 
 export const shipLinkSchema = z.object({
   type: shipLinkTypeSchema,
@@ -206,7 +229,10 @@ export const shipSummarySchema = z.object({
   featuredAt: z.string().datetime().nullable().optional(),
   /** Latest of publishedAt and the newest update's publishedAt. Absent from older API deployments. */
   lastActivityAt: z.string().datetime().optional(),
-  latestUpdate: z.object({ title: z.string(), publishedAt: z.string().datetime() }).nullable().optional(),
+  latestUpdate: z
+    .object({ title: z.string(), publishedAt: z.string().datetime() })
+    .nullable()
+    .optional(),
   updateCount: z.number().int().nonnegative().optional(),
 })
 
@@ -277,7 +303,10 @@ export const shipDraftInputSchema = z.object({
     .array(z.string().trim().min(1).max(2048))
     .max(20)
     .default([])
-    .refine((values) => new Set(values).size === values.length, "Duplicate provenance entries are not allowed"),
+    .refine(
+      (values) => new Set(values).size === values.length,
+      "Duplicate provenance entries are not allowed",
+    ),
 })
 
 export const createShipDraftRequestSchema = shipDraftInputSchema.omit({ source: true })
@@ -293,9 +322,11 @@ export const updateShipDraftRequestSchema = shipDraftInputSchema
   })
   .refine((input) => Object.keys(input).length > 0, "At least one field is required")
 
-export const updatePublishedShipRequestSchema = updateShipDraftRequestSchema.and(z.object({
-  expectedUpdatedAt: z.string().datetime(),
-}))
+export const updatePublishedShipRequestSchema = updateShipDraftRequestSchema.and(
+  z.object({
+    expectedUpdatedAt: z.string().datetime(),
+  }),
+)
 
 export const publishShipRequestSchema = z.object({
   confirm: z.literal(true),

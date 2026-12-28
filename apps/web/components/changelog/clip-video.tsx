@@ -3,7 +3,19 @@
 import { useEffect, useRef } from "react"
 
 /** Muted autoplay loop that stays on its poster frame under reduced motion. */
-export function ClipVideo({ src, poster, width, height, label }: { src: string; poster?: string; width: number; height: number; label: string }) {
+export function ClipVideo({
+  src,
+  poster,
+  width,
+  height,
+  label,
+}: {
+  src: string
+  poster?: string
+  width: number
+  height: number
+  label: string
+}) {
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {

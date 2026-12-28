@@ -1,20 +1,44 @@
 import { repoInputToUrl, repoKey } from "@/lib/github-repos"
-import { ImportError, importShipFromLink, normalizeUrl, type ImportResult } from "@/lib/new-ship-draft"
+import {
+  ImportError,
+  importShipFromLink,
+  normalizeUrl,
+  type ImportResult,
+} from "@/lib/new-ship-draft"
 
 /** Reads a GitHub repository on the server, which adds the token that lifts GitHub's rate limit. */
 export async function importFromGithub(repo: string): Promise<ImportResult> {
-  const response = await fetch("/api/ship-import/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo }) }).catch(() => null)
+  const response = await fetch("/api/ship-import/github", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ repo }),
+  }).catch(() => null)
   if (!response) throw new ImportError("importFailed")
-  const body = (await response.json().catch(() => null)) as { result?: ImportResult; error?: string } | null
+  const body = (await response.json().catch(() => null)) as {
+    result?: ImportResult
+    error?: string
+  } | null
   if (response.ok && body?.result) return body.result
   const known = ["invalidUrl", "repoNotFound", "rateLimited", "importFailed"] as const
   throw new ImportError(known.find((key) => key === body?.error) ?? "importFailed")
 }
 
 async function pageMeta(url: string) {
-  const response = await fetch("/api/ship-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) })
+  const response = await fetch("/api/ship-import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  })
   if (!response.ok) return null
-  const body = (await response.json()) as { meta: { title: string | null; description: string | null; image: string | null; siteName: string | null } | null; unreachable?: boolean }
+  const body = (await response.json()) as {
+    meta: {
+      title: string | null
+      description: string | null
+      image: string | null
+      siteName: string | null
+    } | null
+    unreachable?: boolean
+  }
   if (body.unreachable) throw new ImportError("siteUnreachable")
   return body.meta
 }
@@ -50,7 +74,10 @@ export function parseLink(value: string): string | null {
 export const linkKey = (link: string) => repoKey(link) ?? link.toLowerCase().replace(/\/+$/, "")
 
 /** Splits pasted or typed text on spaces, commas and line breaks. Valid links are canonical and unique; the rest come back untouched. */
-export function tokenizeLinks(text: string, existing: readonly string[] = []): { valid: string[]; invalid: string[] } {
+export function tokenizeLinks(
+  text: string,
+  existing: readonly string[] = [],
+): { valid: string[]; invalid: string[] } {
   const seen = new Set(existing.map(linkKey))
   const valid: string[] = []
   const invalid: string[] = []

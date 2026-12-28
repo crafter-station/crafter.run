@@ -6,7 +6,15 @@ import { authCopy } from "@/lib/auth-copy"
 import { type Locale, withLocale } from "@/lib/i18n"
 
 /** One narrow column: a short title, the Clerk form without its own chrome, and a link to the other mode. */
-export function AuthPage({ mode, locale, children }: { mode: "sign-in" | "sign-up"; locale: Locale; children: ReactNode }) {
+export function AuthPage({
+  mode,
+  locale,
+  children,
+}: {
+  mode: "sign-in" | "sign-up"
+  locale: Locale
+  children: ReactNode
+}) {
   const t = authCopy[locale]
   const signIn = mode === "sign-in"
 
@@ -19,7 +27,9 @@ export function AuthPage({ mode, locale, children }: { mode: "sign-in" | "sign-u
           <div className="station-signin-form">{children}</div>
           <p className="station-signin-switch">
             {signIn ? t.noAccount : t.haveAccount}{" "}
-            <Link href={withLocale(signIn ? "/sign-up" : "/sign-in", locale)}>{signIn ? t.join : t.signIn}</Link>
+            <Link href={withLocale(signIn ? "/sign-up" : "/sign-in", locale)}>
+              {signIn ? t.join : t.signIn}
+            </Link>
           </p>
         </section>
       </Container>

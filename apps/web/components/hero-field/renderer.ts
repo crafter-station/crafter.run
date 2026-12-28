@@ -21,30 +21,38 @@ const SHAPES: Record<HeroFieldShapeName, HeroFieldShape> = {
   // The knot sits behind the right half of the name; on phones it rises to the top right.
   knot: {
     box: 257,
-    draw: ctx => ctx.fill(new Path2D(BRAND_MARK_PATH)),
-    place: (width, height, narrow) => narrow
-      ? [width * 1.02, height * 0.15, width * 1.05, -0.18]
-      : [width * 0.8, height * 0.38, Math.min(height * 0.95, width * 0.56), -0.18],
+    draw: (ctx) => ctx.fill(new Path2D(BRAND_MARK_PATH)),
+    place: (width, height, narrow) =>
+      narrow
+        ? [width * 1.02, height * 0.15, width * 1.05, -0.18]
+        : [width * 0.8, height * 0.38, Math.min(height * 0.95, width * 0.56), -0.18],
   },
   // The hack0 mark (components/hack0-mark.tsx): a stadium outline broken by a slash.
   hack0: {
     box: 64,
-    draw: ctx => {
+    draw: (ctx) => {
       ctx.lineWidth = 8
       ctx.beginPath()
       ctx.roundRect(17, 6, 30, 52, 15)
       ctx.stroke()
       ctx.globalCompositeOperation = "destination-out"
       ctx.lineWidth = 15
-      ctx.beginPath(); ctx.moveTo(10, 60); ctx.lineTo(54, 4); ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(10, 60)
+      ctx.lineTo(54, 4)
+      ctx.stroke()
       ctx.globalCompositeOperation = "source-over"
       ctx.lineWidth = 8
       ctx.lineCap = "square"
-      ctx.beginPath(); ctx.moveTo(10, 60); ctx.lineTo(54, 4); ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(10, 60)
+      ctx.lineTo(54, 4)
+      ctx.stroke()
     },
-    place: (width, height, narrow) => narrow
-      ? [width * 0.74, height * 0.42, Math.min(height * 0.9, width * 0.95), 0]
-      : [width * 0.8, height * 0.3, Math.min(height * 0.9, width * 0.38), 0],
+    place: (width, height, narrow) =>
+      narrow
+        ? [width * 0.74, height * 0.42, Math.min(height * 0.9, width * 0.95), 0]
+        : [width * 0.8, height * 0.3, Math.min(height * 0.9, width * 0.38), 0],
   },
 }
 
@@ -67,22 +75,24 @@ function shapeField(shape: HeroFieldShape): Float32Array {
     const d = new Float32Array(GRID * GRID).fill(1e6)
     for (let i = 0; i < d.length; i++) if (inside[i] === target) d[i] = 0
     const at = (x: number, y: number) => d[y * GRID + x]
-    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
-      let v = d[y * GRID + x]
-      if (x > 0) v = Math.min(v, at(x - 1, y) + 1)
-      if (y > 0) v = Math.min(v, at(x, y - 1) + 1)
-      if (x > 0 && y > 0) v = Math.min(v, at(x - 1, y - 1) + Math.SQRT2)
-      if (x < GRID - 1 && y > 0) v = Math.min(v, at(x + 1, y - 1) + Math.SQRT2)
-      d[y * GRID + x] = v
-    }
-    for (let y = GRID - 1; y >= 0; y--) for (let x = GRID - 1; x >= 0; x--) {
-      let v = d[y * GRID + x]
-      if (x < GRID - 1) v = Math.min(v, at(x + 1, y) + 1)
-      if (y < GRID - 1) v = Math.min(v, at(x, y + 1) + 1)
-      if (x < GRID - 1 && y < GRID - 1) v = Math.min(v, at(x + 1, y + 1) + Math.SQRT2)
-      if (x > 0 && y < GRID - 1) v = Math.min(v, at(x - 1, y + 1) + Math.SQRT2)
-      d[y * GRID + x] = v
-    }
+    for (let y = 0; y < GRID; y++)
+      for (let x = 0; x < GRID; x++) {
+        let v = d[y * GRID + x]
+        if (x > 0) v = Math.min(v, at(x - 1, y) + 1)
+        if (y > 0) v = Math.min(v, at(x, y - 1) + 1)
+        if (x > 0 && y > 0) v = Math.min(v, at(x - 1, y - 1) + Math.SQRT2)
+        if (x < GRID - 1 && y > 0) v = Math.min(v, at(x + 1, y - 1) + Math.SQRT2)
+        d[y * GRID + x] = v
+      }
+    for (let y = GRID - 1; y >= 0; y--)
+      for (let x = GRID - 1; x >= 0; x--) {
+        let v = d[y * GRID + x]
+        if (x < GRID - 1) v = Math.min(v, at(x + 1, y) + 1)
+        if (y < GRID - 1) v = Math.min(v, at(x, y + 1) + 1)
+        if (x < GRID - 1 && y < GRID - 1) v = Math.min(v, at(x + 1, y + 1) + Math.SQRT2)
+        if (x > 0 && y < GRID - 1) v = Math.min(v, at(x - 1, y + 1) + Math.SQRT2)
+        d[y * GRID + x] = v
+      }
     return d
   }
   const toInside = distanceTo(1)
@@ -92,7 +102,19 @@ function shapeField(shape: HeroFieldShape): Float32Array {
   return field
 }
 
-export function createHeroFieldRenderer({ canvas, palette, still, shape: shapeName = "knot", centered = false }: { canvas: HTMLCanvasElement; palette: HeroFieldPalette; still: boolean; shape?: HeroFieldShapeName; centered?: boolean }) {
+export function createHeroFieldRenderer({
+  canvas,
+  palette,
+  still,
+  shape: shapeName = "knot",
+  centered = false,
+}: {
+  canvas: HTMLCanvasElement
+  palette: HeroFieldPalette
+  still: boolean
+  shape?: HeroFieldShapeName
+  centered?: boolean
+}) {
   const shape = SHAPES[shapeName]
   let disposed = false
   let gpu: Gpu | undefined
@@ -110,12 +132,23 @@ export function createHeroFieldRenderer({ canvas, palette, still, shape: shapeNa
     const rect = canvas.getBoundingClientRect()
     pointer.tx = event.clientX - rect.left
     pointer.ty = event.clientY - rect.top
-    if (pointer.x < -900) { pointer.x = pointer.tx; pointer.y = pointer.ty }
+    if (pointer.x < -900) {
+      pointer.x = pointer.tx
+      pointer.y = pointer.ty
+    }
     pointer.target = 1
   }
-  const onPointerOut = (event: PointerEvent) => { if (event.relatedTarget === null) pointer.target = 0 }
-  const onVisibility = () => { visible = !document.hidden; void reconcile() }
-  const observer = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; void reconcile() })
+  const onPointerOut = (event: PointerEvent) => {
+    if (event.relatedTarget === null) pointer.target = 0
+  }
+  const onVisibility = () => {
+    visible = !document.hidden
+    void reconcile()
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting
+    void reconcile()
+  })
   observer.observe(canvas)
 
   function write(time: number) {
@@ -128,23 +161,36 @@ export function createHeroFieldRenderer({ canvas, palette, still, shape: shapeNa
     pointer.y += (pointer.ty - pointer.y) * follow
     pointer.strength += (pointer.target - pointer.strength) * (1 - Math.exp(-dt * 3))
     const narrow = width < 760
-    const knot = centered ? [width / 2, height / 2, Math.min(width, height) * 0.86, -0.18] as [number, number, number, number] : shape.place(width, height, narrow)
-    field.set({ params: {
-      ...palette,
-      knot,
-      pointer: [pointer.x, pointer.y, pointer.strength, narrow ? 7 : 9],
-      frame: [width, height, time, GRID],
-    } })
+    const knot = centered
+      ? ([width / 2, height / 2, Math.min(width, height) * 0.86, -0.18] as [
+          number,
+          number,
+          number,
+          number,
+        ])
+      : shape.place(width, height, narrow)
+    field.set({
+      params: {
+        ...palette,
+        knot,
+        pointer: [pointer.x, pointer.y, pointer.strength, narrow ? 7 : 9],
+        frame: [width, height, time, GRID],
+      },
+    })
   }
 
   async function reconcile() {
     if (!gpu || !surface || !field || disposed) return
     const run = visible && onScreen && !still
     if (run === Boolean(loop)) return
-    if (!run) { loop?.stop(); loop = undefined; return }
+    if (!run) {
+      loop?.stop()
+      loop = undefined
+      return
+    }
     const { frameLoop } = await import("vgpu")
     if (disposed || loop) return
-    loop = frameLoop(gpu, frame => {
+    loop = frameLoop(gpu, (frame) => {
       write((performance.now() - started) / 1000)
       frame.pass(surface!, field!)
     })
@@ -154,13 +200,16 @@ export function createHeroFieldRenderer({ canvas, palette, still, shape: shapeNa
     if (!gpu || !surface || !field) return
     const { frame } = await import("vgpu")
     write(4)
-    frame(gpu, f => f.pass(surface!, field!))
+    frame(gpu, (f) => f.pass(surface!, field!))
   }
 
   const ready = (async () => {
     const vgpu = await import("vgpu")
     const next = await vgpu.init()
-    if (disposed) { next.dispose(); return }
+    if (disposed) {
+      next.dispose()
+      return
+    }
     gpu = next
     surface = vgpu.surface(gpu, canvas, { dpr: 1 })
     const data = shapeField(shape)
@@ -182,7 +231,10 @@ export function createHeroFieldRenderer({ canvas, palette, still, shape: shapeNa
 
   return {
     ready,
-    setPalette(next: HeroFieldPalette) { palette = next; if (still) void drawStill() },
+    setPalette(next: HeroFieldPalette) {
+      palette = next
+      if (still) void drawStill()
+    },
     dispose() {
       if (disposed) return
       disposed = true

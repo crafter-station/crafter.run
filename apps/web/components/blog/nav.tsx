@@ -20,7 +20,6 @@ export type NavCopy = BlogCopy["nav"] & {
   kinds: BlogCopy["kinds"]
 }
 
-
 export function BlogNav({
   active,
   onChange,
@@ -42,14 +41,15 @@ export function BlogNav({
 }) {
   const options: { key: KindFilter; label: string; count: number }[] = [
     { key: "all", label: t.all, count: counts.all ?? 0 },
-    ...order.map((kind) => ({ key: kind as KindFilter, label: t.kinds[kind], count: counts[kind] ?? 0 })),
+    ...order.map((kind) => ({
+      key: kind as KindFilter,
+      label: t.kinds[kind],
+      count: counts[kind] ?? 0,
+    })),
   ]
 
   return (
-    <nav
-      aria-label={t.filterLabel}
-      className="journal-nav"
-    >
+    <nav aria-label={t.filterLabel} className="journal-nav">
       <div role="group" aria-label={t.filterLabel} className="journal-nav-topics home-tabs">
         {options.map((option) => (
           <button
@@ -67,7 +67,11 @@ export function BlogNav({
       <div className="journal-search-group">
         <label className="journal-search">
           <span className="sr-only">{t.searchLabel}</span>
-          <SearchIcon aria-hidden className="ml-3 size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+          <SearchIcon
+            aria-hidden
+            className="ml-3 size-3.5 shrink-0 text-muted-foreground"
+            strokeWidth={1.8}
+          />
           <input
             type="search"
             value={query}

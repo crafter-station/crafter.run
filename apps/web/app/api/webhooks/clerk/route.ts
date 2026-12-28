@@ -24,7 +24,10 @@ export async function POST(request: NextRequest) {
       suppress: env.MAIL_SUPPRESS,
     })
     if (result.status === "failed") return new Response("Welcome mail failed", { status: 502 })
-    if (result.status === "unavailable") console.error("Invite welcome skipped because RESEND_API_KEY or the WELCOME_* codes are not configured.")
+    if (result.status === "unavailable")
+      console.error(
+        "Invite welcome skipped because RESEND_API_KEY or the WELCOME_* codes are not configured.",
+      )
     return new Response(null, { status: 204 })
   }
 

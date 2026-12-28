@@ -18,7 +18,9 @@ describe("production defaults", () => {
       CRAFTER_OAUTH_TOKEN_URL: "https://example.com/token",
       CRAFTER_OAUTH_REVOCATION_URL: "https://example.com/revoke",
     }
-    const previous = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]))
+    const previous = Object.fromEntries(
+      Object.keys(values).map((name) => [name, process.env[name]]),
+    )
     Object.assign(process.env, values)
 
     try {

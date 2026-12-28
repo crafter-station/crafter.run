@@ -9,7 +9,8 @@ const moderationResultSchema = z.object({
   reason: z.string().max(160),
 })
 
-const spamNamePattern = /\b(?:backlink|casino|crypto|forex|loan|porn|seo|telegram|viagra|whatsapp)\b/i
+const spamNamePattern =
+  /\b(?:backlink|casino|crypto|forex|loan|porn|seo|telegram|viagra|whatsapp)\b/i
 const urlPattern = /(?:https?:\/\/|www\.|\.com\b|\.net\b|\.org\b|\.io\b)/i
 const emailPattern = /\S+@\S+\.\S+/
 

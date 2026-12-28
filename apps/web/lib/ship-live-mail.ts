@@ -18,12 +18,17 @@ export type ShipLiveMail = {
   email: string
 }
 
-export type ShipLiveResult = { status: "sent" } | { status: "skipped" } | { status: "unavailable" } | { status: "failed" }
+export type ShipLiveResult =
+  { status: "sent" } | { status: "skipped" } | { status: "unavailable" } | { status: "failed" }
 
 const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch)
+  value.replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch,
+  )
 
-export const shipLiveUrl = (slug: string) => `https://crafter.run/es/ships/${encodeURIComponent(slug)}`
+export const shipLiveUrl = (slug: string) =>
+  `https://crafter.run/es/ships/${encodeURIComponent(slug)}`
 export const shipLiveSubject = (name: string) => `Tu Ship ya está en crafter.run: ${name}`
 
 export function shipLiveHtml(mail: Omit<ShipLiveMail, "email" | "shipId">): string {
@@ -81,7 +86,10 @@ export function shipLiveText(mail: Omit<ShipLiveMail, "email" | "shipId">): stri
   ].join("\n")
 }
 
-export async function sendShipLive(mail: ShipLiveMail, config: { apiKey?: string; suppress?: string }): Promise<ShipLiveResult> {
+export async function sendShipLive(
+  mail: ShipLiveMail,
+  config: { apiKey?: string; suppress?: string },
+): Promise<ShipLiveResult> {
   if (!mail.email || isSuppressed(mail.email, config.suppress)) return { status: "skipped" }
   if (!config.apiKey) return { status: "unavailable" }
   const response = await fetch(`${RESEND_API}/emails`, {

@@ -14,10 +14,17 @@ import { createDraftBroadcast, fetchMetrics, readEntries, renderDigest } from ".
 import { isLocale } from "../lib/i18n"
 
 async function main() {
-  const { values } = parseArgs({ options: { month: { type: "string" }, locale: { type: "string", default: "en" }, draft: { type: "boolean", default: false } } })
+  const { values } = parseArgs({
+    options: {
+      month: { type: "string" },
+      locale: { type: "string", default: "en" },
+      draft: { type: "boolean", default: false },
+    },
+  })
   const { month, locale } = values
 
-  if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("--month YYYY-MM is required")
+  if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+    throw new Error("--month YYYY-MM is required")
   if (!locale || !isLocale(locale)) throw new Error("--locale must be one of en, es, pt, zh, ja")
 
   const entries = readEntries(path.join(import.meta.dir, "../content/changelog"), month, locale)
@@ -30,14 +37,30 @@ async function main() {
   console.log(file)
 
   if (values.draft) {
-    const { RESEND_API_KEY: apiKey, RESEND_NEWSLETTER_SEGMENT_ID: segmentId, NEWSLETTER_FROM: from } = process.env
-    if (!apiKey || !segmentId || !from) throw new Error("--draft needs RESEND_API_KEY, RESEND_NEWSLETTER_SEGMENT_ID and NEWSLETTER_FROM")
-    const id = await createDraftBroadcast({ name: `Digest ${month} ${locale}`, from, subject: digest.subject, html: digest.html, text: digest.text }, { apiKey, segmentId })
+    const {
+      RESEND_API_KEY: apiKey,
+      RESEND_NEWSLETTER_SEGMENT_ID: segmentId,
+      NEWSLETTER_FROM: from,
+    } = process.env
+    if (!apiKey || !segmentId || !from)
+      throw new Error(
+        "--draft needs RESEND_API_KEY, RESEND_NEWSLETTER_SEGMENT_ID and NEWSLETTER_FROM",
+      )
+    const id = await createDraftBroadcast(
+      {
+        name: `Digest ${month} ${locale}`,
+        from,
+        subject: digest.subject,
+        html: digest.html,
+        text: digest.text,
+      },
+      { apiKey, segmentId },
+    )
     console.log(`draft broadcast ${id}: review and send it from the Resend dashboard`)
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
 })

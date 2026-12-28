@@ -19,12 +19,25 @@ export async function GET(request: Request) {
   ])
 
   const index: PaletteIndex = {
-    ships: (ships?.ships ?? []).map(ship => ({ slug: ship.slug, name: ship.name, maker: ship.owner.displayName })),
-    crafters: (crafters ?? []).map(member => ({ handle: member.handle, name: member.displayName })),
-    docs: source.getPages(lang).map(page => ({ path: page.url, title: page.data.title })),
+    ships: (ships?.ships ?? []).map((ship) => ({
+      slug: ship.slug,
+      name: ship.name,
+      maker: ship.owner.displayName,
+    })),
+    crafters: (crafters ?? []).map((member) => ({
+      handle: member.handle,
+      name: member.displayName,
+    })),
+    docs: source.getPages(lang).map((page) => ({ path: page.url, title: page.data.title })),
     events: calendar
-      ? partitionHack0Events(calendar.events).upcoming.map(event => ({ title: event.title, href: event.href, date: event.startAt }))
+      ? partitionHack0Events(calendar.events).upcoming.map((event) => ({
+          title: event.title,
+          href: event.href,
+          date: event.startAt,
+        }))
       : [],
   }
-  return NextResponse.json(index, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } })
+  return NextResponse.json(index, {
+    headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" },
+  })
 }

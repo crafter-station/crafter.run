@@ -51,12 +51,16 @@ describe("Windows credential storage", () => {
     expect(script).toContain(
       "$null=[Windows.Security.Credentials.PasswordCredential,Windows.Security.Credentials,ContentType=WindowsRuntime]",
     )
-    expect(script.indexOf("ContentType=WindowsRuntime]")).toBeLessThan(script.indexOf("New-Object Windows.Security.Credentials.PasswordVault"))
+    expect(script.indexOf("ContentType=WindowsRuntime]")).toBeLessThan(
+      script.indexOf("New-Object Windows.Security.Credentials.PasswordVault"),
+    )
   })
 
   test("turns credential errors into process failures for every action", () => {
     for (const action of ["read", "save", "delete"] as const) {
-      expect(windowsCredentialScript(action).startsWith("$ErrorActionPreference='Stop';")).toBe(true)
+      expect(windowsCredentialScript(action).startsWith("$ErrorActionPreference='Stop';")).toBe(
+        true,
+      )
     }
   })
 
@@ -70,8 +74,12 @@ describe("Windows credential storage", () => {
 
 describe("browser launch", () => {
   test("passes a Windows OAuth URL without cmd.exe interpreting its query string", () => {
-    const url = "https://clerk.crafter.run/oauth/authorize?response_type=code&client_id=9U4JdcAfQEXxE6Wi&state=test"
-    expect(browserCommand(url, "win32")).toEqual(["rundll32.exe", ["url.dll,FileProtocolHandler", url]])
+    const url =
+      "https://clerk.crafter.run/oauth/authorize?response_type=code&client_id=9U4JdcAfQEXxE6Wi&state=test"
+    expect(browserCommand(url, "win32")).toEqual([
+      "rundll32.exe",
+      ["url.dll,FileProtocolHandler", url],
+    ])
   })
 })
 
@@ -101,9 +109,9 @@ describe("OAuth errors", () => {
   })
 
   test("reports other token endpoint failures with their status", () => {
-    expect(tokenEndpointError(400, { error: "invalid_grant", error_description: "Expired." }).message).toBe(
-      "OAuth token endpoint returned 400: Expired",
-    )
+    expect(
+      tokenEndpointError(400, { error: "invalid_grant", error_description: "Expired." }).message,
+    ).toBe("OAuth token endpoint returned 400: Expired")
   })
 })
 
@@ -114,12 +122,16 @@ describe("authorization preflight", () => {
     const seen: string[] = []
     const fetchImpl = (async (input: string | URL) => {
       seen.push(String(input))
-      if (seen.length === 1) return redirect("https://clerk.crafter.run/oauth/authorize/continue?client_id=ok")
+      if (seen.length === 1)
+        return redirect("https://clerk.crafter.run/oauth/authorize/continue?client_id=ok")
       if (seen.length === 2) return redirect("https://accounts.crafter.run/sign-in")
       return new Response("<html>sign in</html>", { status: 200 })
     }) as unknown as typeof fetch
 
-    await assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize?client_id=ok", fetchImpl)
+    await assertAuthorizationClient(
+      "https://clerk.crafter.run/oauth/authorize?client_id=ok",
+      fetchImpl,
+    )
     expect(seen).toHaveLength(3)
     expect(seen[2]).toBe("https://accounts.crafter.run/sign-in")
   })
@@ -130,13 +142,21 @@ describe("authorization preflight", () => {
         ? new Response(
             JSON.stringify({
               error: "invalid_client",
-              error_description: "Client authentication failed. The requested OAuth 2.0 Client does not exist.",
+              error_description:
+                "Client authentication failed. The requested OAuth 2.0 Client does not exist.",
             }),
             { status: 401, headers: { "content-type": "application/json" } },
           )
-        : redirect("https://clerk.crafter.run/oauth/authorize/continue?client_id=gone")) as unknown as typeof fetch
+        : redirect(
+            "https://clerk.crafter.run/oauth/authorize/continue?client_id=gone",
+          )) as unknown as typeof fetch
 
-    await expect(assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize?client_id=gone", fetchImpl)).rejects.toThrow(
+    await expect(
+      assertAuthorizationClient(
+        "https://clerk.crafter.run/oauth/authorize?client_id=gone",
+        fetchImpl,
+      ),
+    ).rejects.toThrow(
       "Crafter's OAuth client 9U4JdcAfQEXxE6Wi is unavailable on https://clerk.crafter.run",
     )
   })
@@ -146,7 +166,9 @@ describe("authorization preflight", () => {
       throw new Error("network down")
     }) as unknown as typeof fetch
 
-    expect(await assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize", fetchImpl)).toBeUndefined()
+    expect(
+      await assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize", fetchImpl),
+    ).toBeUndefined()
   })
 
   test("ignores unrelated authorization failures", async () => {
@@ -156,7 +178,9 @@ describe("authorization preflight", () => {
         headers: { "content-type": "application/json" },
       })) as unknown as typeof fetch
 
-    expect(await assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize", fetchImpl)).toBeUndefined()
+    expect(
+      await assertAuthorizationClient("https://clerk.crafter.run/oauth/authorize", fetchImpl),
+    ).toBeUndefined()
   })
 })
 

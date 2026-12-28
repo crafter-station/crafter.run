@@ -23,7 +23,10 @@ export type PublishShipInput = {
 /** What a later attempt needs from a saved draft. */
 export type DraftRef = Pick<ShipDetail, "id" | "updatedAt">
 
-async function freshToken({ getToken, sessionExpired }: Pick<PublishShipInput, "getToken" | "sessionExpired">) {
+async function freshToken({
+  getToken,
+  sessionExpired,
+}: Pick<PublishShipInput, "getToken" | "sessionExpired">) {
   const token = await getToken()
   if (!token) throw new Error(sessionExpired)
   return token
@@ -35,25 +38,42 @@ export async function saveShipDraft(input: PublishShipInput): Promise<ShipDetail
   const body = JSON.stringify(shipToRequest(input.fields, input.provenance, input.imageUrl))
   const { existing } = input
   const { ship } = existing
-    ? await shipsApi<{ ship: ShipDetail }>(`/v1/ship-drafts/${existing.id}`, token, { method: "PATCH", body })
-    : await shipsApi<{ ship: ShipDetail }>("/v1/ship-drafts", token, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body })
+    ? await shipsApi<{ ship: ShipDetail }>(`/v1/ship-drafts/${existing.id}`, token, {
+        method: "PATCH",
+        body,
+      })
+    : await shipsApi<{ ship: ShipDetail }>("/v1/ship-drafts", token, {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body,
+      })
   return ship
 }
 
 /** Publishes a saved draft. The API answers `published`, or `pending` when the Ship goes to review. */
-export async function publishShipDraft(input: Pick<PublishShipInput, "getToken" | "sessionExpired">, ship: DraftRef): Promise<ShipDetail> {
+export async function publishShipDraft(
+  input: Pick<PublishShipInput, "getToken" | "sessionExpired">,
+  ship: DraftRef,
+): Promise<ShipDetail> {
   const token = await freshToken(input)
-  const published = await shipsApi<{ ship: ShipDetail }>(`/v1/ship-drafts/${ship.id}/publish`, token, {
-    method: "POST",
-    headers: { "Idempotency-Key": crypto.randomUUID() },
-    body: JSON.stringify({ confirm: true, expectedUpdatedAt: ship.updatedAt }),
-  })
+  const published = await shipsApi<{ ship: ShipDetail }>(
+    `/v1/ship-drafts/${ship.id}/publish`,
+    token,
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ confirm: true, expectedUpdatedAt: ship.updatedAt }),
+    },
+  )
   await revalidateShipPagesAction(published.ship.slug, published.ship.owner.handle)
   return published.ship
 }
 
 /** Saves the draft then publishes it. `onDraft` runs between the two so a caller keeps the draft if publishing fails. */
-export async function publishShip(input: PublishShipInput, onDraft?: (draft: DraftRef) => void): Promise<ShipDetail> {
+export async function publishShip(
+  input: PublishShipInput,
+  onDraft?: (draft: DraftRef) => void,
+): Promise<ShipDetail> {
   const draft = input.existing && input.reuseDraft ? input.existing : await saveShipDraft(input)
   onDraft?.(draft)
   return publishShipDraft(input, draft)

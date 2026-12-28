@@ -45,7 +45,9 @@ export async function reserveIdempotency(
     const staleBefore = new Date(Date.now() - 2 * 60_000).toISOString()
     const [removed] = await db
       .delete(apiIdempotencyKeys)
-      .where(and(eq(apiIdempotencyKeys.id, existing.id), lt(apiIdempotencyKeys.createdAt, staleBefore)))
+      .where(
+        and(eq(apiIdempotencyKeys.id, existing.id), lt(apiIdempotencyKeys.createdAt, staleBefore)),
+      )
       .returning({ id: apiIdempotencyKeys.id })
     return removed ? reserveIdempotency(memberId, key, route, requestHash) : { kind: "pending" }
   }

@@ -41,7 +41,12 @@ export function StationFeaturedBar({ locale }: { locale: Locale }) {
   return (
     <aside className="station-featured-bar" aria-label={topic.ariaLabel}>
       <div className="station-featured-inner">
-        <Link className="station-featured-link" href={topic.href} hrefLang={topic.hrefLang} onClick={handleDismiss}>
+        <Link
+          className="station-featured-link"
+          href={topic.href}
+          hrefLang={topic.hrefLang}
+          onClick={handleDismiss}
+        >
           <span className="station-featured-main">
             <span className="station-featured-dot" aria-hidden="true" />
             <span className="station-featured-badge">{topic.badge}</span>

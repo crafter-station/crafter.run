@@ -53,7 +53,12 @@ describe("crafter skills", () => {
     expect(full).toContain("<!-- references/writing.md -->")
     const ref = run(["get", "changelog", "--ref", "media"])
     expect(ref.code).toBe(0)
-    expect(ref.out).toBe(readFileSync(join(defaultSkillsDir(), "changelog/references/media.md"), "utf8").replace(/\n+$/, "") + "\n")
+    expect(ref.out).toBe(
+      readFileSync(join(defaultSkillsDir(), "changelog/references/media.md"), "utf8").replace(
+        /\n+$/,
+        "",
+      ) + "\n",
+    )
     expect(run(["get", "changelog", "--ref", "references/media.md"]).out).toBe(ref.out)
   })
 

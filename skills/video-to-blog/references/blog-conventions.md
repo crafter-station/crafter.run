@@ -25,10 +25,10 @@ Validated with Zod in `apps/web/lib/blog.ts`. An invalid field fails the build.
 ---
 title: "Build the magic, borrow the rest"
 summary: "One or two sentences. Used as the meta description and the card subtitle."
-date: "2026-08-25"        # YYYY-MM-DD, the real publish date, not the recording date
-order: 40                 # optional, same-day tiebreak, highest first
-kind: "engineering"       # engineering | community | product | research
-authors: ["cuevaio"]      # usernames from apps/web/lib/team.ts, not display names
+date: "2026-08-25" # YYYY-MM-DD, the real publish date, not the recording date
+order: 40 # optional, same-day tiebreak, highest first
+kind: "engineering" # engineering | community | product | research
+authors: ["cuevaio"] # usernames from apps/web/lib/team.ts, not display names
 ---
 ```
 
@@ -59,11 +59,11 @@ Match the existing posts. Read `a-website-agents-can-read.en.mdx` before writing
 ```ts
 const HACKATHON_STACK_WORKSHOP: SourceVideo = {
   youtubeId: "DaSHOfDQI9E",
-  name: "Designing the Tech Stack of your (Hackathon) Product [Workshop]",  // the YouTube title
+  name: "Designing the Tech Stack of your (Hackathon) Product [Workshop]", // the YouTube title
   description: "...",
-  uploadDate: "2026-06-03",     // meta.json uploadDate, the recording date
-  durationSeconds: 4286,        // meta.json durationSeconds
-  inLanguage: "es",             // spoken audio, often not the post's locale
+  uploadDate: "2026-06-03", // meta.json uploadDate, the recording date
+  durationSeconds: 4286, // meta.json durationSeconds
+  inLanguage: "es", // spoken audio, often not the post's locale
   chapters: [
     { name: "The three layers of a product", startOffset: 802 },
     // ...in order, seconds from the start

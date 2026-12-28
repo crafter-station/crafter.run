@@ -6,7 +6,19 @@ import { ClipVideo } from "@/components/changelog/clip-video"
  * A short looping product clip, the changelog's GIF. `size` is `WIDTHxHEIGHT`
  * so the frame reserves its space before the video loads.
  */
-export function Clip({ src, poster, caption, size, alt }: { src: string; poster?: string; caption?: string; size: string; alt: string }) {
+export function Clip({
+  src,
+  poster,
+  caption,
+  size,
+  alt,
+}: {
+  src: string
+  poster?: string
+  caption?: string
+  size: string
+  alt: string
+}) {
   const [width, height] = size.split("x").map(Number)
   if (!width || !height) throw new Error(`Clip ${src}: size must be WIDTHxHEIGHT, got "${size}"`)
   return (
@@ -26,7 +38,19 @@ export function Gallery({ children }: { children: ReactNode }) {
  * Someone outside the team talking about the ship. `quote` must be the
  * verbatim public text; `source` is the platform or publication name.
  */
-export function Mention({ href, author, source, quote, date }: { href: string; author: string; source: string; quote: string; date?: string }) {
+export function Mention({
+  href,
+  author,
+  source,
+  quote,
+  date,
+}: {
+  href: string
+  author: string
+  source: string
+  quote: string
+  date?: string
+}) {
   return (
     <figure className="changelog-mention">
       <blockquote cite={href}>
@@ -35,7 +59,10 @@ export function Mention({ href, author, source, quote, date }: { href: string; a
       <figcaption>
         <a href={href} rel="noopener noreferrer" target="_blank">
           <strong>{author}</strong>
-          <span>{source}{date ? ` · ${date}` : ""}</span>
+          <span>
+            {source}
+            {date ? ` · ${date}` : ""}
+          </span>
         </a>
       </figcaption>
     </figure>

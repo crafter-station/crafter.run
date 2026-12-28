@@ -18,8 +18,11 @@ const ship = {
 
 describe("shipMetaDescription", () => {
   test("a long tagline stands alone", () => {
-    const tagline = "A tiny tool that turns your terminal history into a searchable, shareable timeline."
-    expect(shipMetaDescription(tagline, "Una descripción en español.")).toBe(tagline.replace(/\.$/, ""))
+    const tagline =
+      "A tiny tool that turns your terminal history into a searchable, shareable timeline."
+    expect(shipMetaDescription(tagline, "Una descripción en español.")).toBe(
+      tagline.replace(/\.$/, ""),
+    )
   })
   test("a short tagline gets the body, capped at 160", () => {
     const out = shipMetaDescription("Short one", "word ".repeat(80))
@@ -33,7 +36,10 @@ describe("shipSchema", () => {
     expect(shipSchema(ship, "en")["@type"]).toBe("CreativeWork")
   })
   test("repository: SoftwareSourceCode with codeRepository", () => {
-    const out = shipSchema({ ...ship, links: [{ type: "repository", url: "https://github.com/a/b" }] }, "en")
+    const out = shipSchema(
+      { ...ship, links: [{ type: "repository", url: "https://github.com/a/b" }] },
+      "en",
+    )
     expect(out["@type"]).toBe("SoftwareSourceCode")
     expect(out.codeRepository).toBe("https://github.com/a/b")
   })
@@ -50,7 +56,18 @@ describe("eventSchema", () => {
 
 describe("crafterSchema", () => {
   test("ProfilePage with Person and deduplicated sameAs", () => {
-    const out = crafterSchema({ handle: "ana", displayName: "Ana", bio: null, currentRole: null, avatarUrl: null, createdAt: "2026-01-01T00:00:00Z", links: ["https://github.com/ana", null, "https://github.com/ana"] }, "en")
+    const out = crafterSchema(
+      {
+        handle: "ana",
+        displayName: "Ana",
+        bio: null,
+        currentRole: null,
+        avatarUrl: null,
+        createdAt: "2026-01-01T00:00:00Z",
+        links: ["https://github.com/ana", null, "https://github.com/ana"],
+      },
+      "en",
+    )
     expect(out["@type"]).toBe("ProfilePage")
     expect(out.mainEntity.sameAs).toEqual(["https://github.com/ana"])
   })
@@ -58,6 +75,10 @@ describe("crafterSchema", () => {
 
 describe("community alternates", () => {
   test("en, es and x-default only", () => {
-    expect(Object.keys(languageAlternates("/ships/demo", communityLocales)).sort()).toEqual(["en", "es", "x-default"])
+    expect(Object.keys(languageAlternates("/ships/demo", communityLocales)).sort()).toEqual([
+      "en",
+      "es",
+      "x-default",
+    ])
   })
 })

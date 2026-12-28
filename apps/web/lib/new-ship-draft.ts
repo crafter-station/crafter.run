@@ -13,15 +13,48 @@ export type ShipFields = {
   socialPostUrl: string
 }
 
-export const SHIP_FIELD_KEYS = ["name", "slug", "tagline", "description", "imageUrl", "repository", "website", "socialPostUrl"] as const
+export const SHIP_FIELD_KEYS = [
+  "name",
+  "slug",
+  "tagline",
+  "description",
+  "imageUrl",
+  "repository",
+  "website",
+  "socialPostUrl",
+] as const
 
-export const SHIP_LIMITS = { name: 100, slug: 80, taglineMin: 4, tagline: 180, descriptionMin: 20, description: 5000 } as const
+export const SHIP_LIMITS = {
+  name: 100,
+  slug: 80,
+  taglineMin: 4,
+  tagline: 180,
+  descriptionMin: 20,
+  description: 5000,
+} as const
 
-export type ShipErrorKey = "nameRequired" | "slugInvalid" | "taglineShort" | "taglineLong" | "descriptionShort" | "descriptionLong" | "urlInvalid" | "imageInvalid"
+export type ShipErrorKey =
+  | "nameRequired"
+  | "slugInvalid"
+  | "taglineShort"
+  | "taglineLong"
+  | "descriptionShort"
+  | "descriptionLong"
+  | "urlInvalid"
+  | "imageInvalid"
 export type ShipIssues = Partial<Record<keyof ShipFields, ShipErrorKey>>
 
 export function emptyShipFields(): ShipFields {
-  return { name: "", slug: "", tagline: "", description: "", imageUrl: "", repository: "", website: "", socialPostUrl: "" }
+  return {
+    name: "",
+    slug: "",
+    tagline: "",
+    description: "",
+    imageUrl: "",
+    repository: "",
+    website: "",
+    socialPostUrl: "",
+  }
 }
 
 /** Turns a name into a slug the API accepts, or an empty string. */
@@ -73,10 +106,16 @@ export function validateShip(fields: ShipFields): ShipIssues {
   if (description.length < SHIP_LIMITS.descriptionMin) issues.description = "descriptionShort"
   else if (description.length > SHIP_LIMITS.description) issues.description = "descriptionLong"
   for (const key of ["repository", "website"] as const) {
-    if (fields[key].trim() && !urlOk(normalizeUrl(fields[key]), httpUrlSchema)) issues[key] = "urlInvalid"
+    if (fields[key].trim() && !urlOk(normalizeUrl(fields[key]), httpUrlSchema))
+      issues[key] = "urlInvalid"
   }
-  if (fields.socialPostUrl.trim() && !urlOk(normalizeUrl(fields.socialPostUrl), socialPostUrlSchema)) issues.socialPostUrl = "urlInvalid"
-  if (fields.imageUrl.trim() && !urlOk(fields.imageUrl.trim(), httpUrlSchema)) issues.imageUrl = "imageInvalid"
+  if (
+    fields.socialPostUrl.trim() &&
+    !urlOk(normalizeUrl(fields.socialPostUrl), socialPostUrlSchema)
+  )
+    issues.socialPostUrl = "urlInvalid"
+  if (fields.imageUrl.trim() && !urlOk(fields.imageUrl.trim(), httpUrlSchema))
+    issues.imageUrl = "imageInvalid"
   return issues
 }
 
@@ -130,7 +169,14 @@ export function readmeSummary(markdown: string, max = 600): string {
       continue
     }
     if (inCode) continue
-    if (!line || line.startsWith("#") || line.startsWith("<") || line.startsWith("![") || line.startsWith("[![") || /^[-=_*]{3,}$/.test(line)) {
+    if (
+      !line ||
+      line.startsWith("#") ||
+      line.startsWith("<") ||
+      line.startsWith("![") ||
+      line.startsWith("[![") ||
+      /^[-=_*]{3,}$/.test(line)
+    ) {
       flush()
       continue
     }
@@ -161,7 +207,8 @@ export function nameFromHost(url: string): string {
   }
 }
 
-export type ImportErrorKey = "invalidUrl" | "repoNotFound" | "rateLimited" | "importFailed" | "siteUnreachable"
+export type ImportErrorKey =
+  "invalidUrl" | "repoNotFound" | "rateLimited" | "importFailed" | "siteUnreachable"
 export class ImportError extends Error {
   constructor(readonly key: ImportErrorKey) {
     super(key)
@@ -179,8 +226,19 @@ export type ImportResult = {
   provenance: string
 }
 
-type RepoPayload = { name?: string; description?: string | null; homepage?: string | null; html_url?: string; topics?: string[] }
-type PageMeta = { title: string | null; description: string | null; image: string | null; siteName: string | null }
+type RepoPayload = {
+  name?: string
+  description?: string | null
+  homepage?: string | null
+  html_url?: string
+  topics?: string[]
+}
+type PageMeta = {
+  title: string | null
+  description: string | null
+  image: string | null
+  siteName: string | null
+}
 
 /** Reads a public GitHub repository or any web page into form fields. Fetches only through the passed functions. */
 export async function importShipFromLink(
@@ -192,7 +250,8 @@ export async function importShipFromLink(
   let url: URL
   try {
     url = new URL(link)
-    if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) throw new Error("scheme")
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes("."))
+      throw new Error("scheme")
   } catch {
     throw new ImportError("invalidUrl")
   }
@@ -204,7 +263,9 @@ export async function importShipFromLink(
     if (response.status === 403 || response.status === 429) throw new ImportError("rateLimited")
     if (!response.ok) throw new ImportError("importFailed")
     const data = (await response.json()) as RepoPayload
-    const readme = await fetchImpl(`${base}/readme`, { headers: { Accept: "application/vnd.github.raw+json" } })
+    const readme = await fetchImpl(`${base}/readme`, {
+      headers: { Accept: "application/vnd.github.raw+json" },
+    })
       .then((res) => (res.ok ? res.text() : ""))
       .catch(() => "")
     const summary = readme ? readmeSummary(readme) : ""
@@ -222,21 +283,39 @@ export async function importShipFromLink(
       ...(homepage ? { website: homepage } : {}),
       ...(meta?.image ? { imageUrl: meta.image } : {}),
     }
-    return { source: "github", fields, hasTopic: Array.isArray(data.topics) ? data.topics.includes("crafter-ship") : null, complete: Boolean(about), provenance: `metadata URL: ${fields.repository}` }
+    return {
+      source: "github",
+      fields,
+      hasTopic: Array.isArray(data.topics) ? data.topics.includes("crafter-ship") : null,
+      complete: Boolean(about),
+      provenance: `metadata URL: ${fields.repository}`,
+    }
   }
   // pageMeta throws ImportError("siteUnreachable") when the host does not answer: that link never becomes a Ship.
   const meta = await io.pageMeta(url.toString()).catch((cause) => {
     if (cause instanceof ImportError) throw cause
     return null
   })
-  const name = meta?.siteName || (meta?.title ? cleanSiteTitle(meta.title) : "") || nameFromHost(link)
+  const name =
+    meta?.siteName || (meta?.title ? cleanSiteTitle(meta.title) : "") || nameFromHost(link)
   const summary = meta?.description?.replace(/\s+/g, " ").trim() ?? ""
   const fields: Partial<ShipFields> = {
     name,
     slug: slugifyShip(name),
     website: url.toString().replace(/\/$/, ""),
-    ...(summary ? { tagline: clipText(summary, SHIP_LIMITS.tagline), description: summary.slice(0, SHIP_LIMITS.description) } : {}),
+    ...(summary
+      ? {
+          tagline: clipText(summary, SHIP_LIMITS.tagline),
+          description: summary.slice(0, SHIP_LIMITS.description),
+        }
+      : {}),
     ...(meta?.image ? { imageUrl: meta.image } : {}),
   }
-  return { source: "site", fields, hasTopic: null, complete: Boolean(meta && summary), provenance: `metadata URL: ${fields.website}` }
+  return {
+    source: "site",
+    fields,
+    hasTopic: null,
+    complete: Boolean(meta && summary),
+    provenance: `metadata URL: ${fields.website}`,
+  }
 }

@@ -11,10 +11,19 @@ export type ChangelogLocale = (typeof CHANGELOG_LOCALES)[number]
 
 export const CHANGELOG_SLUG = /^[a-z0-9][a-z0-9-]*$/
 /** Segments that already mean something under /changelog. */
-export const CHANGELOG_RESERVED_SLUGS: ReadonlySet<string> = new Set(["md", "sitemap", "rss", "feed", "atom"])
+export const CHANGELOG_RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  "md",
+  "sitemap",
+  "rss",
+  "feed",
+  "atom",
+])
 export const CHANGELOG_ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
-const https = z.string().url().refine((value) => value.startsWith("https://"), "must be an https:// URL")
+const https = z
+  .string()
+  .url()
+  .refine((value) => value.startsWith("https://"), "must be an https:// URL")
 
 /**
  * Frontmatter of a changelog entry. Rules that need the team roster or the

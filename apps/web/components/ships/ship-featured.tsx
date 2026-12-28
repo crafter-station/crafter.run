@@ -8,7 +8,14 @@ import type { Locale } from "@/lib/i18n"
 import { lastActivityAt, relativeTime } from "@/lib/ship-activity"
 
 /** The hero Ship: big cover, maker, tagline, why it is featured and the latest update. */
-export function FeaturedShip({ ship, locale, now, labels, votesLabel, latestLabel }: {
+export function FeaturedShip({
+  ship,
+  locale,
+  now,
+  labels,
+  votesLabel,
+  latestLabel,
+}: {
   ship: ShipSummary
   locale: Locale
   now: number
@@ -36,7 +43,9 @@ export function FeaturedShip({ ship, locale, now, labels, votesLabel, latestLabe
         <p className="ship-featured-maker">
           <MakerAvatar owner={ship.owner} />
           <span>{ship.owner.displayName}</span>
-          <time dateTime={lastActivityAt(ship)}>{relativeTime(lastActivityAt(ship), locale, now)}</time>
+          <time dateTime={lastActivityAt(ship)}>
+            {relativeTime(lastActivityAt(ship), locale, now)}
+          </time>
         </p>
         {latestLabel ? <p className="ship-featured-update">{latestLabel}</p> : null}
       </div>

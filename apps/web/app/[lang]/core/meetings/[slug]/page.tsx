@@ -16,7 +16,10 @@ import "@/app/station-core.css"
 
 export const metadata = { robots: { index: false, follow: false } }
 
-type Props = { params: Promise<{ lang: string; slug: string }>; searchParams: Promise<{ view?: string }> }
+type Props = {
+  params: Promise<{ lang: string; slug: string }>
+  searchParams: Promise<{ view?: string }>
+}
 
 export default async function Page({ params, searchParams }: Props) {
   const { lang, slug } = await params
@@ -31,7 +34,9 @@ export default async function Page({ params, searchParams }: Props) {
 
   const t = coreCopy[lang]
   const transcriptView = (await searchParams).view === "transcript"
-  const { content, sections } = await compileMeeting(transcriptView ? (meeting.transcript ?? "") : meeting.body)
+  const { content, sections } = await compileMeeting(
+    transcriptView ? (meeting.transcript ?? "") : meeting.body,
+  )
 
   const numbered = sections.some((section) => section.num)
   const markdown = meetingMarkdown(meeting, transcriptView ? "transcript" : "summary", {
@@ -48,11 +53,14 @@ export default async function Page({ params, searchParams }: Props) {
           </Link>
         </nav>
         <p className="station-label cm-eyebrow">
-          {t.core} <span aria-hidden="true">·</span> {formatMeetingDate(meeting.heldAt, lang) as string}
+          {t.core} <span aria-hidden="true">·</span>{" "}
+          {formatMeetingDate(meeting.heldAt, lang) as string}
         </p>
         <h1>
           {meeting.title.split(" · ")[0]}
-          {meeting.title.includes(" · ") ? <span>{meeting.title.split(" · ").slice(1).join(" · ")}</span> : null}
+          {meeting.title.includes(" · ") ? (
+            <span>{meeting.title.split(" · ").slice(1).join(" · ")}</span>
+          ) : null}
         </h1>
         <p className="cm-lede">
           <InlineStrong text={meeting.summary} />
@@ -70,7 +78,11 @@ export default async function Page({ params, searchParams }: Props) {
               <dd>{t.people(meeting.attendees.length)}</dd>
             </div>
           </dl>
-          <Attendees usernames={meeting.attendees} viewer={viewer.member?.username} youLabel={t.you} />
+          <Attendees
+            usernames={meeting.attendees}
+            viewer={viewer.member?.username}
+            youLabel={t.you}
+          />
         </div>
       </Container>
 
@@ -79,12 +91,20 @@ export default async function Page({ params, searchParams }: Props) {
           <Link href={base} aria-current={transcriptView ? undefined : "page"} scroll={false}>
             {t.summary}
           </Link>
-          <Link href={`${base}?view=transcript`} aria-current={transcriptView ? "page" : undefined} scroll={false}>
+          <Link
+            href={`${base}?view=transcript`}
+            aria-current={transcriptView ? "page" : undefined}
+            scroll={false}
+          >
             {t.transcript}
           </Link>
         </nav>
         {!transcriptView || meeting.transcript ? (
-          <CopyMarkdown markdown={markdown} label={transcriptView ? t.copyTranscript : t.copySummary} copiedLabel={t.copied} />
+          <CopyMarkdown
+            markdown={markdown}
+            label={transcriptView ? t.copyTranscript : t.copySummary}
+            copiedLabel={t.copied}
+          />
         ) : null}
       </Container>
 
@@ -97,7 +117,11 @@ export default async function Page({ params, searchParams }: Props) {
                 {sections.map((section) => (
                   <li key={section.id}>
                     <a href={`#${section.id}`}>
-                      {numbered ? <span className="cm-toc-num">{section.num ? section.num.padStart(2, "0") : "··"}</span> : null}
+                      {numbered ? (
+                        <span className="cm-toc-num">
+                          {section.num ? section.num.padStart(2, "0") : "··"}
+                        </span>
+                      ) : null}
                       {section.title}
                     </a>
                   </li>
@@ -107,7 +131,11 @@ export default async function Page({ params, searchParams }: Props) {
           ) : null}
         </aside>
         <article className={transcriptView ? "cm-article cm-transcript" : "cm-article"}>
-          {transcriptView ? <p className="cm-transcript-note">{meeting.transcript ? t.transcriptNote : t.noTranscript}</p> : null}
+          {transcriptView ? (
+            <p className="cm-transcript-note">
+              {meeting.transcript ? t.transcriptNote : t.noTranscript}
+            </p>
+          ) : null}
           {content}
         </article>
       </Container>

@@ -28,13 +28,13 @@ bun run dev
 
 Web on [localhost:3000](http://localhost:3000), API on [localhost:3001](http://localhost:3001).
 
-| Path | What |
-| --- | --- |
-| `apps/web` | Next.js site |
-| `apps/api` | Hono API |
-| `packages/db` | Drizzle schema and migrations |
-| `packages/contracts` | Shared Zod schemas |
-| `packages/cli` | `crafter` CLI |
+| Path                 | What                          |
+| -------------------- | ----------------------------- |
+| `apps/web`           | Next.js site                  |
+| `apps/api`           | Hono API                      |
+| `packages/db`        | Drizzle schema and migrations |
+| `packages/contracts` | Shared Zod schemas            |
+| `packages/cli`       | `crafter` CLI                 |
 
 ## Contributing
 

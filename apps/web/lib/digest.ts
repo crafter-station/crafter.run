@@ -58,16 +58,30 @@ export function readEntries(dir: string, month: string, locale: Locale): DigestE
     if (!match || !match[1].startsWith(month)) continue
     const { data } = matter(fs.readFileSync(path.join(dir, file), "utf8"))
     const parsed = entrySchema.safeParse(data)
-    if (!parsed.success) throw new Error(`${file}: ${parsed.error.issues.map(i => `${i.path.join(".")} ${i.message}`).join(", ")}`)
+    if (!parsed.success)
+      throw new Error(
+        `${file}: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join(", ")}`,
+      )
     const entry: DigestEntry = {
-      slug: match[2], locale: match[3], title: parsed.data.title, summary: parsed.data.summary,
-      date: parsed.data.date.toISOString().slice(0, 10), area: parsed.data.area, kind: parsed.data.kind,
-      crafters: parsed.data.crafters, image: parsed.data.image,
+      slug: match[2],
+      locale: match[3],
+      title: parsed.data.title,
+      summary: parsed.data.summary,
+      date: parsed.data.date.toISOString().slice(0, 10),
+      area: parsed.data.area,
+      kind: parsed.data.kind,
+      crafters: parsed.data.crafters,
+      image: parsed.data.image,
     }
     bySlug.set(match[2], [...(bySlug.get(match[2]) ?? []), entry])
   }
   return [...bySlug.values()]
-    .map(variants => variants.find(v => v.locale === locale) ?? variants.find(v => v.locale === "en") ?? variants[0])
+    .map(
+      (variants) =>
+        variants.find((v) => v.locale === locale) ??
+        variants.find((v) => v.locale === "en") ??
+        variants[0],
+    )
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
 }
 
@@ -75,13 +89,22 @@ export function readEntries(dir: string, month: string, locale: Locale): DigestE
 export async function fetchMetrics(now = new Date()): Promise<DigestMetrics | null> {
   try {
     const [stats, board] = await Promise.all([
-      fetch(`${PULSE}/api/stats`).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
-      fetch(`${PULSE}/api/leaderboard`).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch(`${PULSE}/api/stats`).then((r) =>
+        r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+      ),
+      fetch(`${PULSE}/api/leaderboard`).then((r) =>
+        r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+      ),
     ])
     return {
-      monthCommits: stats.monthStats.commits, monthAdditions: stats.monthStats.additions, monthDeletions: stats.monthStats.deletions,
-      totalCommits: stats.totalCommits, teamStreak: stats.teamStreak,
-      weekTop: (board as { displayName: string; commits: number }[]).slice(0, 3).map(m => ({ name: m.displayName, commits: m.commits })),
+      monthCommits: stats.monthStats.commits,
+      monthAdditions: stats.monthStats.additions,
+      monthDeletions: stats.monthStats.deletions,
+      totalCommits: stats.totalCommits,
+      teamStreak: stats.teamStreak,
+      weekTop: (board as { displayName: string; commits: number }[])
+        .slice(0, 3)
+        .map((m) => ({ name: m.displayName, commits: m.commits })),
       asOf: now.toISOString().slice(0, 10),
     }
   } catch {
@@ -89,34 +112,121 @@ export async function fetchMetrics(now = new Date()): Promise<DigestMetrics | nu
   }
 }
 
-const copy: Record<Locale, {
-  subject: (month: string) => string; kicker: string; intro: string; empty: string; builtBy: string; all: string
-  metrics: string; metricsNote: (asOf: string) => string; commits: string; lines: string; streak: string; total: string; top: string
-  perks: string; footer: string; unsubscribe: string
-}> = {
-  en: { subject: m => `Crafter Station, ${m}`, kicker: "Monthly digest", intro: "What Crafter Station shipped this month.", empty: "No entries for this month yet.",
-    builtBy: "Built by", all: "See everything on the changelog", metrics: "The numbers", metricsNote: d => `From Pulse, last 30 days up to ${d}.`,
-    commits: "commits", lines: "lines added", streak: "day team streak", total: "commits all time", top: "Most commits this week",
-    perks: "You will get first access to Crafter Perks when it opens.", footer: "You get this because you signed up at crafter.run.", unsubscribe: "Unsubscribe" },
-  es: { subject: m => `Crafter Station, ${m}`, kicker: "Resumen mensual", intro: "Lo que Crafter Station lanzó este mes.", empty: "Todavía no hay entradas de este mes.",
-    builtBy: "Construido por", all: "Mira todo en el changelog", metrics: "Los números", metricsNote: d => `Desde Pulse, últimos 30 días hasta el ${d}.`,
-    commits: "commits", lines: "líneas añadidas", streak: "días de racha del equipo", total: "commits en total", top: "Más commits esta semana",
-    perks: "Tendrás acceso anticipado a Crafter Perks cuando abra.", footer: "Recibes esto porque te suscribiste en crafter.run.", unsubscribe: "Darme de baja" },
-  pt: { subject: m => `Crafter Station, ${m}`, kicker: "Resumo mensal", intro: "O que a Crafter Station lançou neste mês.", empty: "Ainda não há entradas deste mês.",
-    builtBy: "Construído por", all: "Veja tudo no changelog", metrics: "Os números", metricsNote: d => `Do Pulse, últimos 30 dias até ${d}.`,
-    commits: "commits", lines: "linhas adicionadas", streak: "dias de sequência do time", total: "commits no total", top: "Mais commits nesta semana",
-    perks: "Você terá acesso antecipado ao Crafter Perks quando ele abrir.", footer: "Você recebe isto porque se inscreveu em crafter.run.", unsubscribe: "Cancelar inscrição" },
-  zh: { subject: m => `Crafter Station，${m}`, kicker: "每月摘要", intro: "Crafter Station 本月发布了什么。", empty: "本月暂无条目。",
-    builtBy: "作者", all: "在更新日志查看全部", metrics: "数据", metricsNote: d => `来自 Pulse，截至 ${d} 的最近 30 天。`,
-    commits: "次提交", lines: "行新增代码", streak: "天团队连续提交", total: "累计提交", top: "本周提交最多",
-    perks: "Crafter Perks 开放时，你将优先使用。", footer: "你收到这封邮件，是因为你在 crafter.run 订阅了。", unsubscribe: "退订" },
-  ja: { subject: m => `Crafter Station、${m}`, kicker: "月次ダイジェスト", intro: "今月 Crafter Station が公開したもの。", empty: "今月のエントリはまだありません。",
-    builtBy: "作成", all: "変更履歴ですべて見る", metrics: "数字", metricsNote: d => `Pulse より、${d} までの直近30日。`,
-    commits: "コミット", lines: "追加行数", streak: "日連続コミット", total: "累計コミット", top: "今週のコミット上位",
-    perks: "Crafter Perks が始まったら、先行アクセスをお届けします。", footer: "crafter.run で登録したためこのメールをお送りしています。", unsubscribe: "配信停止" },
+const copy: Record<
+  Locale,
+  {
+    subject: (month: string) => string
+    kicker: string
+    intro: string
+    empty: string
+    builtBy: string
+    all: string
+    metrics: string
+    metricsNote: (asOf: string) => string
+    commits: string
+    lines: string
+    streak: string
+    total: string
+    top: string
+    perks: string
+    footer: string
+    unsubscribe: string
+  }
+> = {
+  en: {
+    subject: (m) => `Crafter Station, ${m}`,
+    kicker: "Monthly digest",
+    intro: "What Crafter Station shipped this month.",
+    empty: "No entries for this month yet.",
+    builtBy: "Built by",
+    all: "See everything on the changelog",
+    metrics: "The numbers",
+    metricsNote: (d) => `From Pulse, last 30 days up to ${d}.`,
+    commits: "commits",
+    lines: "lines added",
+    streak: "day team streak",
+    total: "commits all time",
+    top: "Most commits this week",
+    perks: "You will get first access to Crafter Perks when it opens.",
+    footer: "You get this because you signed up at crafter.run.",
+    unsubscribe: "Unsubscribe",
+  },
+  es: {
+    subject: (m) => `Crafter Station, ${m}`,
+    kicker: "Resumen mensual",
+    intro: "Lo que Crafter Station lanzó este mes.",
+    empty: "Todavía no hay entradas de este mes.",
+    builtBy: "Construido por",
+    all: "Mira todo en el changelog",
+    metrics: "Los números",
+    metricsNote: (d) => `Desde Pulse, últimos 30 días hasta el ${d}.`,
+    commits: "commits",
+    lines: "líneas añadidas",
+    streak: "días de racha del equipo",
+    total: "commits en total",
+    top: "Más commits esta semana",
+    perks: "Tendrás acceso anticipado a Crafter Perks cuando abra.",
+    footer: "Recibes esto porque te suscribiste en crafter.run.",
+    unsubscribe: "Darme de baja",
+  },
+  pt: {
+    subject: (m) => `Crafter Station, ${m}`,
+    kicker: "Resumo mensal",
+    intro: "O que a Crafter Station lançou neste mês.",
+    empty: "Ainda não há entradas deste mês.",
+    builtBy: "Construído por",
+    all: "Veja tudo no changelog",
+    metrics: "Os números",
+    metricsNote: (d) => `Do Pulse, últimos 30 dias até ${d}.`,
+    commits: "commits",
+    lines: "linhas adicionadas",
+    streak: "dias de sequência do time",
+    total: "commits no total",
+    top: "Mais commits nesta semana",
+    perks: "Você terá acesso antecipado ao Crafter Perks quando ele abrir.",
+    footer: "Você recebe isto porque se inscreveu em crafter.run.",
+    unsubscribe: "Cancelar inscrição",
+  },
+  zh: {
+    subject: (m) => `Crafter Station，${m}`,
+    kicker: "每月摘要",
+    intro: "Crafter Station 本月发布了什么。",
+    empty: "本月暂无条目。",
+    builtBy: "作者",
+    all: "在更新日志查看全部",
+    metrics: "数据",
+    metricsNote: (d) => `来自 Pulse，截至 ${d} 的最近 30 天。`,
+    commits: "次提交",
+    lines: "行新增代码",
+    streak: "天团队连续提交",
+    total: "累计提交",
+    top: "本周提交最多",
+    perks: "Crafter Perks 开放时，你将优先使用。",
+    footer: "你收到这封邮件，是因为你在 crafter.run 订阅了。",
+    unsubscribe: "退订",
+  },
+  ja: {
+    subject: (m) => `Crafter Station、${m}`,
+    kicker: "月次ダイジェスト",
+    intro: "今月 Crafter Station が公開したもの。",
+    empty: "今月のエントリはまだありません。",
+    builtBy: "作成",
+    all: "変更履歴ですべて見る",
+    metrics: "数字",
+    metricsNote: (d) => `Pulse より、${d} までの直近30日。`,
+    commits: "コミット",
+    lines: "追加行数",
+    streak: "日連続コミット",
+    total: "累計コミット",
+    top: "今週のコミット上位",
+    perks: "Crafter Perks が始まったら、先行アクセスをお届けします。",
+    footer: "crafter.run で登録したためこのメールをお送りしています。",
+    unsubscribe: "配信停止",
+  },
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 const num = (n: number, locale: Locale) => new Intl.NumberFormat(locale).format(n)
 
 export function absoluteUrl(url: string) {
@@ -124,13 +234,21 @@ export function absoluteUrl(url: string) {
 }
 
 export function monthLabel(month: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${month}-01T00:00:00Z`))
 }
 
 const defaultName = (username: string) => getTeamMember(username)?.name ?? username
 
 export function renderDigest(input: {
-  month: string; locale: Locale; entries: DigestEntry[]; metrics: DigestMetrics | null; nameFor?: (username: string) => string
+  month: string
+  locale: Locale
+  entries: DigestEntry[]
+  metrics: DigestMetrics | null
+  nameFor?: (username: string) => string
 }) {
   const { month, locale, entries, metrics, nameFor = defaultName } = input
   const t = copy[locale]
@@ -141,26 +259,40 @@ export function renderDigest(input: {
   const accent = "#76618f"
   const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
-  const entryHtml = entries.map(entry => {
-    const credit = entry.crafters.length ? `${t.builtBy} ${entry.crafters.map(c => esc(nameFor(c))).join(", ")}` : ""
-    return `<tr><td style="padding:0 0 28px 0;">
+  const entryHtml = entries
+    .map((entry) => {
+      const credit = entry.crafters.length
+        ? `${t.builtBy} ${entry.crafters.map((c) => esc(nameFor(c))).join(", ")}`
+        : ""
+      return `<tr><td style="padding:0 0 28px 0;">
 ${entry.image ? `<a href="${changelog}"><img src="${esc(absoluteUrl(entry.image))}" alt="" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:6px;margin-bottom:14px;"></a>` : ""}
 <p style="margin:0 0 6px 0;font:13px/1.4 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${accent};">${esc(entry.area)} / ${esc(entry.kind)} / ${esc(entry.date)}</p>
 <h2 style="margin:0 0 8px 0;font:600 22px/1.25 ${sans};color:${ink};"><a href="${changelog}" style="color:${ink};text-decoration:none;">${esc(entry.title)}</a></h2>
 <p style="margin:0 0 6px 0;font:16px/1.6 ${sans};color:${muted};">${esc(entry.summary)}</p>
 ${credit ? `<p style="margin:0;font:14px/1.5 ${sans};color:${muted};">${credit}</p>` : ""}
 </td></tr>`
-  }).join("\n")
+    })
+    .join("\n")
 
-  const metricsHtml = metrics ? `<tr><td style="padding:8px 0 28px 0;">
+  const metricsHtml = metrics
+    ? `<tr><td style="padding:8px 0 28px 0;">
 <h2 style="margin:0 0 6px 0;font:600 22px/1.25 ${sans};color:${ink};">${t.metrics}</h2>
 <p style="margin:0 0 14px 0;font:14px/1.5 ${sans};color:${muted};">${esc(t.metricsNote(metrics.asOf))}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-${[[metrics.monthCommits, t.commits], [metrics.monthAdditions, t.lines], [metrics.teamStreak, t.streak]].map(([n, l]) =>
-  `<td style="padding:14px;background:#ffffff;border-radius:6px;"><p style="margin:0;font:600 26px/1.1 ${sans};color:${ink};">${num(n as number, locale)}</p><p style="margin:4px 0 0 0;font:13px/1.4 ${sans};color:${muted};">${esc(l as string)}</p></td>`).join('<td width="8"></td>')}
+${[
+  [metrics.monthCommits, t.commits],
+  [metrics.monthAdditions, t.lines],
+  [metrics.teamStreak, t.streak],
+]
+  .map(
+    ([n, l]) =>
+      `<td style="padding:14px;background:#ffffff;border-radius:6px;"><p style="margin:0;font:600 26px/1.1 ${sans};color:${ink};">${num(n as number, locale)}</p><p style="margin:4px 0 0 0;font:13px/1.4 ${sans};color:${muted};">${esc(l as string)}</p></td>`,
+  )
+  .join('<td width="8"></td>')}
 </tr></table>
-${metrics.weekTop.length ? `<p style="margin:14px 0 0 0;font:14px/1.6 ${sans};color:${muted};">${t.top}: ${metrics.weekTop.map(m => `${esc(m.name)} (${num(m.commits, locale)})`).join(", ")}</p>` : ""}
-</td></tr>` : ""
+${metrics.weekTop.length ? `<p style="margin:14px 0 0 0;font:14px/1.6 ${sans};color:${muted};">${t.top}: ${metrics.weekTop.map((m) => `${esc(m.name)} (${num(m.commits, locale)})`).join(", ")}</p>` : ""}
+</td></tr>`
+    : ""
 
   const html = `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(t.subject(label))}</title></head>
@@ -184,16 +316,36 @@ ${metricsHtml}
 </body></html>`
 
   const text = [
-    `${t.kicker.toUpperCase()} / ${label}`, t.intro, "",
-    ...(entries.length ? entries.flatMap(e => [
-      `${e.title} (${e.area} / ${e.kind} / ${e.date})`, e.summary,
-      ...(e.crafters.length ? [`${t.builtBy} ${e.crafters.map(nameFor).join(", ")}`] : []),
-      ...(e.image ? [absoluteUrl(e.image)] : []), ""]) : [t.empty, ""]),
-    `${t.all}: ${changelog}`, "",
-    ...(metrics ? [t.metrics, t.metricsNote(metrics.asOf),
-      `${num(metrics.monthCommits, locale)} ${t.commits}, ${num(metrics.monthAdditions, locale)} ${t.lines}, ${num(metrics.teamStreak, locale)} ${t.streak}`,
-      ...(metrics.weekTop.length ? [`${t.top}: ${metrics.weekTop.map(m => `${m.name} (${num(m.commits, locale)})`).join(", ")}`] : []), ""] : []),
-    t.perks, "", `${t.footer} ${t.unsubscribe}: ${UNSUBSCRIBE}`,
+    `${t.kicker.toUpperCase()} / ${label}`,
+    t.intro,
+    "",
+    ...(entries.length
+      ? entries.flatMap((e) => [
+          `${e.title} (${e.area} / ${e.kind} / ${e.date})`,
+          e.summary,
+          ...(e.crafters.length ? [`${t.builtBy} ${e.crafters.map(nameFor).join(", ")}`] : []),
+          ...(e.image ? [absoluteUrl(e.image)] : []),
+          "",
+        ])
+      : [t.empty, ""]),
+    `${t.all}: ${changelog}`,
+    "",
+    ...(metrics
+      ? [
+          t.metrics,
+          t.metricsNote(metrics.asOf),
+          `${num(metrics.monthCommits, locale)} ${t.commits}, ${num(metrics.monthAdditions, locale)} ${t.lines}, ${num(metrics.teamStreak, locale)} ${t.streak}`,
+          ...(metrics.weekTop.length
+            ? [
+                `${t.top}: ${metrics.weekTop.map((m) => `${m.name} (${num(m.commits, locale)})`).join(", ")}`,
+              ]
+            : []),
+          "",
+        ]
+      : []),
+    t.perks,
+    "",
+    `${t.footer} ${t.unsubscribe}: ${UNSUBSCRIBE}`,
   ].join("\n")
 
   return { subject: t.subject(label), html, text }
@@ -213,7 +365,8 @@ export async function createDraftBroadcast(
     body: JSON.stringify({ segment_id: config.segmentId, ...input }),
   })
   const body = (await response.json().catch(() => null)) as { id?: string; message?: string } | null
-  if (!response.ok || !body?.id) throw new Error(`Resend ${response.status}: ${body?.message ?? "no broadcast id"}`)
+  if (!response.ok || !body?.id)
+    throw new Error(`Resend ${response.status}: ${body?.message ?? "no broadcast id"}`)
   return body.id
 }
 

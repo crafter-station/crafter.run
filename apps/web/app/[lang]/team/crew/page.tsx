@@ -28,7 +28,12 @@ export default async function CrewPage({ params }: { params: Promise<{ lang: str
 
   return (
     <main className="flex-1">
-      <StationPageHero eyebrow={t("eyebrow")} title={t("title")} description={t("description")} art="people">
+      <StationPageHero
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+        art="people"
+      >
         <p className="station-team-count">{t("count", { count: crewMembers.length })}</p>
       </StationPageHero>
       <Container>

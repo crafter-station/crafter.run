@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import * as React from 'react'
+import * as React from "react"
 import {
   Drawer,
   DrawerBackdrop,
@@ -9,26 +9,26 @@ import {
   DrawerDescription,
   DrawerTitle,
   DrawerTrigger as SheetTrigger,
-} from '@ui-sdk/react/drawer'
-import { X } from 'lucide-react'
+} from "@ui-sdk/react/drawer"
+import { X } from "lucide-react"
 
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils"
 
-type WithClassName<T> = Omit<T, 'className'> & { className?: string }
+type WithClassName<T> = Omit<T, "className"> & { className?: string }
 
-type Side = 'top' | 'bottom' | 'left' | 'right'
+type Side = "top" | "bottom" | "left" | "right"
 
-const SheetSide = React.createContext<Side>('right')
+const SheetSide = React.createContext<Side>("right")
 
 const sheetSides: Record<Side, string> = {
-  top: 'w-full border-b',
-  bottom: 'w-full border-t',
-  left: 'h-full w-3/4 border-r sm:max-w-sm',
-  right: 'h-full w-3/4 border-l sm:max-w-sm',
+  top: "w-full border-b",
+  bottom: "w-full border-t",
+  left: "h-full w-3/4 border-r sm:max-w-sm",
+  right: "h-full w-3/4 border-l sm:max-w-sm",
 }
 
 function Sheet({
-  side = 'right',
+  side = "right",
   ...props
 }: React.ComponentProps<typeof Drawer> & { side?: Side }) {
   return (
@@ -52,7 +52,7 @@ function SheetContent({
       <DrawerContent
         initialFocus="content"
         className={cn(
-          'bg-background p-6 text-foreground shadow-lg outline-none',
+          "bg-background p-6 text-foreground shadow-lg outline-none",
           sheetSides[side],
           className,
         )}
@@ -70,28 +70,16 @@ function SheetContent({
   )
 }
 
-function SheetHeader({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn('flex flex-col space-y-2 text-center sm:text-left', className)}
-      {...props}
-    />
+    <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
   )
 }
 
-function SheetFooter({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',
-        className,
-      )}
+      className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
       {...props}
     />
   )
@@ -102,10 +90,7 @@ function SheetTitle({
   ...props
 }: WithClassName<React.ComponentProps<typeof DrawerTitle>>) {
   return (
-    <DrawerTitle
-      className={cn('text-lg font-semibold text-foreground', className)}
-      {...props}
-    />
+    <DrawerTitle className={cn("text-lg font-semibold text-foreground", className)} {...props} />
   )
 }
 
@@ -113,12 +98,7 @@ function SheetDescription({
   className,
   ...props
 }: WithClassName<React.ComponentProps<typeof DrawerDescription>>) {
-  return (
-    <DrawerDescription
-      className={cn('text-sm text-muted-foreground', className)}
-      {...props}
-    />
-  )
+  return <DrawerDescription className={cn("text-sm text-muted-foreground", className)} {...props} />
 }
 
 export {

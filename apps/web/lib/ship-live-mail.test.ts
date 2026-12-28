@@ -28,9 +28,17 @@ describe("ship live mail", () => {
   })
 
   test("sends once per Ship through Resend", async () => {
-    const calls: { url: string; headers: Record<string, string>; body: { to: string[]; subject: string } }[] = []
+    const calls: {
+      url: string
+      headers: Record<string, string>
+      body: { to: string[]; subject: string }
+    }[] = []
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
-      calls.push({ url, headers: init?.headers as Record<string, string>, body: JSON.parse(String(init?.body)) })
+      calls.push({
+        url,
+        headers: init?.headers as Record<string, string>,
+        body: JSON.parse(String(init?.body)),
+      })
       return Response.json({ id: "email_1" })
     }) as typeof fetch
     const result = await sendShipLive(mail, { apiKey: "re_test" })

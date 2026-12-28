@@ -39,12 +39,18 @@ function buildFeed(locale: Locale, title: string, subtitle: string): string {
   const selfUrl = `${baseUrl}${changelogFeedPath(locale)}`
   // With no entries there is nothing to date the feed from; the epoch beats
   // "now", which would churn the file on every build.
-  const updated = instant(entries.map((entry) => entry.date).sort().at(-1) ?? "1970-01-01")
+  const updated = instant(
+    entries
+      .map((entry) => entry.date)
+      .sort()
+      .at(-1) ?? "1970-01-01",
+  )
 
   const items = entries.map((entry) => {
     const url = `${baseUrl}${changelogEntryPath(entry.locale, entry.slug)}`
-    const authors = entry.crafters
-      .map((id) => `    <author><name>${escapeXml(crafterMember(id).name)}</name></author>`)
+    const authors = entry.crafters.map(
+      (id) => `    <author><name>${escapeXml(crafterMember(id).name)}</name></author>`,
+    )
     return [
       `  <entry xml:lang="${entry.locale}">`,
       `    <id>${escapeXml(url)}</id>`,

@@ -18,7 +18,8 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const viewer = await getCoreViewer()
-  if (viewer.state === "signed-out") return <CoreLocked locale={lang} path={`/${lang}/core/inventory`} />
+  if (viewer.state === "signed-out")
+    return <CoreLocked locale={lang} path={`/${lang}/core/inventory`} />
   if (viewer.state === "outsider") notFound()
 
   const t = inventoryCopy[lang]
@@ -27,7 +28,11 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   const first = (name: string) => name.split(" ")[0]
   const members = active.map(({ username, name }) => {
     const shared = active.filter((other) => first(other.name) === first(name)).length > 1
-    return { username, name, short: shared ? `${first(name)} ${name.split(" ")[1]?.[0] ?? ""}.` : first(name) }
+    return {
+      username,
+      name,
+      short: shared ? `${first(name)} ${name.split(" ")[1]?.[0] ?? ""}.` : first(name),
+    }
   })
   const unverified = assets?.filter((asset) => !asset.verifiedAt).length ?? 0
 
@@ -43,14 +48,20 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           {assets?.length ? (
             <span className="cm-index-side">
               <span className="station-label">{t.count(assets.length)}</span>
-              {unverified ? <span className="station-label ci-debt">{t.debt(unverified)}</span> : null}
+              {unverified ? (
+                <span className="station-label ci-debt">{t.debt(unverified)}</span>
+              ) : null}
             </span>
           ) : null}
         </div>
         <CoreNav locale={lang} active="inventory" />
       </Container>
       <Container innerClassName="ci-list">
-        {assets === null ? <p className="cm-empty">{t.unavailable}</p> : <InventoryTable assets={assets} members={members} locale={lang} />}
+        {assets === null ? (
+          <p className="cm-empty">{t.unavailable}</p>
+        ) : (
+          <InventoryTable assets={assets} members={members} locale={lang} />
+        )}
       </Container>
     </main>
   )

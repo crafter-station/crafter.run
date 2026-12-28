@@ -2,7 +2,23 @@
 
 import type { ShipDetail } from "@crafter/contracts"
 import { useAuth, useClerk, useUser } from "@clerk/nextjs"
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Eye, FileText, Github, Globe, Link2, Loader2, Rocket, Send, Sparkles, Upload, X } from "lucide-react"
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FileText,
+  Github,
+  Globe,
+  Link2,
+  Loader2,
+  Rocket,
+  Send,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react"
@@ -44,13 +60,28 @@ type Outcome = { ok: true; result: ImportResult } | { ok: false; reason: string 
 
 const batchRowId = (url: string) => repoKey(url) ?? url.toLowerCase()
 
-export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, shipUrls = [], startInBatch = false }: { locale: Locale; handle: string; firstShip: boolean; githubLogin?: string | null; shipUrls?: string[]; startInBatch?: boolean }) {
+export function NewShipWizard({
+  locale,
+  handle,
+  firstShip,
+  githubLogin = null,
+  shipUrls = [],
+  startInBatch = false,
+}: {
+  locale: Locale
+  handle: string
+  firstShip: boolean
+  githubLogin?: string | null
+  shipUrls?: string[]
+  startInBatch?: boolean
+}) {
   const copy = newShipCopy[locale]
   const { getToken } = useAuth()
   const { openUserProfile } = useClerk()
   const { user } = useUser()
   const router = useRouter()
-  const githubLinked = user?.externalAccounts.some((account) => account.provider.endsWith("github")) ?? true
+  const githubLinked =
+    user?.externalAccounts.some((account) => account.provider.endsWith("github")) ?? true
 
   const [step, setStep] = useState(0)
   const [fields, setFieldsState] = useState<ShipFields>(emptyShipFields)
@@ -72,9 +103,13 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
   const [error, setError] = useState<string | null>(null)
   const [attention, setAttention] = useState(false)
   const [done, setDone] = useState<ShipDetail | null>(null)
-  const [owner, setOwner] = useState<Owner | null>(startInBatch && githubLogin ? { login: githubLogin, kind: "user" } : null)
+  const [owner, setOwner] = useState<Owner | null>(
+    startInBatch && githubLogin ? { login: githubLogin, kind: "user" } : null,
+  )
   const { loads, load, known: repos } = useOwnerRepos(shipUrls)
-  const [batchMode, setBatchMode] = useState<"select" | "review" | null>(startInBatch && githubLogin ? "select" : null)
+  const [batchMode, setBatchMode] = useState<"select" | "review" | null>(
+    startInBatch && githubLogin ? "select" : null,
+  )
   const batchFromLinks = useRef(false)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [batchUrls, setBatchUrls] = useState<string[]>([])
@@ -137,10 +172,13 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
         getFields: () => live.current.fields,
         setFields,
         importFromLink: (url) => {
-          const full = repos.find((repo) => repo.fullName.toLowerCase() === url.trim().toLowerCase())
+          const full = repos.find(
+            (repo) => repo.fullName.toLowerCase() === url.trim().toLowerCase(),
+          )
           return runImport(full?.url ?? url)
         },
-        listRepos: async () => (githubLogin && repos.length === 0 ? load({ login: githubLogin, kind: "user" }) : repos),
+        listRepos: async () =>
+          githubLogin && repos.length === 0 ? load({ login: githubLogin, kind: "user" }) : repos,
         requestSubmit: () => {
           live.current.step = FIELD_STEP_LAST
           setStep(FIELD_STEP_LAST)
@@ -151,7 +189,9 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
           const accepted: string[] = []
           const rejected: { repo: string; reason: string }[] = []
           for (const input of requested) {
-            const option = repos.find((repo) => repo.fullName.toLowerCase() === input.trim().toLowerCase())
+            const option = repos.find(
+              (repo) => repo.fullName.toLowerCase() === input.trim().toLowerCase(),
+            )
             const url = option?.url ?? repoInputToUrl(input)
             if (!url) rejected.push({ repo: input, reason: "Not a GitHub repository" })
             else if (option?.hasShip) rejected.push({ repo: input, reason: "Already has a Ship" })
@@ -159,7 +199,10 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
           }
           if (accepted.length > 0) {
             batchFromLinks.current = false
-            setBatchUrls((current) => [...current, ...accepted.filter((url) => !current.includes(url))])
+            setBatchUrls((current) => [
+              ...current,
+              ...accepted.filter((url) => !current.includes(url)),
+            ])
             setBatchMode("review")
           }
           return { accepted, rejected }
@@ -177,7 +220,8 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
 
   function pickImage(file: File | undefined) {
     if (!file) return
-    if (!ACCEPTED_IMAGES.includes(file.type) || file.size > MAX_IMAGE_BYTES) return setImageError(true)
+    if (!ACCEPTED_IMAGES.includes(file.type) || file.size > MAX_IMAGE_BYTES)
+      return setImageError(true)
     setImageError(false)
     setImageFile(file)
   }
@@ -204,10 +248,18 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
       if (imageFile) {
         const token = await getToken()
         if (!token) throw new Error(copy.nav.sessionExpired)
-        if (uploadedRef.current?.file !== imageFile) uploadedRef.current = { file: imageFile, url: await uploadShipImage(imageFile, token) }
+        if (uploadedRef.current?.file !== imageFile)
+          uploadedRef.current = { file: imageFile, url: await uploadShipImage(imageFile, token) }
         uploaded = uploadedRef.current.url
       }
-      const input = { getToken, sessionExpired: copy.nav.sessionExpired, fields, provenance: ["web form", ...provenanceRef.current], imageUrl: uploaded, existing: draftRef.current }
+      const input = {
+        getToken,
+        sessionExpired: copy.nav.sessionExpired,
+        fields,
+        provenance: ["web form", ...provenanceRef.current],
+        imageUrl: uploaded,
+        existing: draftRef.current,
+      }
       if (mode === "draft") {
         const ship = await saveShipDraft(input)
         draftRef.current = ship
@@ -255,7 +307,9 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
   const repo = parseRepoUrl(fields.repository)
   const repoUrl = repo ? `https://github.com/${repo.owner}/${repo.repo}` : null
   const key = repoKey(fields.repository)
-  const topicOn = imported?.hasTopic === true || Boolean(key && repos.some((option) => option.topic && option.fullName.toLowerCase() === key))
+  const topicOn =
+    imported?.hasTopic === true ||
+    Boolean(key && repos.some((option) => option.topic && option.fullName.toLowerCase() === key))
   const showTopicTip = Boolean(repoUrl) && !topicOn
 
   async function pickRepo(option: RepoOption) {
@@ -279,7 +333,8 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
     return bad.length > 0 ? null : all
   }
 
-  const linkError = badLinks.length > 0 ? fill(copy.link.invalidLink, { value: badLinks.join(", ") }) : null
+  const linkError =
+    badLinks.length > 0 ? fill(copy.link.invalidLink, { value: badLinks.join(", ") }) : null
 
   const selection = selecting
     ? {
@@ -291,10 +346,17 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
             if (!next.delete(key)) next.add(key)
             return next
           }),
-        onSelectAll: (list: RepoOption[]) => setSelected((current) => new Set([...current, ...list.map(repoSelectionKey)])),
+        onSelectAll: (list: RepoOption[]) =>
+          setSelected((current) => new Set([...current, ...list.map(repoSelectionKey)])),
         onReview: () => {
           batchFromLinks.current = false
-          setBatchUrls([...selected].map((key) => repos.find((option) => repoSelectionKey(option) === key)?.url ?? `https://github.com/${key}`))
+          setBatchUrls(
+            [...selected].map(
+              (key) =>
+                repos.find((option) => repoSelectionKey(option) === key)?.url ??
+                `https://github.com/${key}`,
+            ),
+          )
           setBatchMode("review")
         },
         onExit: () => setBatchMode(null),
@@ -344,7 +406,8 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
     )
   }
 
-  if (done) return <DoneCard ship={done} locale={locale} copy={copy} repoUrl={repoUrl} topicOn={topicOn} />
+  if (done)
+    return <DoneCard ship={done} locale={locale} copy={copy} repoUrl={repoUrl} topicOn={topicOn} />
 
   return (
     <div className="ob">
@@ -355,9 +418,24 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
               const StepIcon = STEP_ICONS[index]!
               const state = index === step ? "active" : index < step ? "done" : "todo"
               return (
-                <li className="ob-step" data-state={state} key={name} aria-current={index === step ? "step" : undefined}>
-                  <button type="button" disabled={index > step || Boolean(pending) || importing} onClick={() => setStep(index)}>
-                    <span className="ob-step-dot">{state === "done" ? <Check aria-hidden="true" /> : <StepIcon aria-hidden="true" />}</span>
+                <li
+                  className="ob-step"
+                  data-state={state}
+                  key={name}
+                  aria-current={index === step ? "step" : undefined}
+                >
+                  <button
+                    type="button"
+                    disabled={index > step || Boolean(pending) || importing}
+                    onClick={() => setStep(index)}
+                  >
+                    <span className="ob-step-dot">
+                      {state === "done" ? (
+                        <Check aria-hidden="true" />
+                      ) : (
+                        <StepIcon aria-hidden="true" />
+                      )}
+                    </span>
                     <span>{name}</span>
                   </button>
                   <span className="ob-step-bar" aria-hidden="true" />
@@ -385,8 +463,12 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                     draft={link}
                     onDraft={setLink}
                     onAdd={(text) => void addLinks(text)}
-                    onRemove={(target) => setLinks(links.filter((item) => linkKey(item) !== linkKey(target)))}
-                    onRemoveBad={(target) => setBadLinks(badLinks.filter((item) => item !== target))}
+                    onRemove={(target) =>
+                      setLinks(links.filter((item) => linkKey(item) !== linkKey(target)))
+                    }
+                    onRemoveBad={(target) =>
+                      setBadLinks(badLinks.filter((item) => item !== target))
+                    }
                     onEditBad={(target) => {
                       setBadLinks(badLinks.filter((item) => item !== target))
                       setLink(target)
@@ -395,17 +477,27 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                     invalid={Boolean(importError || linkError)}
                     disabled={importing}
                   />
-                  {linkError ? <p className="ob-error" role="alert">{linkError}</p> : null}
+                  {linkError ? (
+                    <p className="ob-error" role="alert">
+                      {linkError}
+                    </p>
+                  ) : null}
                   <p className="ob-hint ns-multi-hint">{copy.link.multiHint}</p>
                 </>
               )}
-              {importError && !selecting ? <p className="ob-error" role="alert">{importError}</p> : null}
+              {importError && !selecting ? (
+                <p className="ob-error" role="alert">
+                  {importError}
+                </p>
+              ) : null}
               {!githubLinked && !selecting ? (
                 <p className="ob-note">
                   <Github aria-hidden="true" />
                   <span>
                     {copy.link.githubUnlinked}{" "}
-                    <button type="button" className="ns-inline" onClick={() => openUserProfile()}>{copy.link.githubUnlinkedAction}</button>
+                    <button type="button" className="ns-inline" onClick={() => openUserProfile()}>
+                      {copy.link.githubUnlinkedAction}
+                    </button>
                   </span>
                 </p>
               ) : null}
@@ -417,7 +509,14 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
               <h2>{copy.details.title}</h2>
               <p className="ob-lede">{copy.details.lede}</p>
               {imported ? (
-                <p className="ob-note"><Sparkles aria-hidden="true" />{imported.complete ? (imported.source === "github" ? copy.link.fromGithub : copy.link.fromSite) : copy.link.partial}</p>
+                <p className="ob-note">
+                  <Sparkles aria-hidden="true" />
+                  {imported.complete
+                    ? imported.source === "github"
+                      ? copy.link.fromGithub
+                      : copy.link.fromSite
+                    : copy.link.partial}
+                </p>
               ) : null}
               <div className="ob-grid ob-grid-2">
                 <TextField
@@ -427,7 +526,11 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   placeholder={copy.details.namePlaceholder}
                   autoFocus={!imported}
                   aria-invalid={showIssues && issues.name ? true : undefined}
-                  hint={showIssues && issues.name ? <Problem text={copy.errors[issues.name]} /> : undefined}
+                  hint={
+                    showIssues && issues.name ? (
+                      <Problem text={copy.errors[issues.name]} />
+                    ) : undefined
+                  }
                   onChange={(name) => {
                     const auto = fields.slug === "" || fields.slug === slugifyShip(fields.name)
                     update({ name, ...(auto ? { slug: slugifyShip(name) } : {}) })
@@ -438,7 +541,13 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   value={fields.slug}
                   onChange={(slug) => update({ slug: slugifyShip(slug) })}
                   invalid={showIssues && Boolean(issues.slug)}
-                  hint={showIssues && issues.slug ? <Problem text={copy.errors[issues.slug]} /> : <p className="ob-hint">{copy.details.slugHint}</p>}
+                  hint={
+                    showIssues && issues.slug ? (
+                      <Problem text={copy.errors[issues.slug]} />
+                    ) : (
+                      <p className="ob-hint">{copy.details.slugHint}</p>
+                    )
+                  }
                 />
               </div>
               <TextField
@@ -453,7 +562,9 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   ) : (
                     <p className="ob-hint" style={{ justifyContent: "space-between", gap: 12 }}>
                       <span>{copy.details.taglineHint}</span>
-                      <span className="ns-count">{fields.tagline.length}/{SHIP_LIMITS.tagline}</span>
+                      <span className="ns-count">
+                        {fields.tagline.length}/{SHIP_LIMITS.tagline}
+                      </span>
                     </p>
                   )
                 }
@@ -468,8 +579,23 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                 aria-invalid={showIssues && issues.description ? true : undefined}
                 onChange={(description) => update({ description })}
               />
-              {showIssues && issues.description ? <Problem text={copy.errors[issues.description]} /> : null}
-              <CoverField copy={copy.details} cover={cover} onPick={pickImage} onClear={clearImage} invalid={imageError || (showIssues && Boolean(issues.imageUrl))} error={imageError ? copy.details.imageError : issues.imageUrl && showIssues ? copy.errors[issues.imageUrl] : null} />
+              {showIssues && issues.description ? (
+                <Problem text={copy.errors[issues.description]} />
+              ) : null}
+              <CoverField
+                copy={copy.details}
+                cover={cover}
+                onPick={pickImage}
+                onClear={clearImage}
+                invalid={imageError || (showIssues && Boolean(issues.imageUrl))}
+                error={
+                  imageError
+                    ? copy.details.imageError
+                    : issues.imageUrl && showIssues
+                      ? copy.errors[issues.imageUrl]
+                      : null
+                }
+              />
               <div className="ob-grid ob-grid-2">
                 <TextField
                   label={copy.details.repository}
@@ -480,7 +606,11 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   spellCheck={false}
                   placeholder="https://github.com/..."
                   aria-invalid={showIssues && issues.repository ? true : undefined}
-                  hint={showIssues && issues.repository ? <Problem text={copy.errors[issues.repository]} /> : undefined}
+                  hint={
+                    showIssues && issues.repository ? (
+                      <Problem text={copy.errors[issues.repository]} />
+                    ) : undefined
+                  }
                   onChange={(repository) => update({ repository })}
                 />
                 <TextField
@@ -492,7 +622,11 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   spellCheck={false}
                   placeholder={copy.details.urlPlaceholder}
                   aria-invalid={showIssues && issues.website ? true : undefined}
-                  hint={showIssues && issues.website ? <Problem text={copy.errors[issues.website]} /> : undefined}
+                  hint={
+                    showIssues && issues.website ? (
+                      <Problem text={copy.errors[issues.website]} />
+                    ) : undefined
+                  }
                   onChange={(website) => update({ website })}
                 />
               </div>
@@ -506,7 +640,13 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                   spellCheck={false}
                   placeholder="https://"
                   aria-invalid={showIssues && issues.socialPostUrl ? true : undefined}
-                  hint={showIssues && issues.socialPostUrl ? <Problem text={copy.errors[issues.socialPostUrl]} /> : <p className="ob-hint">{copy.details.socialHint}</p>}
+                  hint={
+                    showIssues && issues.socialPostUrl ? (
+                      <Problem text={copy.errors[issues.socialPostUrl]} />
+                    ) : (
+                      <p className="ob-hint">{copy.details.socialHint}</p>
+                    )
+                  }
                   onChange={(socialPostUrl) => update({ socialPostUrl })}
                 />
               ) : (
@@ -528,7 +668,9 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
               <p className="ob-note ns-notice" data-tone={firstShip ? "review" : "ready"}>
                 {firstShip ? <Eye aria-hidden="true" /> : <Rocket aria-hidden="true" />}
                 <span>
-                  <strong>{firstShip ? copy.preview.reviewTitle : copy.preview.publishTitle}</strong>
+                  <strong>
+                    {firstShip ? copy.preview.reviewTitle : copy.preview.publishTitle}
+                  </strong>
                   {firstShip ? copy.preview.reviewBody : copy.preview.publishBody}
                 </span>
               </p>
@@ -536,65 +678,139 @@ export function NewShipWizard({ locale, handle, firstShip, githubLogin = null, s
                 <div className="ob-hint ns-tip">
                   <Github aria-hidden="true" />
                   <span>{copy.preview.topicTip}</span>
-                  <a className="ns-inline" href={repoUrl} target="_blank" rel="noreferrer">{copy.done.autoAction}</a>
+                  <a className="ns-inline" href={repoUrl} target="_blank" rel="noreferrer">
+                    {copy.done.autoAction}
+                  </a>
                 </div>
               ) : null}
             </>
           ) : null}
         </div>
 
-        {error ? <p className="ob-error" role="alert">{error}</p> : null}
+        {error ? (
+          <p className="ob-error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-        {selecting && step === 0 ? null : <div className="ob-actions">
-          {step > 0 ? (
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={() => setStep(step - 1)} disabled={Boolean(pending)}>
-              <ChevronLeft aria-hidden="true" />
-              {copy.nav.back}
+        {selecting && step === 0 ? null : (
+          <div className="ob-actions">
+            {step > 0 ? (
+              <button
+                type="button"
+                className="ob-btn ob-btn-ghost"
+                onClick={() => setStep(step - 1)}
+                disabled={Boolean(pending)}
+              >
+                <ChevronLeft aria-hidden="true" />
+                {copy.nav.back}
+              </button>
+            ) : null}
+            <span className="ob-spacer" />
+            {step === 0 ? (
+              <button
+                type="button"
+                className="ob-btn ob-btn-ghost"
+                onClick={() => setStep(1)}
+                disabled={importing}
+              >
+                {copy.link.manual}
+              </button>
+            ) : null}
+            {step === 2 ? (
+              <button
+                type="button"
+                className="ob-btn ob-btn-ghost"
+                onClick={() => void send("draft")}
+                disabled={Boolean(pending)}
+              >
+                {pending === "draft" ? copy.nav.savingDraft : copy.nav.saveDraft}
+              </button>
+            ) : null}
+            <button
+              ref={submitRef}
+              type="submit"
+              className="ob-btn ob-btn-primary"
+              data-attention={attention && step === FIELD_STEP_LAST ? "true" : undefined}
+              disabled={
+                Boolean(pending) || importing || (step === 0 && links.length === 0 && !link.trim())
+              }
+            >
+              {step === 0 ? (
+                importing ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    {copy.link.importing}
+                  </>
+                ) : linkCount > 1 ? (
+                  <>
+                    {fill(copy.link.importMany, { n: linkCount })}
+                    <ArrowRight aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    {copy.link.import}
+                    <Sparkles aria-hidden="true" />
+                  </>
+                )
+              ) : step === 1 ? (
+                <>
+                  {copy.nav.next}
+                  <ArrowRight aria-hidden="true" />
+                </>
+              ) : pending === "publish" ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  {firstShip ? copy.nav.reviewing : copy.nav.publishing}
+                </>
+              ) : (
+                <>
+                  {firstShip ? copy.nav.review : copy.nav.publish}
+                  {firstShip ? <Send aria-hidden="true" /> : <Rocket aria-hidden="true" />}
+                </>
+              )}
             </button>
-          ) : null}
-          <span className="ob-spacer" />
-          {step === 0 ? (
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={() => setStep(1)} disabled={importing}>
-              {copy.link.manual}
-            </button>
-          ) : null}
-          {step === 2 ? (
-            <button type="button" className="ob-btn ob-btn-ghost" onClick={() => void send("draft")} disabled={Boolean(pending)}>
-              {pending === "draft" ? copy.nav.savingDraft : copy.nav.saveDraft}
-            </button>
-          ) : null}
-          <button
-            ref={submitRef}
-            type="submit"
-            className="ob-btn ob-btn-primary"
-            data-attention={attention && step === FIELD_STEP_LAST ? "true" : undefined}
-            disabled={Boolean(pending) || importing || (step === 0 && links.length === 0 && !link.trim())}
-          >
-            {step === 0
-              ? importing ? <><Loader2 className="animate-spin" aria-hidden="true" />{copy.link.importing}</> : linkCount > 1 ? <>{fill(copy.link.importMany, { n: linkCount })}<ArrowRight aria-hidden="true" /></> : <>{copy.link.import}<Sparkles aria-hidden="true" /></>
-              : step === 1
-                ? <>{copy.nav.next}<ArrowRight aria-hidden="true" /></>
-                : pending === "publish"
-                  ? <><Loader2 className="animate-spin" aria-hidden="true" />{firstShip ? copy.nav.reviewing : copy.nav.publishing}</>
-                  : <>{firstShip ? copy.nav.review : copy.nav.publish}{firstShip ? <Send aria-hidden="true" /> : <Rocket aria-hidden="true" />}</>}
-          </button>
-        </div>}
+          </div>
+        )}
         {/* One position in the tree for both modes, so the chosen owner and opened organizations survive switching to selection. */}
         {step === 0 ? githubImport(selecting) : null}
       </form>
 
-      <AgentFill title={copy.agent.title} body={copy.agent.body} prompt={shipAgentPrompt} copyLabel={copy.agent.copy} copiedLabel={copy.agent.copied} />
+      <AgentFill
+        title={copy.agent.title}
+        body={copy.agent.body}
+        prompt={shipAgentPrompt}
+        copyLabel={copy.agent.copy}
+        copiedLabel={copy.agent.copied}
+      />
     </div>
   )
 }
 
-const linkLabel = (link: string) => link.replace(/^https?:\/\/(www\.)?(github\.com\/)?/i, "").replace(/\/$/, "")
+const linkLabel = (link: string) =>
+  link.replace(/^https?:\/\/(www\.)?(github\.com\/)?/i, "").replace(/\/$/, "")
 
 /** Links as chips. Enter, a comma, a space or a paste turns the typed text into chips. Each piece is
  * validated: links become chips, anything else becomes a red chip that blocks submitting until it is
  * removed or clicked back into the field to fix. The field is always empty after adding, so a leftover
  * never merges with the next link. Enter on an empty field submits; Backspace on it removes the last chip. */
-function LinkChips({ label, placeholder, removeLabel, links, bad, draft, onDraft, onAdd, onRemove, onRemoveBad, onEditBad, onSubmit, invalid, disabled, autoFocus }: {
+function LinkChips({
+  label,
+  placeholder,
+  removeLabel,
+  links,
+  bad,
+  draft,
+  onDraft,
+  onAdd,
+  onRemove,
+  onRemoveBad,
+  onEditBad,
+  onSubmit,
+  invalid,
+  disabled,
+  autoFocus,
+}: {
   autoFocus: boolean
   label: string
   placeholder: string
@@ -623,7 +839,12 @@ function LinkChips({ label, placeholder, removeLabel, links, bad, draft, onDraft
               <li key={link} className="ns-chip">
                 <Icon aria-hidden="true" />
                 <span>{linkLabel(link)}</span>
-                <button type="button" aria-label={fill(removeLabel, { link: linkLabel(link) })} disabled={disabled} onClick={() => onRemove(link)}>
+                <button
+                  type="button"
+                  aria-label={fill(removeLabel, { link: linkLabel(link) })}
+                  disabled={disabled}
+                  onClick={() => onRemove(link)}
+                >
                   <X aria-hidden="true" />
                 </button>
               </li>
@@ -631,8 +852,20 @@ function LinkChips({ label, placeholder, removeLabel, links, bad, draft, onDraft
           })}
           {bad.map((value) => (
             <li key={`bad:${value}`} className="ns-chip" data-bad="true">
-              <button type="button" className="ns-chip-edit" disabled={disabled} onClick={() => onEditBad(value)}>{value}</button>
-              <button type="button" aria-label={fill(removeLabel, { link: value })} disabled={disabled} onClick={() => onRemoveBad(value)}>
+              <button
+                type="button"
+                className="ns-chip-edit"
+                disabled={disabled}
+                onClick={() => onEditBad(value)}
+              >
+                {value}
+              </button>
+              <button
+                type="button"
+                aria-label={fill(removeLabel, { link: value })}
+                disabled={disabled}
+                onClick={() => onRemoveBad(value)}
+              >
                 <X aria-hidden="true" />
               </button>
             </li>
@@ -701,7 +934,11 @@ function CoverField({
 }) {
   const id = useId()
   return (
-    <Field label={copy.image} htmlFor={id} hint={error ? <Problem text={error} /> : <p className="ob-hint">{copy.imageHint}</p>}>
+    <Field
+      label={copy.image}
+      htmlFor={id}
+      hint={error ? <Problem text={error} /> : <p className="ob-hint">{copy.imageHint}</p>}
+    >
       <div className="ns-cover-field" data-invalid={invalid || undefined}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -719,18 +956,41 @@ function CoverField({
             </button>
           ) : null}
         </div>
-        <input id={id} className="sr-only" type="file" accept={ACCEPTED_IMAGES.join(",")} onChange={(event) => { onPick(event.target.files?.[0]); event.target.value = "" }} />
+        <input
+          id={id}
+          className="sr-only"
+          type="file"
+          accept={ACCEPTED_IMAGES.join(",")}
+          onChange={(event) => {
+            onPick(event.target.files?.[0])
+            event.target.value = ""
+          }}
+        />
       </div>
     </Field>
   )
 }
 
-function DoneCard({ ship, locale, copy, repoUrl, topicOn }: { ship: ShipDetail; locale: Locale; copy: import("@/lib/new-ship-copy").NewShipCopy; repoUrl: string | null; topicOn: boolean }) {
+function DoneCard({
+  ship,
+  locale,
+  copy,
+  repoUrl,
+  topicOn,
+}: {
+  ship: ShipDetail
+  locale: Locale
+  copy: import("@/lib/new-ship-copy").NewShipCopy
+  repoUrl: string | null
+  topicOn: boolean
+}) {
   const pending = ship.status === "pending"
   return (
     <div className="ob">
       <div className="ob-card ns-done" role="status">
-        <span className="ns-done-icon"><Check aria-hidden="true" /></span>
+        <span className="ns-done-icon">
+          <Check aria-hidden="true" />
+        </span>
         <div className="ob-panel">
           <h2>{pending ? copy.done.pendingTitle : copy.done.publishedTitle}</h2>
           <p className="ob-lede">{pending ? copy.done.pendingBody : copy.done.publishedBody}</p>
@@ -742,7 +1002,12 @@ function DoneCard({ ship, locale, copy, repoUrl, topicOn }: { ship: ShipDetail; 
               <strong>{topicOn ? copy.done.autoOn : copy.done.topicTitle}</strong>
               {topicOn ? copy.done.autoOnBody : copy.done.topicBody}
               {topicOn ? null : (
-                <a className="ob-btn ob-btn-primary ns-auto" href={repoUrl} target="_blank" rel="noreferrer">
+                <a
+                  className="ob-btn ob-btn-primary ns-auto"
+                  href={repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   <Github aria-hidden="true" />
                   {copy.done.autoAction}
                 </a>
@@ -751,11 +1016,22 @@ function DoneCard({ ship, locale, copy, repoUrl, topicOn }: { ship: ShipDetail; 
           </div>
         ) : null}
         <div className="ob-actions">
-          <Link className="ob-btn ob-btn-ghost" href={`/${locale}/ships`}>{copy.done.all}</Link>
+          <Link className="ob-btn ob-btn-ghost" href={`/${locale}/ships`}>
+            {copy.done.all}
+          </Link>
           <span className="ob-spacer" />
-          <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new`}>{copy.done.another}</a>
-          <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new?batch=1`}>{copy.batch.addSeveral}</a>
-          {pending ? null : <Link className="ob-btn ob-btn-primary" href={`/${locale}/ships/${ship.slug}`}>{copy.done.view}<ArrowRight aria-hidden="true" /></Link>}
+          <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new`}>
+            {copy.done.another}
+          </a>
+          <a className="ob-btn ob-btn-ghost" href={`/${locale}/ships/new?batch=1`}>
+            {copy.batch.addSeveral}
+          </a>
+          {pending ? null : (
+            <Link className="ob-btn ob-btn-primary" href={`/${locale}/ships/${ship.slug}`}>
+              {copy.done.view}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </div>

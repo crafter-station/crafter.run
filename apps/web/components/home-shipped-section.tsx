@@ -8,7 +8,13 @@ export function HomeShippedSection({ locale, index }: { locale: Locale; index: n
   const t = landingCopy[locale]
   return (
     <section className="home-shipped home-shipped-bento" aria-labelledby="home-shipped-title">
-      <HomeHead id="home-shipped-title" index={index} label={t.sections.shipped} title={t.shippedTitle} lede={t.shippedLede} />
+      <HomeHead
+        id="home-shipped-title"
+        index={index}
+        label={t.sections.shipped}
+        title={t.shippedTitle}
+        lede={t.shippedLede}
+      />
       <div className="home-shipped-groups">
         <StationReleasesPanel locale={locale} label={t.tabStation} sub={t.stationSub} />
         <CommunityShipsPanel locale={locale} label={t.tabCommunity} sub={t.communitySub} />

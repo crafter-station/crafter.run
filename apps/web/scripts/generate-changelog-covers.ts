@@ -24,16 +24,28 @@ const session = "changelog-covers"
 const locales = ["en", "es"] as const
 type Locale = (typeof locales)[number]
 
-const areaLabel = { station: "Station", research: "Research", lab: "Lab", games: "Games" } as Record<string, string>
+const areaLabel = {
+  station: "Station",
+  research: "Research",
+  lab: "Lab",
+  games: "Games",
+} as Record<string, string>
 const kindLabel: Record<Locale, Record<string, string>> = {
   en: { ship: "Ship", update: "Update", event: "Event", roundup: "Roundup" },
   es: { ship: "Ship", update: "Actualización", event: "Evento", roundup: "Resumen" },
 }
-const indexTitle: Record<Locale, string> = { en: "What Crafter Station ships", es: "Lo que Crafter Station publica" }
+const indexTitle: Record<Locale, string> = {
+  en: "What Crafter Station ships",
+  es: "Lo que Crafter Station publica",
+}
 
 function ab(...args: string[]) {
-  const run = Bun.spawnSync(["agent-browser", "--session", session, ...args], { stdout: "pipe", stderr: "pipe" })
-  if (run.exitCode !== 0) throw new Error(`agent-browser ${args[0]} failed: ${run.stderr.toString()}`)
+  const run = Bun.spawnSync(["agent-browser", "--session", session, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+  if (run.exitCode !== 0)
+    throw new Error(`agent-browser ${args[0]} failed: ${run.stderr.toString()}`)
   return run.stdout.toString()
 }
 
@@ -42,11 +54,20 @@ function magick(...args: string[]) {
   if (run.exitCode !== 0) throw new Error(`magick failed: ${run.stderr.toString()}`)
 }
 
-type Entry = { slug: string; date: string; area: string; kind: string; host: string; titles: Partial<Record<Locale, string>> }
+type Entry = {
+  slug: string
+  date: string
+  area: string
+  kind: string
+  host: string
+  titles: Partial<Record<Locale, string>>
+}
 
 function entries(): Entry[] {
   const bySlug = new Map<string, Entry>()
-  for (const file of readdirSync(contentDir).filter((name) => /\.(en|es)\.mdx$/.test(name)).sort()) {
+  for (const file of readdirSync(contentDir)
+    .filter((name) => /\.(en|es)\.mdx$/.test(name))
+    .sort()) {
     const slug = file.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/\.(en|es)\.mdx$/, "")
     const locale = file.endsWith(".en.mdx") ? "en" : "es"
     const { data } = matter(readFileSync(join(contentDir, file), "utf8"))
@@ -66,8 +87,12 @@ function entries(): Entry[] {
 }
 
 function dateLabel(date: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "es" ? "es-PE" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
-    .format(new Date(`${date}T12:00:00Z`))
+  return new Intl.DateTimeFormat(locale === "es" ? "es-PE" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T12:00:00Z`))
 }
 
 function shotOf(slug: string) {
@@ -90,7 +115,14 @@ function capture(slug: string, url: string) {
   magick(png, "-quality", "86", join(publicDir, slug, "shot.webp"))
 }
 
-function shoot(template: string, width: number, height: number, params: URLSearchParams, out: string, quality: string) {
+function shoot(
+  template: string,
+  width: number,
+  height: number,
+  params: URLSearchParams,
+  out: string,
+  quality: string,
+) {
   const png = join("/tmp", `changelog-art-${Bun.hash(out)}.png`)
   ab("set", "viewport", String(width), String(height), "1")
   ab("open", `file://${template}?${params}`)
@@ -103,20 +135,49 @@ function shoot(template: string, width: number, height: number, params: URLSearc
 function render(entry: Entry) {
   const shot = shotOf(entry.slug)
   if (!shot) return false
-  shoot(coverTemplate, 1600, 1000, new URLSearchParams({ area: entry.area, host: entry.host, shot: `file://${shot}` }), join(publicDir, entry.slug, "cover.webp"), "84")
+  shoot(
+    coverTemplate,
+    1600,
+    1000,
+    new URLSearchParams({ area: entry.area, host: entry.host, shot: `file://${shot}` }),
+    join(publicDir, entry.slug, "cover.webp"),
+    "84",
+  )
   for (const locale of locales) {
     const title = entry.titles[locale] ?? entry.titles.en ?? entry.titles.es
     if (!title) continue
     const tag = `${areaLabel[entry.area] ?? entry.area} · ${kindLabel[locale][entry.kind] ?? entry.kind} · ${dateLabel(entry.date, locale)}`
-    shoot(ogTemplate, 1200, 630, new URLSearchParams({ area: entry.area, tag, title, shot: `file://${shot}` }), join(publicDir, entry.slug, `og-${locale}.jpg`), "88")
+    shoot(
+      ogTemplate,
+      1200,
+      630,
+      new URLSearchParams({ area: entry.area, tag, title, shot: `file://${shot}` }),
+      join(publicDir, entry.slug, `og-${locale}.jpg`),
+      "88",
+    )
   }
   return true
 }
 
 function renderIndex(all: Entry[]) {
   for (const locale of locales) {
-    const items = all.slice(0, 3).map((entry) => ({ date: dateLabel(entry.date, locale), title: entry.titles[locale] ?? entry.titles.en }))
-    shoot(ogTemplate, 1200, 630, new URLSearchParams({ area: "station", tag: "Changelog", title: indexTitle[locale], items: JSON.stringify(items) }), join(publicDir, `og-${locale}.jpg`), "88")
+    const items = all.slice(0, 3).map((entry) => ({
+      date: dateLabel(entry.date, locale),
+      title: entry.titles[locale] ?? entry.titles.en,
+    }))
+    shoot(
+      ogTemplate,
+      1200,
+      630,
+      new URLSearchParams({
+        area: "station",
+        tag: "Changelog",
+        title: indexTitle[locale],
+        items: JSON.stringify(items),
+      }),
+      join(publicDir, `og-${locale}.jpg`),
+      "88",
+    )
   }
 }
 
@@ -130,7 +191,8 @@ try {
   }
   const all = entries()
   const targets = all.filter((entry) => args.length === 0 || args.includes(entry.slug))
-  for (const entry of targets) console.log(render(entry) ? `art ${entry.slug}` : `skip ${entry.slug} (no shot.webp)`)
+  for (const entry of targets)
+    console.log(render(entry) ? `art ${entry.slug}` : `skip ${entry.slug} (no shot.webp)`)
   if (args.length === 0) {
     renderIndex(all)
     console.log("art index")

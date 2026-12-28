@@ -34,10 +34,13 @@ export function entryMarkdown(entry: ChangelogEntry, locale: Locale, tr: Tr): st
     `**${tr("published")}:** ${dateLabel(entry.date, locale)}`,
     `**${tr("area")}:** ${tr(`areas.${entry.area}`)}`,
     `**${tr("kind")}:** ${tr(`kinds.${entry.kind}`)}`,
-    ...(entry.crafters.length > 0 ? [`**${tr("crafters")}:** ${crafterByline(entry.crafters, locale)}`] : []),
+    ...(entry.crafters.length > 0
+      ? [`**${tr("crafters")}:** ${crafterByline(entry.crafters, locale)}`]
+      : []),
   ].join(" | ")
 
-  const list = (label: string, items: string[]) => (items.length > 0 ? [`**${label}**`, "", ...items, ""] : [])
+  const list = (label: string, items: string[]) =>
+    items.length > 0 ? [`**${label}**`, "", ...items, ""] : []
 
   return [
     `# ${entry.title}`,
@@ -53,10 +56,22 @@ export function entryMarkdown(entry: ChangelogEntry, locale: Locale, tr: Tr): st
     "",
     "---",
     "",
-    ...list(tr("ships"), (entry.ships ?? []).map((ship) => `- [${ship}](${baseUrl}/${locale}/ships/${ship})`)),
-    ...list(tr("repos"), (entry.repos ?? []).map((repo) => `- [${repo}](https://github.com/${repo})`)),
-    ...list(tr("links"), (entry.links ?? []).map((link) => `- [${link.label}](${link.url})`)),
-    ...list(tr("sources"), entry.evidence.map((source) => `- ${source}`)),
+    ...list(
+      tr("ships"),
+      (entry.ships ?? []).map((ship) => `- [${ship}](${baseUrl}/${locale}/ships/${ship})`),
+    ),
+    ...list(
+      tr("repos"),
+      (entry.repos ?? []).map((repo) => `- [${repo}](https://github.com/${repo})`),
+    ),
+    ...list(
+      tr("links"),
+      (entry.links ?? []).map((link) => `- [${link.label}](${link.url})`),
+    ),
+    ...list(
+      tr("sources"),
+      entry.evidence.map((source) => `- ${source}`),
+    ),
     `**${tr("allChanges")}:** [${tr("markdownIndex")}](${baseUrl}${changelogSitemapMdPath(locale)}) | [${siteConfig.name}](${baseUrl})`,
     "",
   ].join("\n")

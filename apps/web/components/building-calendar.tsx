@@ -16,7 +16,10 @@ function RepoLink({ name, dotClass }: { name: string; dotClass: string }) {
       title={repoLabel(name)}
       className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
     >
-      <span className={`${dotClass} shrink-0 rounded-full`} style={{ backgroundColor: projectColor(name) }} />
+      <span
+        className={`${dotClass} shrink-0 rounded-full`}
+        style={{ backgroundColor: projectColor(name) }}
+      />
       <span className="truncate">{repoLabel(name)}</span>
     </a>
   )
@@ -70,21 +73,39 @@ export function BuildingCalendar({
     .sort((a, b) => b.date.localeCompare(a.date))
   const fmtDay = (date: string) => {
     const [y, m, d] = date.split("-").map(Number)
-    return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+    return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    })
   }
 
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
-        <h2 className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">{label}</h2>
+        <h2 className="font-label text-xs uppercase tracking-[0.3em] text-muted-foreground">
+          {label}
+        </h2>
         <div className="flex items-center gap-3">
-          <button type="button" className={navBtn} disabled={!canPrev} onClick={() => canPrev && setMonthKey(months[idx - 1])} aria-label="Previous month">
+          <button
+            type="button"
+            className={navBtn}
+            disabled={!canPrev}
+            onClick={() => canPrev && setMonthKey(months[idx - 1])}
+            aria-label="Previous month"
+          >
             ‹
           </button>
           <p className="min-w-32 text-center font-label text-xs uppercase tracking-[0.1em] text-muted-foreground/60">
             {monthName} {year}
           </p>
-          <button type="button" className={navBtn} disabled={!canNext} onClick={() => canNext && setMonthKey(months[idx + 1])} aria-label="Next month">
+          <button
+            type="button"
+            className={navBtn}
+            disabled={!canNext}
+            onClick={() => canNext && setMonthKey(months[idx + 1])}
+            aria-label="Next month"
+          >
             ›
           </button>
         </div>
@@ -93,7 +114,10 @@ export function BuildingCalendar({
       {/* Desktop / tablet: month grid */}
       <div className="mt-6 hidden grid-cols-7 gap-1.5 sm:grid">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="pb-1 text-left font-label text-xs uppercase tracking-[0.15em] text-muted-foreground/50">
+          <div
+            key={w}
+            className="pb-1 text-left font-label text-xs uppercase tracking-[0.15em] text-muted-foreground/50"
+          >
             {w}
           </div>
         ))}
@@ -109,7 +133,9 @@ export function BuildingCalendar({
                 isActive ? "border-line" : "border-transparent"
               }`}
             >
-              <span className={`font-label text-xs leading-none ${isActive ? "text-foreground" : "text-muted-foreground/30"}`}>
+              <span
+                className={`font-label text-xs leading-none ${isActive ? "text-foreground" : "text-muted-foreground/30"}`}
+              >
                 {day}
               </span>
               {repos?.length ? (
@@ -129,7 +155,9 @@ export function BuildingCalendar({
         {listDays.length ? (
           listDays.map((d) => (
             <div key={d.date} className="flex gap-4 py-3">
-              <p className="w-24 shrink-0 font-label text-xs text-muted-foreground">{fmtDay(d.date)}</p>
+              <p className="w-24 shrink-0 font-label text-xs text-muted-foreground">
+                {fmtDay(d.date)}
+              </p>
               <div className="flex min-w-0 flex-col gap-1 text-sm">
                 {d.repos.map((repo) => (
                   <RepoLink key={repo.name} name={repo.name} dotClass="size-2" />
@@ -138,7 +166,9 @@ export function BuildingCalendar({
             </div>
           ))
         ) : (
-          <p className="py-3 font-label text-xs text-muted-foreground/50">No public activity this month.</p>
+          <p className="py-3 font-label text-xs text-muted-foreground/50">
+            No public activity this month.
+          </p>
         )}
       </div>
     </div>

@@ -296,8 +296,7 @@ export function LiquidSurface({
     if (!container) return
 
     const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
     if (reduceMotion) return
 
     // Fine pointers drive the water directly. Coarse ones cannot hover, so a
@@ -321,10 +320,7 @@ export function LiquidSurface({
       const cssWidth = Math.max(1, rect.width)
       const cssHeight = Math.max(1, rect.height)
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const simFit = Math.min(
-        1,
-        simMaxEdge / (SIM_PIXEL_RATIO * Math.max(cssWidth, cssHeight)),
-      )
+      const simFit = Math.min(1, simMaxEdge / (SIM_PIXEL_RATIO * Math.max(cssWidth, cssHeight)))
       return {
         cssWidth,
         cssHeight,
@@ -367,8 +363,7 @@ export function LiquidSurface({
        RGBA16F is filterable in core WebGL2, so it is the honest fallback. */
     const floatIsRenderable = renderer.extensions.has("EXT_color_buffer_float")
     const floatIsFilterable = renderer.extensions.has("OES_texture_float_linear")
-    const rtType =
-      floatIsRenderable && floatIsFilterable ? THREE.FloatType : THREE.HalfFloatType
+    const rtType = floatIsRenderable && floatIsFilterable ? THREE.FloatType : THREE.HalfFloatType
     const rtOptions = {
       format: THREE.RGBAFormat,
       type: rtType,
@@ -674,8 +669,7 @@ export function LiquidSurface({
       const next = measure()
       const paintChanged =
         next.paintWidth !== size.paintWidth || next.paintHeight !== size.paintHeight
-      const simChanged =
-        next.simWidth !== size.simWidth || next.simHeight !== size.simHeight
+      const simChanged = next.simWidth !== size.simWidth || next.simHeight !== size.simHeight
       if (!paintChanged && !simChanged && next.dpr === size.dpr) return
 
       size = next

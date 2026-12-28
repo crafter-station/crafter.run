@@ -29,7 +29,11 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
   )
 }
 
-export default async function Page({ params }: { params: Promise<{ lang: string; event: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ lang: string; event: string }>
+}) {
   const { lang, event: slug } = await params
   const event = findAccessEvent(slug)
   const badge = event && findEventBadge(event.slug)
@@ -42,10 +46,15 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
   const head = (
     <header className="hot-reload-badge-head">
       <nav aria-label={t.agenda} className="hot-reload-caps hot-reload-crumbs">
-        <Link href={withLocale("/events", lang)}>{t.agenda}</Link> / <Link href={withLocale(`/events/${event.slug}`, lang)}>{badge.name}</Link> /{" "}
+        <Link href={withLocale("/events", lang)}>{t.agenda}</Link> /{" "}
+        <Link href={withLocale(`/events/${event.slug}`, lang)}>{badge.name}</Link> /{" "}
         <span aria-current="page">{b.badge}</span>
       </nav>
-      <h1>{b.titleLead}<br />{b.titleName}</h1>
+      <h1>
+        {b.titleLead}
+        <br />
+        {b.titleName}
+      </h1>
     </header>
   )
   let editing = false
@@ -54,22 +63,40 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
     content = (
       <Notice title={b.title}>
         <p>{b.signInBody}</p>
-        <Link className="hot-reload-display hot-reload-cta" href={`/${lang}/sign-in?redirect_url=${encodeURIComponent(path)}`}>{t.signIn}</Link>
+        <Link
+          className="hot-reload-display hot-reload-cta"
+          href={`/${lang}/sign-in?redirect_url=${encodeURIComponent(path)}`}
+        >
+          {t.signIn}
+        </Link>
       </Notice>
     )
   } else {
     // The badge proves attendance: it unlocks once the account claimed the credit code handed out in the room.
-    const attended = isAdminUser(user) ? { name: [user.firstName, user.lastName].filter(Boolean).join(" ") } : await readAttendance(event.slug, user.id).catch(() => undefined)
+    const attended = isAdminUser(user)
+      ? { name: [user.firstName, user.lastName].filter(Boolean).join(" ") }
+      : await readAttendance(event.slug, user.id).catch(() => undefined)
     if (attended === undefined) {
-      content = <Notice title={t.unavailableTitle}>
-        <p>{t.unavailableBody}</p>
-        <a className="mt-3 inline-block underline underline-offset-4" href={path}>{t.checkAgain}</a>
-      </Notice>
+      content = (
+        <Notice title={t.unavailableTitle}>
+          <p>{t.unavailableBody}</p>
+          <a className="mt-3 inline-block underline underline-offset-4" href={path}>
+            {t.checkAgain}
+          </a>
+        </Notice>
+      )
     } else if (!attended) {
-      content = <Notice title={b.title}>
-        <p>{eventCreditsCopy[lang].badgeLocked}</p>
-        <Link className="hot-reload-display hot-reload-cta" href={`/${lang}/events/${event.slug}/credits`}>{eventCreditsCopy[lang].title}</Link>
-      </Notice>
+      content = (
+        <Notice title={b.title}>
+          <p>{eventCreditsCopy[lang].badgeLocked}</p>
+          <Link
+            className="hot-reload-display hot-reload-cta"
+            href={`/${lang}/events/${event.slug}/credits`}
+          >
+            {eventCreditsCopy[lang].title}
+          </Link>
+        </Notice>
+      )
     } else {
       const saved = await getUserEventBadge(event.slug, user.id)
       editing = true
@@ -80,7 +107,10 @@ export default async function Page({ params }: { params: Promise<{ lang: string;
           placeholderPortrait={badge.placeholder}
           portrait={user.hasImage ? user.imageUrl : null}
           person={{
-            name: saved?.name ?? attended?.name ?? [user.firstName, user.lastName].filter(Boolean).join(" "),
+            name:
+              saved?.name ??
+              attended?.name ??
+              [user.firstName, user.lastName].filter(Boolean).join(" "),
             role: b.role,
             eventName: badge.name,
           }}

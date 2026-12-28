@@ -9,7 +9,11 @@ import { partners, partnersByEvent } from "@/lib/partners"
 export function StationBackers({ locale, showAll = true }: { locale: Locale; showAll?: boolean }) {
   const t = backersCopy[locale]
   const groups = partnersByEvent()
-  const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+  const money = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  })
 
   return (
     <div className="home-backers">
@@ -43,7 +47,10 @@ export function StationBackers({ locale, showAll = true }: { locale: Locale; sho
         ))}
       </ol>
       {showAll ? (
-        <Link href={withLocale("/services#proof", locale)} className="home-secondary-link home-backers-all">
+        <Link
+          href={withLocale("/services#proof", locale)}
+          className="home-secondary-link home-backers-all"
+        >
           {t.all}
         </Link>
       ) : null}

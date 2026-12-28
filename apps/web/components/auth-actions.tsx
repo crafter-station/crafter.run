@@ -12,7 +12,13 @@ const avatar = { elements: { userButtonAvatarBox: "size-7" } }
 
 // The account entry. `side` lives in the sidebar and the mobile drawer, `top` is the compact
 // control in the mobile bar. Both reserve their final size while Clerk loads so nothing jumps.
-export function AuthActions({ locale, variant = "side" }: { locale: Locale; variant?: "side" | "top" }) {
+export function AuthActions({
+  locale,
+  variant = "side",
+}: {
+  locale: Locale
+  variant?: "side" | "top"
+}) {
   const { isLoaded, isSignedIn } = useAuth()
   const pathname = usePathname() ?? ""
   const t = stationCopy[locale]
@@ -24,9 +30,13 @@ export function AuthActions({ locale, variant = "side" }: { locale: Locale; vari
   if (variant === "top") {
     return (
       <div className="station-auth-top" aria-busy={!isLoaded}>
-        {!isLoaded ? null : isSignedIn
-          ? <UserButton appearance={avatar} />
-          : <Link href={signIn} className="station-auth-icon" aria-label={t.signIn}><UserRound size={20} aria-hidden="true" /></Link>}
+        {!isLoaded ? null : isSignedIn ? (
+          <UserButton appearance={avatar} />
+        ) : (
+          <Link href={signIn} className="station-auth-icon" aria-label={t.signIn}>
+            <UserRound size={20} aria-hidden="true" />
+          </Link>
+        )}
       </div>
     )
   }
@@ -38,12 +48,22 @@ export function AuthActions({ locale, variant = "side" }: { locale: Locale; vari
       {!isLoaded ? null : isSignedIn ? (
         <UserButton appearance={avatar}>
           <UserButton.MenuItems>
-            <UserButton.Link label={t.profile} labelIcon={<UserRoundPen size={16} />} href={withLocale("/settings/profile", locale)} />
-            <UserButton.Link label={t.newShip} labelIcon={<Rocket size={16} />} href={withLocale("/ships/new", locale)} />
+            <UserButton.Link
+              label={t.profile}
+              labelIcon={<UserRoundPen size={16} />}
+              href={withLocale("/settings/profile", locale)}
+            />
+            <UserButton.Link
+              label={t.newShip}
+              labelIcon={<Rocket size={16} />}
+              href={withLocale("/ships/new", locale)}
+            />
           </UserButton.MenuItems>
         </UserButton>
       ) : (
-        <Link href={signIn} className="station-auth-link">{t.signIn}</Link>
+        <Link href={signIn} className="station-auth-link">
+          {t.signIn}
+        </Link>
       )}
     </div>
   )

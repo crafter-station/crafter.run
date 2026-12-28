@@ -1,34 +1,34 @@
 @layer ui-sdk;
-@import 'tailwindcss';
-@import '@clerk/ui/themes/shadcn.css';
-@import 'fumadocs-ui/css/neutral.css';
-@import 'fumadocs-ui/css/preset.css';
-@import './station.css';
-@import './station-system.css';
-@import './station-home.css';
-@import './station-services.css';
-@import './station-jobs.css';
-@import './station-hero.css';
-@import './station-oss.css';
-@import './station-network.css';
-@import './station-journal.css';
-@import './station-changelog.css';
-@import './station-ships.css';
-@import './station-universe.css';
-@import './station-agenda.css';
-@import './station-pages.css';
-@import './station-products.css';
-@import './station-brand.css';
-@import './station-bounties.css';
-@import './station-events-sub.css';
-@import './station-font.css';
-@import './station-hot-reload.css';
-@import './station-events-gallery.css';
-@import './station-linkedin.css';
-@import './station-workbench.css';
-@import './station-auth.css';
-@import './station-onboarding.css';
-@import './station-zh.css';
+@import "tailwindcss";
+@import "@clerk/ui/themes/shadcn.css";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "./station.css";
+@import "./station-system.css";
+@import "./station-home.css";
+@import "./station-services.css";
+@import "./station-jobs.css";
+@import "./station-hero.css";
+@import "./station-oss.css";
+@import "./station-network.css";
+@import "./station-journal.css";
+@import "./station-changelog.css";
+@import "./station-ships.css";
+@import "./station-universe.css";
+@import "./station-agenda.css";
+@import "./station-pages.css";
+@import "./station-products.css";
+@import "./station-brand.css";
+@import "./station-bounties.css";
+@import "./station-events-sub.css";
+@import "./station-font.css";
+@import "./station-hot-reload.css";
+@import "./station-events-gallery.css";
+@import "./station-linkedin.css";
+@import "./station-workbench.css";
+@import "./station-auth.css";
+@import "./station-onboarding.css";
+@import "./station-zh.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -251,7 +251,8 @@
 }
 
 @layer base {
-  :root, .light {
+  :root,
+  .light {
     color-scheme: light;
     --background: 60.00 23.81% 95.88%;
     --foreground: 84.00 7.94% 12.35%;
@@ -380,10 +381,15 @@
     font-kerning: normal;
     font-synthesis-weight: none;
   }
-  code, pre, kbd, samp {
+  code,
+  pre,
+  kbd,
+  samp {
     font-family: var(--font-mono);
   }
-  small, sub, sup {
+  small,
+  sub,
+  sup {
     font-size: max(14px, 0.875em);
   }
   ::selection {
@@ -393,7 +399,7 @@
 }
 
 /* The only utility-size exception: small uppercase metadata, not body copy. */
-:is(.text-xs,.text-sm).uppercase {
+:is(.text-xs, .text-sm).uppercase {
   font-size: max(14px, 0.875rem);
 }
 
@@ -408,44 +414,106 @@
   }
 
   @keyframes column-shift-1 {
-    0% { transform: translateX(0); opacity: 1; }
-    49% { transform: translateX(8px); opacity: 0; }
-    50% { transform: translateX(-8px); opacity: 0; }
-    100% { transform: translateX(0); opacity: 1; }
+    0% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    49% {
+      transform: translateX(8px);
+      opacity: 0;
+    }
+    50% {
+      transform: translateX(-8px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
   }
   @keyframes column-shift-2 {
-    0% { transform: translateX(0); opacity: 1; }
-    49% { transform: translateX(6px); opacity: 0; }
-    50% { transform: translateX(-6px); opacity: 0; }
-    100% { transform: translateX(0); opacity: 1; }
+    0% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    49% {
+      transform: translateX(6px);
+      opacity: 0;
+    }
+    50% {
+      transform: translateX(-6px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
   }
   @keyframes column-shift-3 {
-    0% { transform: translateX(0); opacity: 1; }
-    49% { transform: translateX(4px); opacity: 0; }
-    50% { transform: translateX(-4px); opacity: 0; }
-    100% { transform: translateX(0); opacity: 1; }
+    0% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    49% {
+      transform: translateX(4px);
+      opacity: 0;
+    }
+    50% {
+      transform: translateX(-4px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
   }
 
   @keyframes vote-old-up {
-    from { transform: translateY(0); opacity: 1; }
-    to { transform: translateY(-100%); opacity: 0; }
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
   }
   @keyframes vote-new-up {
-    from { transform: translateY(100%); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
   @keyframes vote-old-down {
-    from { transform: translateY(0); opacity: 1; }
-    to { transform: translateY(100%); opacity: 0; }
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(100%);
+      opacity: 0;
+    }
   }
   @keyframes vote-new-down {
-    from { transform: translateY(-100%); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 }
 
 /* Fumadocs consumes the same semantic palette as every other surface. */
-:root, .light, .dark {
+:root,
+.light,
+.dark {
   --color-fd-background: hsl(var(--background));
   --color-fd-foreground: hsl(var(--foreground));
   --color-fd-card: hsl(var(--card));

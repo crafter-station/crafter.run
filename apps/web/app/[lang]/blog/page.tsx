@@ -91,7 +91,6 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
         </BlogIndex>
         <BlogCta locale={lang} t={t} />
       </main>
-
     </>
   )
 }

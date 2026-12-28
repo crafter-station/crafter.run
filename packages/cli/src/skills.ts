@@ -50,7 +50,8 @@ function frontmatter(text: string): { name?: string; description?: string } {
   if (!match) return result
   for (const line of match[1].split(/\r?\n/)) {
     const field = /^(name|description):\s*(.*)$/.exec(line)
-    if (field) result[field[1] as "name" | "description"] = field[2].trim().replace(/^["']|["']$/g, "")
+    if (field)
+      result[field[1] as "name" | "description"] = field[2].trim().replace(/^["']|["']$/g, "")
   }
   return result
 }
@@ -62,7 +63,11 @@ export function listSkills(dir: string = defaultSkillsDir()): SkillInfo[] {
     .sort()
     .map((entry) => {
       const meta = frontmatter(readFileSync(join(dir, entry, "SKILL.md"), "utf8"))
-      return { name: meta.name ?? entry, description: meta.description ?? "", path: join(dir, entry) }
+      return {
+        name: meta.name ?? entry,
+        description: meta.description ?? "",
+        path: join(dir, entry),
+      }
     })
 }
 
@@ -84,23 +89,34 @@ function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 3).trimEnd()}...` : text
 }
 
-export function runSkills(args: string[], dir: string = defaultSkillsDir(), io: SkillsIO = { out: console.log, err: console.error }): number {
+export function runSkills(
+  args: string[],
+  dir: string = defaultSkillsDir(),
+  io: SkillsIO = { out: console.log, err: console.error },
+): number {
   const [sub = "list", ...rest] = args
   if (sub === "help" || sub === "--help" || sub === "-h") {
     io.out(skillsHelp)
     return 0
   }
   const skills = listSkills(dir)
-  const json = rest.includes("--json") || (sub === "--json")
+  const json = rest.includes("--json") || sub === "--json"
   const names = skills.map((skill) => skill.name).join(", ")
 
   if (sub === "list" || sub === "--json") {
     if (json) {
-      io.out(JSON.stringify(skills.map(({ name, description }) => ({ name, description })), null, 2))
+      io.out(
+        JSON.stringify(
+          skills.map(({ name, description }) => ({ name, description })),
+          null,
+          2,
+        ),
+      )
       return 0
     }
     const width = Math.max(0, ...skills.map((skill) => skill.name.length))
-    for (const skill of skills) io.out(`${skill.name.padEnd(width + 2)}${truncate(skill.description, 90)}`)
+    for (const skill of skills)
+      io.out(`${skill.name.padEnd(width + 2)}${truncate(skill.description, 90)}`)
     return 0
   }
 
@@ -145,7 +161,9 @@ export function runSkills(args: string[], dir: string = defaultSkillsDir(), io: 
       } else wanted.push(arg)
     }
     if (!all && wanted.length === 0) {
-      io.err(`Usage: crafter skills get <name> [name...] [--full | --ref <ref>] | --all\nAvailable skills: ${names}`)
+      io.err(
+        `Usage: crafter skills get <name> [name...] [--full | --ref <ref>] | --all\nAvailable skills: ${names}`,
+      )
       return 1
     }
     const selected: SkillInfo[] = []
@@ -160,8 +178,13 @@ export function runSkills(args: string[], dir: string = defaultSkillsDir(), io: 
         for (const ref of refs) {
           const file = resolveReference(skill, ref)
           if (!file) {
-            const available = references(skill).map((name) => name.replace(/\.md$/, "")).join(", ") || "none"
-            io.err(`Unknown reference '${ref}' for skill '${skill.name}'\nAvailable references: ${available}`)
+            const available =
+              references(skill)
+                .map((name) => name.replace(/\.md$/, ""))
+                .join(", ") || "none"
+            io.err(
+              `Unknown reference '${ref}' for skill '${skill.name}'\nAvailable references: ${available}`,
+            )
             return 1
           }
           chunks.push(readFileSync(file, "utf8"))
@@ -171,7 +194,9 @@ export function runSkills(args: string[], dir: string = defaultSkillsDir(), io: 
       chunks.push(readFileSync(join(skill.path, "SKILL.md"), "utf8"))
       if (full) {
         for (const file of references(skill)) {
-          chunks.push(`<!-- references/${file} -->\n\n${readFileSync(join(skill.path, "references", file), "utf8")}`)
+          chunks.push(
+            `<!-- references/${file} -->\n\n${readFileSync(join(skill.path, "references", file), "utf8")}`,
+          )
         }
       }
     }

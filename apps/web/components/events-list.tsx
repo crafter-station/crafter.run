@@ -29,19 +29,12 @@ interface EventsListProps {
   }
 }
 
-export function EventsList({
-  upcoming,
-  past,
-  filterTags,
-  labels,
-}: EventsListProps) {
+export function EventsList({ upcoming, past, filterTags, labels }: EventsListProps) {
   const [activeTag, setActiveTag] = useState("all")
   const visibleUpcoming = upcoming.filter(
     (event) => activeTag === "all" || event.tags.includes(activeTag),
   )
-  const visiblePast = past.filter(
-    (event) => activeTag === "all" || event.tags.includes(activeTag),
-  )
+  const visiblePast = past.filter((event) => activeTag === "all" || event.tags.includes(activeTag))
   const hasEvents = upcoming.length > 0 || past.length > 0
   const hasVisibleEvents = visibleUpcoming.length > 0 || visiblePast.length > 0
 
@@ -83,9 +76,7 @@ export function EventsList({
 
       {!hasVisibleEvents ? (
         <div className="border-b px-6 py-16 md:px-10">
-          <p className="text-sm text-muted-foreground">
-            {labels.noFilteredEvents}
-          </p>
+          <p className="text-sm text-muted-foreground">{labels.noFilteredEvents}</p>
         </div>
       ) : null}
 
@@ -123,17 +114,11 @@ function EventSection({
 }) {
   return (
     <section className="border-b px-6 py-12 md:px-10">
-      <h2 className="font-label text-xs uppercase tracking-[0.3em] text-accent">
-        {label}
-      </h2>
+      <h2 className="font-label text-xs uppercase tracking-[0.3em] text-accent">{label}</h2>
       <div className="mt-6 divide-y divide-line border-t border-line">
         {events.map((event) =>
           variant === "upcoming" ? (
-            <UpcomingEventRow
-              key={event.id}
-              event={event}
-              registerLabel={registerLabel}
-            />
+            <UpcomingEventRow key={event.id} event={event} registerLabel={registerLabel} />
           ) : (
             <PastEventRow key={event.id} event={event} />
           ),
@@ -143,24 +128,13 @@ function EventSection({
   )
 }
 
-function EventImage({
-  event,
-  size,
-}: {
-  event: EventListItem
-  size: "large" | "small"
-}) {
+function EventImage({ event, size }: { event: EventListItem; size: "large" | "small" }) {
   const sizeClass = size === "large" ? "h-16 w-16" : "h-12 w-12"
 
   return (
     <a href={event.url} target="_blank" rel="noreferrer" className="shrink-0">
       {event.coverUrl ? (
-        <img
-          src={event.coverUrl}
-          alt=""
-          className={cn(sizeClass, "object-cover")}
-          loading="lazy"
-        />
+        <img src={event.coverUrl} alt="" className={cn(sizeClass, "object-cover")} loading="lazy" />
       ) : (
         <div className={cn(sizeClass, "bg-line")} />
       )}

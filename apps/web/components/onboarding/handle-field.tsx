@@ -23,19 +23,34 @@ export function HandleField({
   const id = useId()
   const hint =
     status === "taken" ? (
-      <p className="ob-hint" data-tone="bad"><X aria-hidden="true" />{copy.handleTaken}</p>
+      <p className="ob-hint" data-tone="bad">
+        <X aria-hidden="true" />
+        {copy.handleTaken}
+      </p>
     ) : status === "invalid" && value ? (
-      <p className="ob-hint" data-tone="bad"><X aria-hidden="true" />{copy.handleInvalid}</p>
+      <p className="ob-hint" data-tone="bad">
+        <X aria-hidden="true" />
+        {copy.handleInvalid}
+      </p>
     ) : status === "available" && value ? (
-      <p className="ob-hint" data-tone="ok"><Check aria-hidden="true" />{copy.handleFree}</p>
+      <p className="ob-hint" data-tone="ok">
+        <Check aria-hidden="true" />
+        {copy.handleFree}
+      </p>
     ) : status === "checking" ? (
-      <p className="ob-hint"><Loader2 aria-hidden="true" className="animate-spin" />{copy.handleHint}</p>
+      <p className="ob-hint">
+        <Loader2 aria-hidden="true" className="animate-spin" />
+        {copy.handleHint}
+      </p>
     ) : (
       <p className="ob-hint">{copy.handleHint}</p>
     )
   return (
     <Field label={copy.handle} htmlFor={id} hint={hint}>
-      <div className="ob-affix" aria-invalid={status === "taken" || (status === "invalid" && !!value) || undefined}>
+      <div
+        className="ob-affix"
+        aria-invalid={status === "taken" || (status === "invalid" && !!value) || undefined}
+      >
         <span>@</span>
         <input
           id={id}

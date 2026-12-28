@@ -28,7 +28,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ lan
     getTranslations({ locale: lang, namespace: "pages.ships" }),
     listShipsPage({ limit: recentShips }),
   ])
-  if (!page) return new Response("Ships API unavailable", { status: 503, headers: { "Retry-After": "60" } })
+  if (!page)
+    return new Response("Ships API unavailable", { status: 503, headers: { "Retry-After": "60" } })
 
   // Ships come most recent activity first, so any update newer than the last ship listed belongs to a listed ship.
   const details = await listShipsWithUpdates(page.ships)

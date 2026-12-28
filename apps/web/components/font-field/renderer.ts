@@ -5,7 +5,15 @@ import source from "./field.wgsl"
 type Rgba = [number, number, number, number]
 export type FieldPalette = { background: Rgba; ink: Rgba; accent: Rgba }
 
-export function createFieldRenderer({ canvas, palette, still }: { canvas: HTMLCanvasElement; palette: FieldPalette; still: boolean }) {
+export function createFieldRenderer({
+  canvas,
+  palette,
+  still,
+}: {
+  canvas: HTMLCanvasElement
+  palette: FieldPalette
+  still: boolean
+}) {
   let disposed = false
   let gpu: Gpu | undefined
   let surface: Surface | undefined
@@ -23,8 +31,13 @@ export function createFieldRenderer({ canvas, palette, still }: { canvas: HTMLCa
     pointer.ty = event.clientY / Math.max(window.innerHeight, 1)
     pointer.target = 1
   }
-  const onPointerOut = (event: PointerEvent) => { if (event.relatedTarget === null) pointer.target = 0.6 }
-  const onVisibility = () => { visible = !document.hidden; reconcile() }
+  const onPointerOut = (event: PointerEvent) => {
+    if (event.relatedTarget === null) pointer.target = 0.6
+  }
+  const onVisibility = () => {
+    visible = !document.hidden
+    reconcile()
+  }
 
   function write(time: number) {
     if (!field || !surface) return
@@ -36,21 +49,32 @@ export function createFieldRenderer({ canvas, palette, still }: { canvas: HTMLCa
     pointer.x += (pointer.tx - pointer.x) * follow
     pointer.y += (pointer.ty - pointer.y) * follow
     pointer.strength += (pointer.target - pointer.strength) * follow
-    field.set({ params: {
-      ...palette,
-      pointer: [pointer.x * width, pointer.y * height, pointer.strength, width / Math.max(canvas.clientWidth, 1)],
-      frame: [width, height, time, 0],
-    } })
+    field.set({
+      params: {
+        ...palette,
+        pointer: [
+          pointer.x * width,
+          pointer.y * height,
+          pointer.strength,
+          width / Math.max(canvas.clientWidth, 1),
+        ],
+        frame: [width, height, time, 0],
+      },
+    })
   }
 
   async function reconcile() {
     if (!gpu || !surface || !field || disposed) return
     const run = visible && !still
     if (run === Boolean(loop)) return
-    if (!run) { loop?.stop(); loop = undefined; return }
+    if (!run) {
+      loop?.stop()
+      loop = undefined
+      return
+    }
     const { frameLoop } = await import("vgpu")
     if (disposed || loop) return
-    loop = frameLoop(gpu, frame => {
+    loop = frameLoop(gpu, (frame) => {
       write((performance.now() - started) / 1000)
       frame.pass(surface!, field!)
     })
@@ -60,13 +84,16 @@ export function createFieldRenderer({ canvas, palette, still }: { canvas: HTMLCa
     if (!gpu || !surface || !field) return
     const { frame } = await import("vgpu")
     write(12)
-    frame(gpu, f => f.pass(surface!, field!))
+    frame(gpu, (f) => f.pass(surface!, field!))
   }
 
   const ready = (async () => {
     const vgpu = await import("vgpu")
     const next = await vgpu.init()
-    if (disposed) { next.dispose(); return }
+    if (disposed) {
+      next.dispose()
+      return
+    }
     gpu = next
     // Soft lines do not need retina density; one device pixel keeps the shader cheap at 60fps.
     surface = vgpu.surface(gpu, canvas, { dpr: 1 })
@@ -85,7 +112,10 @@ export function createFieldRenderer({ canvas, palette, still }: { canvas: HTMLCa
 
   return {
     ready,
-    setPalette(next: FieldPalette) { palette = next; if (still) void drawStill() },
+    setPalette(next: FieldPalette) {
+      palette = next
+      if (still) void drawStill()
+    },
     dispose() {
       if (disposed) return
       disposed = true

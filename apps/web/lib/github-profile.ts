@@ -15,7 +15,10 @@ export async function fetchGithubUser(login: string): Promise<GithubUser | null>
   try {
     const token = process.env.GITHUB_TOKEN
     const response = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
-      headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        Accept: "application/vnd.github+json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       signal: AbortSignal.timeout(2500),
       cache: "no-store",
     })
@@ -27,7 +30,10 @@ export async function fetchGithubUser(login: string): Promise<GithubUser | null>
 }
 
 export function draftFromGithub(login: string, user: GithubUser | null): Partial<ProfileDraft> {
-  const draft: Partial<ProfileDraft> = { handle: slugifyHandle(login), links: { ...emptyDraft().links, github: login } }
+  const draft: Partial<ProfileDraft> = {
+    handle: slugifyHandle(login),
+    links: { ...emptyDraft().links, github: login },
+  }
   if (!user) return draft
   if (user.name) draft.displayName = user.name.slice(0, 80)
   if (user.bio) draft.bio = user.bio.replace(/\s+/g, " ").trim().slice(0, 280)
@@ -59,13 +65,17 @@ export async function buildOnboardingPrefill(user: ClerkLike | null): Promise<On
   if (!user) return { draft: base, source: "none", avatarUrl: null }
   base.displayName = user.fullName ?? ""
   base.handle = slugifyHandle(user.username ?? user.fullName ?? "")
-  const github = user.externalAccounts.find((account) => account.provider.endsWith("github") && account.username)
+  const github = user.externalAccounts.find(
+    (account) => account.provider.endsWith("github") && account.username,
+  )
   if (!github?.username) return { draft: base, source: "account", avatarUrl: user.imageUrl }
   const fromGithub = draftFromGithub(github.username, await fetchGithubUser(github.username))
   return {
     draft: {
       ...base,
-      ...Object.fromEntries(Object.entries(fromGithub).filter(([, value]) => value !== "" && value !== undefined)),
+      ...Object.fromEntries(
+        Object.entries(fromGithub).filter(([, value]) => value !== "" && value !== undefined),
+      ),
       displayName: fromGithub.displayName || base.displayName,
       links: { ...base.links, ...fromGithub.links },
     },

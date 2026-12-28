@@ -31,14 +31,14 @@ para corresponder entre Regular/Bold y luego se reducen las esquinas elegibles.
 Los puntos de la correspondencia provisional pasan a:
 
 | Letra | Puntos antes → después | Cota máxima real, unidades |
-|---|---:|---:|
-| h | 104 → 50 | 0,5017053523 |
-| m | 161 → 89 | 0,5017053523 |
-| u | 104 → 50 | 0,4966893132 |
-| b | 125 → 89 | 0,3524728818 |
-| d | 125 → 89 | 0,4966042429 |
-| p | 125 → 89 | 0,4982102720 |
-| q | 125 → 98 | 0,4966893132 |
+| ----- | ---------------------: | -------------------------: |
+| h     |               104 → 50 |               0,5017053523 |
+| m     |               161 → 89 |               0,5017053523 |
+| u     |               104 → 50 |               0,4966893132 |
+| b     |               125 → 89 |               0,3524728818 |
+| d     |               125 → 89 |               0,4966042429 |
+| p     |               125 → 89 |               0,4982102720 |
+| q     |               125 → 98 |               0,4966893132 |
 
 Regular conserva geometría exacta. Bold conserva extremos, tangentes, límites
 y uniones aprobadas; solo los interiores de esquinas elegibles usan una

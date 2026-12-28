@@ -12,10 +12,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": [
-    "@crafter/api",
-    "@crafter/contracts",
-    "@crafter/db",
-    "@crafter/web"
-  ]
+  "ignore": ["@crafter/api", "@crafter/contracts", "@crafter/db", "@crafter/web"]
 }

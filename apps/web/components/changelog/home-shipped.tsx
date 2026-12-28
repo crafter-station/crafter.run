@@ -15,7 +15,15 @@ const copy: Record<Locale, { title: string; all: string }> = {
 }
 
 /** The three newest changelog entries with a cover, as joined tiles. */
-export function StationReleasesPanel({ locale, label, sub }: { locale: Locale; label: string; sub: string }) {
+export function StationReleasesPanel({
+  locale,
+  label,
+  sub,
+}: {
+  locale: Locale
+  label: string
+  sub: string
+}) {
   const t = copy[locale]
   const latest = getIndexEntries(locale)
     .filter((entry) => entry.image)
@@ -31,7 +39,9 @@ export function StationReleasesPanel({ locale, label, sub }: { locale: Locale; l
           <p className="home-shipped-sub">{sub}</p>
         </div>
         <div className="home-shipped-group-links">
-        <Link href={changelogPath(locale)} className="home-secondary-link">{t.all}</Link>
+          <Link href={changelogPath(locale)} className="home-secondary-link">
+            {t.all}
+          </Link>
         </div>
       </div>
       <ul className="home-shipped-grid home-frame">
@@ -39,10 +49,18 @@ export function StationReleasesPanel({ locale, label, sub }: { locale: Locale; l
           <li key={entry.slug} data-area={entry.area}>
             <Link href={entry.href} hrefLang={entry.locale}>
               <span className="home-shipped-cover">
-                <Image src={entry.image!} alt={entry.title} width={1600} height={1000} sizes="(min-width: 1024px) 400px, 100vw" />
+                <Image
+                  src={entry.image!}
+                  alt={entry.title}
+                  width={1600}
+                  height={1000}
+                  sizes="(min-width: 1024px) 400px, 100vw"
+                />
               </span>
               <span className="home-shipped-body">
-                <time className="home-label-sm" dateTime={entry.date}>{entry.dateShort}</time>
+                <time className="home-label-sm" dateTime={entry.date}>
+                  {entry.dateShort}
+                </time>
                 <h3>{entry.title}</h3>
                 <p>{entry.summary}</p>
               </span>

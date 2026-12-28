@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache"
 import { findAccessEvent } from "@/lib/access-events"
-import { type CreditError, confirmPresence, markClaimed, readEntry, reportCode, saveEntry } from "@/lib/event-credits"
+import {
+  type CreditError,
+  confirmPresence,
+  markClaimed,
+  readEntry,
+  reportCode,
+  saveEntry,
+} from "@/lib/event-credits"
 import { getEventGuest } from "@/lib/event-guest"
 import { locales } from "@/lib/i18n"
 
@@ -26,7 +33,14 @@ export async function joinWaitlist(slug: string, rawName: string): Promise<Resul
   if (name.length < 2 || name.length > 120) return { ok: false, error: "name" }
   try {
     // A listed guest who reaches this form still checks in under their Luma spot.
-    if (current.check?.status === "approved") await saveEntry(slug, current.user.id, "luma", current.check.name ?? name, current.check.email)
+    if (current.check?.status === "approved")
+      await saveEntry(
+        slug,
+        current.user.id,
+        "luma",
+        current.check.name ?? name,
+        current.check.email,
+      )
     else await saveEntry(slug, current.user.id, "waitlist", name, current.emails[0] ?? "")
     refresh(slug)
     return { ok: true }

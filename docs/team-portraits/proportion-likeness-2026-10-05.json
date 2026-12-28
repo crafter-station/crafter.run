@@ -28,16 +28,8 @@
     "userAttachmentEqualsOriginal": true,
     "noPhotoReferencesUsedInThisGeneration": true,
     "framing": {
-      "cropBox": [
-        44,
-        12,
-        974,
-        942
-      ],
-      "resize": [
-        1024,
-        1024
-      ],
+      "cropBox": [44, 12, 974, 942],
+      "resize": [1024, 1024],
       "uniformScale": 1.1010752688172043,
       "purpose": "Match head scale without changing facial geometry"
     },
@@ -46,25 +38,14 @@
   "liz": {
     "output": "liz-cutout-v3.webp",
     "source": "../photo-revision/liz-cutout-v2.png",
-    "cropBox": [
-      110,
-      10,
-      940,
-      840
-    ],
-    "resize": [
-      1024,
-      1024
-    ],
+    "cropBox": [110, 10, 940, 840],
+    "resize": [1024, 1024],
     "uniformScale": 1.2337349397590363,
     "method": "Pillow LANCZOS crop/resize, no regeneration",
     "userApproved": true
   },
   "web": {
-    "dimensions": [
-      768,
-      768
-    ],
+    "dimensions": [768, 768],
     "format": "webp",
     "quality": 88,
     "alpha": true
@@ -77,10 +58,7 @@
       "web": "cris-cutout-v4.webp",
       "webSha256": "d9b7f40ec8bb0d41e98f16f82bef4a08d9619f4e572efadc961c4496d3bf9077",
       "webBytes": 99746,
-      "dimensions": [
-        768,
-        768
-      ],
+      "dimensions": [768, 768],
       "method": "original-avatar style transfer v7 + contour extraction"
     },
     "liz": {
@@ -89,10 +67,7 @@
       "web": "liz-cutout-v3.webp",
       "webSha256": "49324c1bdc5b55a2ad06854fcf5abcae6b2139835a30e63d10b4d8140761dacc",
       "webBytes": 84286,
-      "dimensions": [
-        768,
-        768
-      ],
+      "dimensions": [768, 768],
       "method": "approved v2 uniform crop and resize, unchanged"
     }
   }
