@@ -80,27 +80,60 @@ describe("cron dispatch proxy", () => {
     expect(calls).toHaveLength(0)
   })
 
-  test("forwards a real dispatch as POST with the secret and a timeout", async () => {
+  test("forwards launch sync before dispatch with the secret and timeouts", async () => {
     const response = await GET(request("", authorized))
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true, digestsSent: 0 })
-    expect(calls).toHaveLength(1)
-    const [call] = calls
-    expect(new URL(call.url).pathname).toBe("/v1/signals/cron/dispatch")
-    expect(new URL(call.url).search).toBe("")
-    expect(call.method).toBe("POST")
-    expect(call.authorization).toBe(`Bearer ${secret}`)
-    expect(call.hasSignal).toBe(true)
+    expect(await response.json()).toEqual({
+      ok: true,
+      digestsSent: 0,
+      launchesSync: { ok: true, digestsSent: 0 },
+    })
+    expect(calls).toHaveLength(2)
+    expect(new URL(calls[0]!.url).pathname).toBe("/v1/signals/launches/cron/sync")
+    expect(new URL(calls[1]!.url).pathname).toBe("/v1/signals/cron/dispatch")
+    for (const call of calls) {
+      expect(new URL(call.url).search).toBe("")
+      expect(call.method).toBe("POST")
+      expect(call.authorization).toBe(`Bearer ${secret}`)
+      expect(call.hasSignal).toBe(true)
+    }
   })
 
-  test("passes dryRun through and keeps the upstream status", async () => {
+  test("continues dispatching reminders when launch sync fails", async () => {
+    let attempt = 0
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      calls.push({
+        url: String(input),
+        method: init?.method ?? "GET",
+        authorization: headers.get("authorization"),
+        hasSignal: Boolean(init?.signal),
+      })
+      attempt += 1
+      if (attempt === 1) throw new Error("luma timeout")
+      return Response.json({ ok: true, digestsSent: 2 })
+    }) as typeof fetch
+
+    const response = await GET(request("", authorized))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      ok: true,
+      digestsSent: 2,
+      launchesSync: { ok: false, error: "luma timeout" },
+    })
+    expect(calls).toHaveLength(2)
+  })
+
+  test("passes dryRun through to both calls and keeps the dispatch status", async () => {
     upstream = () => Response.json({ ok: true, dryRun: true }, { status: 202 })
 
     const response = await GET(request("?dryRun=true", authorized))
 
     expect(response.status).toBe(202)
-    expect(new URL(calls[0].url).search).toBe("?dryRun=1")
+    expect(new URL(calls[0]!.url).search).toBe("?dryRun=1")
+    expect(new URL(calls[1]!.url).search).toBe("?dryRun=1")
   })
 
   test("reports an unreachable API as a bad gateway", async () => {

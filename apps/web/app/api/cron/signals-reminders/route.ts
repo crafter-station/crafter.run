@@ -6,8 +6,10 @@ export const maxDuration = 60
 /** Same origin the browser client talks to; no database import belongs in this app. */
 const apiUrl = (process.env.API_URL || "https://api.crafter.run").replace(/\/$/, "")
 
-/** One slow upstream must never keep the cron function open past its budget. */
-const dispatchTimeoutMs = 45_000
+/** Leave room inside `maxDuration = 60` for response serialization and cold-start overhead. */
+const totalBudgetMs = 52_000
+const launchSyncTimeoutMs = 10_000
+const minDispatchTimeoutMs = 15_000
 
 function isAuthorized(header: string | null, secret: string) {
   if (!header) return false
@@ -48,18 +50,50 @@ async function dispatch(request: Request) {
     )
   }
 
+  const query = dryRun ? "?dryRun=1" : ""
+  const headers = { Authorization: `Bearer ${secret}` }
+  const deadline = Date.now() + totalBudgetMs
+
+  let launchesSync: unknown
   try {
-    const upstream = await fetch(`${apiUrl}/v1/signals/cron/dispatch${dryRun ? "?dryRun=1" : ""}`, {
+    const syncResponse = await fetch(`${apiUrl}/v1/signals/launches/cron/sync${query}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${secret}` },
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(launchSyncTimeoutMs),
+    })
+    launchesSync = (await syncResponse.json().catch(() => null)) ?? {
+      ok: syncResponse.ok,
+      status: syncResponse.status,
+    }
+  } catch (cause) {
+    // Launch sync failure must never block hourly reminder delivery.
+    launchesSync = {
+      ok: false,
+      error: cause instanceof Error ? cause.message : "Launches sync failed",
+    }
+  }
+
+  const dispatchTimeoutMs = Math.max(minDispatchTimeoutMs, deadline - Date.now())
+  try {
+    const upstream = await fetch(`${apiUrl}/v1/signals/cron/dispatch${query}`, {
+      method: "POST",
+      headers,
       cache: "no-store",
       signal: AbortSignal.timeout(dispatchTimeoutMs),
     })
     const body = await upstream.json().catch(() => null)
-    return Response.json(body ?? { ok: false }, { status: upstream.status })
+    const payload =
+      body && typeof body === "object" && !Array.isArray(body)
+        ? { ...body, launchesSync }
+        : { ok: false, launchesSync }
+    return Response.json(payload, { status: upstream.status })
   } catch (cause) {
     return Response.json(
-      { error: cause instanceof Error ? cause.message : "Signals dispatch failed" },
+      {
+        error: cause instanceof Error ? cause.message : "Signals dispatch failed",
+        launchesSync,
+      },
       { status: 502 },
     )
   }
