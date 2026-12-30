@@ -15,6 +15,8 @@ import {
   meResponseSchema,
   memberResponseSchema,
   publishShipRequestSchema,
+  publishSignalMeetingRequestSchema,
+  publishSignalMeetingResponseSchema,
   privateMemberResponseSchema,
   respondSignalRequestSchema,
   respondSignalResponseSchema,
@@ -25,10 +27,16 @@ import {
   shipUpdateResponseSchema,
   shipVoteResponseSchema,
   setShipVoteRequestSchema,
+  signalAssetResponseSchema,
+  signalAssetSlugSchema,
   signalCronDispatchResponseSchema,
   signalDetailResponseSchema,
   signalIdSchema,
   signalInboxResponseSchema,
+  signalInventoryListResponseSchema,
+  signalMeetingDetailResponseSchema,
+  signalMeetingSlugSchema,
+  signalMeetingsListResponseSchema,
   signalMeResponseSchema,
   signalMembersResponseSchema,
   signalPushConfigResponseSchema,
@@ -40,6 +48,7 @@ import {
   updatePublishedShipRequestSchema,
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
+  upsertSignalAssetRequestSchema,
 } from "@crafter/contracts"
 import {
   Hyper,
@@ -78,6 +87,15 @@ import {
   unsubscribeSignalPush,
   updateSignalViewer,
 } from "./signals"
+import {
+  createSignalAsset,
+  getSignalMeeting,
+  listSignalAssets,
+  listSignalMeetings,
+  publishSignalMeeting,
+  updateSignalAsset,
+  verifySignalAsset,
+} from "./signals-core"
 import { dispatchScheduledNotifications } from "./signals-notify"
 import {
   RepositoryUnavailableError,
@@ -1166,6 +1184,8 @@ app.post(
 )
 
 const signalParams = z.object({ id: signalIdSchema })
+const signalMeetingParams = z.object({ slug: signalMeetingSlugSchema })
+const signalAssetParams = z.object({ slug: signalAssetSlugSchema })
 
 app.get(
   "/v1/signals/members",
@@ -1191,6 +1211,222 @@ app.get(
       return errorResponse(req, 404, "not_found", signalsMembershipRequired)
     return Response.json(
       signalMembersResponseSchema.parse({ members: await listSignalMembers(identity.viewer) }),
+    )
+  },
+)
+
+app.get(
+  "/v1/signals/meetings",
+  {
+    responses: {
+      200: signalMeetingsListResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listSignalMeetings",
+      summary: "Core meeting records, newest first",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalMeetingsListResponseSchema.parse(await listSignalMeetings(identity.viewer)),
+    )
+  },
+)
+
+app.get(
+  "/v1/signals/meetings/:slug",
+  {
+    params: signalMeetingParams,
+    responses: {
+      200: signalMeetingDetailResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalMeeting",
+      summary: "One meeting with its notes, transcript and related signals",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalMeetingDetailResponseSchema.parse(await getSignalMeeting(identity.viewer, params.slug)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/meetings",
+  {
+    body: publishSignalMeetingRequestSchema,
+    // 400k characters of multibyte transcript still fit under 2 MiB.
+    bodyLimitBytes: 2 * 1024 * 1024,
+    responses: {
+      200: publishSignalMeetingResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "publishSignalMeeting",
+      summary: "Publish a meeting and tell the Core about it",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      publishSignalMeetingResponseSchema.parse(await publishSignalMeeting(identity.viewer, input)),
+    )
+  },
+)
+
+app.get(
+  "/v1/signals/inventory",
+  {
+    responses: {
+      200: signalInventoryListResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listSignalAssets",
+      summary: "Team inventory: what the team owns and who can reach it",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalInventoryListResponseSchema.parse(await listSignalAssets(identity.viewer)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/inventory",
+  {
+    body: upsertSignalAssetRequestSchema,
+    responses: {
+      201: signalAssetResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "createSignalAsset",
+      summary: "Add a tool, account or social profile to the inventory",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalAssetResponseSchema.parse(await createSignalAsset(identity.viewer, input)),
+      {
+        status: 201,
+      },
+    )
+  },
+)
+
+app.patch(
+  "/v1/signals/inventory/:slug",
+  {
+    params: signalAssetParams,
+    body: upsertSignalAssetRequestSchema,
+    responses: {
+      200: signalAssetResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "updateSignalAsset",
+      summary: "Edit an inventory entry",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalAssetResponseSchema.parse(await updateSignalAsset(identity.viewer, params.slug, input)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/inventory/:slug/verify",
+  {
+    params: signalAssetParams,
+    responses: {
+      200: signalAssetResponseSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "verifySignalAsset",
+      summary: "Record who confirmed an inventory entry and when",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalAssetResponseSchema.parse(await verifySignalAsset(identity.viewer, params.slug)),
     )
   },
 )

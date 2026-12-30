@@ -156,6 +156,57 @@ export function signalWebUrl(webBaseUrl: string, id: string): string {
   return `${webBaseUrl.replace(/\/+$/, "")}/signals?signal=${encodeURIComponent(id)}`
 }
 
+/** Hosts whose `/core/meetings` links are trusted, in addition to whatever `WEB_URL` points at. */
+const CORE_MEETING_HOSTS = ["crafter.run", "www.crafter.run"] as const
+
+/** The public web origin. One definition, so links and their checks can never drift apart. */
+export function webBaseUrl(): string {
+  return process.env.WEB_URL ?? "https://crafter.run"
+}
+
+function parseSourceUrl(sourceUrl: string | null): URL | null {
+  if (sourceUrl === null) return null
+  let url: URL
+  try {
+    url = new URL(sourceUrl)
+  } catch {
+    return null
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null
+  return url
+}
+
+function isOwnWebHost(hostname: string): boolean {
+  const host = hostname.toLowerCase()
+  const configured = parseSourceUrl(webBaseUrl())?.hostname.toLowerCase()
+  if (configured !== undefined && host === configured) return true
+  return (CORE_MEETING_HOSTS as readonly string[]).includes(host)
+}
+
+/**
+ * A meeting link only counts when it lives on our own site. A foreign URL carrying `?meeting=` or a
+ * `/core/meetings/` path is someone else's page and proves nothing about our meetings.
+ */
+export function isCoreMeetingSourceUrl(sourceUrl: string | null): boolean {
+  const url = parseSourceUrl(sourceUrl)
+  if (url === null || !isOwnWebHost(url.hostname)) return false
+  const meeting = url.searchParams.get("meeting")
+  if (meeting !== null && meeting.trim().length > 0) return true
+  return url.pathname.includes("/core/meetings/")
+}
+
+/**
+ * Both link shapes point at one meeting: the native `?section=meetings&meeting=<slug>` and the
+ * legacy `/core/meetings/<slug>` path.
+ */
+export function matchesMeetingSourceUrl(sourceUrl: string | null, slug: string): boolean {
+  const url = parseSourceUrl(sourceUrl)
+  if (url === null || !isOwnWebHost(url.hostname)) return false
+  if (url.searchParams.get("meeting") === slug) return true
+  const pathname = url.pathname.replace(/\/+$/, "")
+  return pathname === `/core/meetings/${slug}` || pathname.endsWith(`/core/meetings/${slug}`)
+}
+
 export function participantStatus(
   actorId: string,
   events: readonly Pick<PolicyEvent, "actorId" | "kind">[],
