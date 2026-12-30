@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.11.0
+
+### Minor Changes
+
+- [#294](https://github.com/crafter-station/crafter.run/pull/294) [`2101b8e`](https://github.com/crafter-station/crafter.run/commit/2101b8e535f42bc63d60402831f88325be5bf375) Thanks [@Railly](https://github.com/Railly)! - Add Crafter RSI automatic CLI error reporting, `crafter feedback` (and `crafter signals feedback`) subcommand with PII redaction and confirmation guard, and updated bundled skills.
+
 ## 0.10.0
 
 ### Minor Changes
