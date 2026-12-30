@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- [#287](https://github.com/crafter-station/crafter.run/pull/287) [`9d411b0`](https://github.com/crafter-station/crafter.run/commit/9d411b00b2e9cfcc545b9a681136d8f5827ce930) Thanks [@Railly](https://github.com/Railly)! - Add `crafter signals` CLI commands, interactive TUI powered by `tui`, and bundled `signals` agent skill for Crafter Station team coordination.
+
 ## 0.8.0
 
 ### Minor Changes
