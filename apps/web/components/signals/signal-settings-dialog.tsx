@@ -38,6 +38,11 @@ const hours = Array.from({ length: 24 }, (_, hour) => hour)
 
 const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`
 
+/** Three plain labels for the reports people actually send; the API accepts more. */
+const feedbackTypes = ["bug", "friction", "feature"] as const
+
+type FeedbackType = (typeof feedbackTypes)[number]
+
 export function SignalSettingsDialog({
   open,
   onOpenChange,
@@ -126,6 +131,11 @@ function SignalSettingsForm({
   const [supported, setSupported] = useState(false)
   const [permission, setPermission] = useState<PushPermission>("unsupported")
   const [iosTip, setIosTip] = useState(false)
+  const [feedbackType, setFeedbackType] = useState<FeedbackType>("friction")
+  const [feedbackNote, setFeedbackNote] = useState("")
+  const [feedbackBusy, setFeedbackBusy] = useState(false)
+  const [feedbackReceipt, setFeedbackReceipt] = useState<string | null>(null)
+  const [feedbackError, setFeedbackError] = useState<string | null>(null)
   const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -219,6 +229,38 @@ function SignalSettingsForm({
       return
     }
     await persist({ phoneE164: trimmed || null, timezone: timezone.trim() })
+  }
+
+  /** Feedback is not a setting: it sends its own request and keeps its own receipt. */
+  async function sendFeedback() {
+    const note = feedbackNote.trim()
+    if (note.length < 5) {
+      setFeedbackError(copy.settingsDialog.feedback.tooShort)
+      return
+    }
+    setFeedbackBusy(true)
+    setFeedbackError(null)
+    setFeedbackReceipt(null)
+    try {
+      const response = await fetch("/api/signals/feedback", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: feedbackType, note }),
+      })
+      const body = (await response.json().catch(() => null)) as { id?: string } | null
+      if (response.ok && body?.id) {
+        setFeedbackReceipt(copy.settingsDialog.feedback.sent(body.id))
+        setFeedbackNote("")
+      } else if (response.status === 429) {
+        setFeedbackError(copy.settingsDialog.feedback.limited)
+      } else {
+        setFeedbackError(copy.settingsDialog.feedback.failed)
+      }
+    } catch {
+      setFeedbackError(copy.settingsDialog.feedback.failed)
+    } finally {
+      setFeedbackBusy(false)
+    }
   }
 
   const canEnablePush =
@@ -477,6 +519,76 @@ function SignalSettingsForm({
             />
           </label>
         </section>
+
+        <details className="sig-feedback">
+          <summary>{copy.settingsDialog.feedback.title}</summary>
+          <div className="sig-feedback-body">
+            <p className="sig-quiet">{copy.settingsDialog.feedback.hint}</p>
+            <div
+              className="sig-segmented"
+              role="group"
+              aria-label={copy.settingsDialog.feedback.title}
+            >
+              {feedbackTypes.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  className="sig-segment"
+                  aria-pressed={feedbackType === type}
+                  disabled={feedbackBusy}
+                  onClick={() => setFeedbackType(type)}
+                >
+                  {type === "bug"
+                    ? copy.settingsDialog.feedback.typeBug
+                    : type === "friction"
+                      ? copy.settingsDialog.feedback.typeFriction
+                      : copy.settingsDialog.feedback.typeIdea}
+                </button>
+              ))}
+            </div>
+            <div className="sig-field">
+              <label className="sig-label" htmlFor="sig-feedback-note">
+                {copy.settingsDialog.feedback.noteLabel}
+              </label>
+              <textarea
+                id="sig-feedback-note"
+                className="sig-input"
+                rows={3}
+                maxLength={2000}
+                value={feedbackNote}
+                disabled={feedbackBusy}
+                placeholder={copy.settingsDialog.feedback.notePlaceholder}
+                onChange={(event) => {
+                  setFeedbackNote(event.target.value)
+                  setFeedbackReceipt(null)
+                  setFeedbackError(null)
+                }}
+              />
+            </div>
+            <div className="sig-section-actions">
+              <button
+                type="button"
+                className="sig-button"
+                disabled={feedbackBusy}
+                onClick={() => void sendFeedback()}
+              >
+                {feedbackBusy
+                  ? copy.settingsDialog.feedback.sending
+                  : copy.settingsDialog.feedback.send}
+              </button>
+              {feedbackReceipt ? (
+                <p className="sig-quiet" role="status">
+                  {feedbackReceipt}
+                </p>
+              ) : null}
+            </div>
+            {feedbackError ? (
+              <p className="sig-error" role="alert">
+                {feedbackError}
+              </p>
+            ) : null}
+          </div>
+        </details>
       </div>
 
       <footer className="sig-sheet-foot">

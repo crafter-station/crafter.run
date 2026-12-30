@@ -103,5 +103,6 @@ export const config = {
     // Route handlers that read the session with auth().
     "/api/ship-import/:path*",
     "/api/linkedin/:path*",
+    "/api/signals/:path*",
   ],
 }

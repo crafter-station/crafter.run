@@ -1678,6 +1678,52 @@ textarea.sig-input {
   color: var(--sig-faint);
 }
 
+/* Feedback sits at the bottom of Settings and stays folded until someone needs it. */
+.sig-feedback {
+  padding-top: 20px;
+  border-top: 1px solid var(--sig-line);
+}
+.sig-feedback > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--sig-soft);
+  list-style: none;
+  cursor: pointer;
+}
+.sig-feedback > summary::-webkit-details-marker {
+  display: none;
+}
+.sig-feedback > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: -45deg;
+  transition: rotate 160ms;
+}
+.sig-feedback[open] > summary::before {
+  rotate: 45deg;
+}
+.sig-feedback-body {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.sig-feedback .sig-segmented {
+  justify-self: start;
+}
+.sig-feedback .sig-segment {
+  min-height: 34px;
+  padding: 2px 12px;
+}
+.sig-feedback .sig-quiet[role="status"] {
+  align-self: center;
+}
+
 /* ------------------------------------------------------------------ Toasts */
 
 .sig-toasts {
