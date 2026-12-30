@@ -119,6 +119,7 @@ import {
   updatePublishedShip,
   upsertMember,
 } from "./ships"
+import { reportApiIncident } from "./telemetry"
 
 function errorBody(code: string, message: string, requestId?: string) {
   return { error: { code, message, requestId } }
@@ -138,6 +139,14 @@ function getOrCreateRequestId(req: Request) {
 
 function errorResponse(req: Request, status: number, code: string, message: string) {
   return Response.json(errorBody(code, message, getOrCreateRequestId(req)), { status })
+}
+
+function requestPathname(req: Request): string {
+  try {
+    return new URL(req.url).pathname
+  } catch {
+    return "/unknown"
+  }
 }
 
 const localOrigins = ["http://localhost:3000", "http://127.0.0.1:3000"]
@@ -309,9 +318,22 @@ const errorMiddleware: Middleware = async ({ req, next }) => {
       code: failure.code,
       name: error instanceof Error ? error.name : undefined,
     })
-    return Response.json(errorBody(failure.code, failure.message, requestId), {
+    const response = Response.json(errorBody(failure.code, failure.message, requestId), {
       status: failure.status,
     })
+    if (failure.status >= 500) {
+      // Only the mapped message ships out: it is a fixed string, never driver text.
+      await reportApiIncident({
+        method: req.method,
+        pathname: requestPathname(req),
+        status: failure.status,
+        code: failure.code,
+        requestId,
+        errorName: error instanceof Error ? error.name : undefined,
+        errorMessage: failure.message,
+      })
+    }
+    return response
   }
 }
 
