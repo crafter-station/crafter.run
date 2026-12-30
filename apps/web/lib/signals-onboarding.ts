@@ -14,6 +14,7 @@ const WRITE_COMMANDS = [
   "done",
   "cancel",
   "assign",
+  "launches publish",
   "meetings publish",
   "inventory verify",
 ]
@@ -36,6 +37,7 @@ export function agentPrompt({
 }) {
   const reads = [
     "crafter signals --json",
+    "crafter signals launches --json",
     ...(core ? ["crafter signals meetings --json"] : []),
     "crafter signals inventory --json",
     "crafter signals me --json",

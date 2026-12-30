@@ -8,7 +8,15 @@ import type {
   SignalParticipantStatus,
   SignalSummary,
 } from "@crafter/contracts"
-import { ArrowUpRight, Boxes, CalendarDays, CheckCheck, Link2, MessageCircle } from "lucide-react"
+import {
+  ArrowUpRight,
+  Boxes,
+  CalendarDays,
+  CheckCheck,
+  Link2,
+  MessageCircle,
+  Rocket,
+} from "lucide-react"
 
 import { SignalProgress } from "@/components/signals/signal-card"
 import {
@@ -148,15 +156,19 @@ export function SignalDetail({
                 className="sig-link sig-link-hub"
                 onClick={() => onOpenHub(hubTarget)}
               >
-                {hubTarget.section === "meetings" ? (
+                {hubTarget.section === "launches" ? (
+                  <Rocket size={16} aria-hidden="true" />
+                ) : hubTarget.section === "meetings" ? (
                   <CalendarDays size={16} aria-hidden="true" />
                 ) : (
                   <Boxes size={16} aria-hidden="true" />
                 )}
                 <span>
-                  {hubTarget.section === "meetings"
-                    ? copy.hub.meetings.open
-                    : copy.hub.inventory.open}
+                  {hubTarget.section === "launches"
+                    ? copy.hub.launches.open
+                    : hubTarget.section === "meetings"
+                      ? copy.hub.meetings.open
+                      : copy.hub.inventory.open}
                 </span>
               </button>
             ) : signal.sourceUrl ? (

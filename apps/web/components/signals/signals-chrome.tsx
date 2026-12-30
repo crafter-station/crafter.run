@@ -13,6 +13,7 @@ import {
   Moon,
   Plus,
   RefreshCw,
+  Rocket,
   Search,
   SlidersHorizontal,
   Sun,
@@ -36,6 +37,7 @@ const tabIcons: Record<SignalTab, LucideIcon> = {
 
 const sectionIcons: Record<HubSection, LucideIcon> = {
   signals: Inbox,
+  launches: Rocket,
   meetings: CalendarDays,
   inventory: Boxes,
 }
