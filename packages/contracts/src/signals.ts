@@ -308,6 +308,140 @@ export const signalCronDispatchResponseSchema = z.object({
   pushRemoved: z.number().int().nonnegative(),
 })
 
+export const SIGNAL_ASSET_KINDS = ["tool", "account", "social"] as const
+export const SIGNAL_ASSET_STATUSES = ["alive", "dead", "unknown"] as const
+export const SIGNAL_ASSET_VISIBILITIES = ["public", "crew", "core"] as const
+
+export const signalAssetKindSchema = z.enum(SIGNAL_ASSET_KINDS)
+export const signalAssetStatusSchema = z.enum(SIGNAL_ASSET_STATUSES)
+export const signalAssetVisibilitySchema = z.enum(SIGNAL_ASSET_VISIBILITIES)
+
+export const signalMeetingSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Invalid meeting slug")
+
+export const signalAssetSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Invalid asset slug")
+
+export const signalMeetingSummarySchema = z.object({
+  slug: signalMeetingSlugSchema,
+  title: z.string().min(1).max(240),
+  heldAt: z.string().datetime(),
+  durationMinutes: z.number().int().positive().max(1440).nullable(),
+  summary: z.string().max(4000),
+  attendees: z.array(z.string().min(1).max(64)),
+  hasTranscript: z.boolean(),
+  updatedAt: z.string().datetime(),
+})
+
+export const signalMeetingDetailSchema = signalMeetingSummarySchema.extend({
+  body: z.string(),
+  transcript: z.string().nullable(),
+  relatedSignals: z.array(signalSummarySchema),
+})
+
+export const signalMeetingsListResponseSchema = z.object({
+  meetings: z.array(signalMeetingSummarySchema),
+  untrustedContent: z.literal(true),
+})
+
+export const signalMeetingDetailResponseSchema = z.object({
+  meeting: signalMeetingDetailSchema,
+  untrustedContent: z.literal(true),
+})
+
+export const publishSignalMeetingRequestSchema = z.object({
+  slug: signalMeetingSlugSchema,
+  title: z.string().trim().min(2).max(240),
+  heldAt: z.string().datetime(),
+  durationMinutes: z.number().int().positive().max(1440).nullable().optional(),
+  summary: z.string().trim().max(4000).default(""),
+  attendees: z.array(z.string().trim().min(1).max(64)).max(50).default([]),
+  body: z.string().trim().min(1).max(200_000),
+  transcript: z.string().trim().max(400_000).nullable().optional(),
+  notify: z.boolean().default(true),
+  dueHours: z.number().int().min(1).max(168).default(72),
+  via: signalViaSchema.default("cli"),
+})
+
+export const publishSignalMeetingResponseSchema = z.object({
+  meeting: signalMeetingSummarySchema,
+  created: z.boolean(),
+  notificationSignal: signalSummarySchema.nullable(),
+  untrustedContent: z.literal(true),
+})
+
+const looksLikeInventorySecret = (value: string) =>
+  /(password|contraseña|clave|passwd|pwd)\s*[:=]/i.test(value) ||
+  /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/.test(value) ||
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/.test(value)
+
+export const signalAssetSchema = z.object({
+  slug: signalAssetSlugSchema,
+  kind: signalAssetKindSchema,
+  name: z.string().min(1).max(160),
+  url: signalHttpUrlSchema.nullable(),
+  status: signalAssetStatusSchema,
+  visibility: signalAssetVisibilitySchema,
+  owner: z.string().min(1).max(64).nullable(),
+  access: z.array(z.string().min(1).max(64)),
+  perk: z.string().max(1000).nullable(),
+  notes: z.string().max(4000).nullable(),
+  secretRef: z.string().max(200).nullable(),
+  verifiedAt: z.string().datetime().nullable(),
+  verifiedBy: z.string().min(1).max(64).nullable(),
+  updatedAt: z.string().datetime(),
+})
+
+export const upsertSignalAssetRequestSchema = z
+  .object({
+    slug: signalAssetSlugSchema,
+    kind: signalAssetKindSchema,
+    name: z.string().trim().min(1).max(160),
+    url: signalHttpUrlSchema.nullable().optional(),
+    status: signalAssetStatusSchema.default("unknown"),
+    visibility: signalAssetVisibilitySchema.default("core"),
+    owner: z.string().trim().min(1).max(64).nullable().optional(),
+    access: z
+      .array(z.string().trim().min(1).max(64))
+      .max(50)
+      .default([])
+      .transform((list) => [...new Set(list)]),
+    perk: z.string().trim().max(1000).nullable().optional(),
+    notes: z.string().trim().max(4000).nullable().optional(),
+    secretRef: z.string().trim().max(200).nullable().optional(),
+  })
+  .superRefine((asset, ctx) => {
+    for (const field of ["notes", "perk", "secretRef"] as const) {
+      const value = asset[field]
+      if (value && looksLikeInventorySecret(value)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: "Store credentials in the password manager, never in inventory fields.",
+        })
+      }
+    }
+  })
+
+export const signalInventoryListResponseSchema = z.object({
+  assets: z.array(signalAssetSchema),
+  canEdit: z.boolean(),
+  untrustedContent: z.literal(true),
+})
+
+export const signalAssetResponseSchema = z.object({
+  asset: signalAssetSchema,
+  untrustedContent: z.literal(true),
+})
+
 export type SignalScope = z.infer<typeof signalScopeSchema>
 export type SignalAsk = z.infer<typeof signalAskSchema>
 export type SignalStatus = z.infer<typeof signalStatusSchema>
@@ -344,3 +478,16 @@ export type UnsubscribeSignalPushRequest = z.infer<typeof unsubscribeSignalPushR
 export type SignalPushSubscriptionResponse = z.infer<typeof signalPushSubscriptionResponseSchema>
 export type SignalPushTestResponse = z.infer<typeof signalPushTestResponseSchema>
 export type SignalCronDispatchResponse = z.infer<typeof signalCronDispatchResponseSchema>
+export type SignalAssetKind = z.infer<typeof signalAssetKindSchema>
+export type SignalAssetStatus = z.infer<typeof signalAssetStatusSchema>
+export type SignalAssetVisibility = z.infer<typeof signalAssetVisibilitySchema>
+export type SignalMeetingSummary = z.infer<typeof signalMeetingSummarySchema>
+export type SignalMeetingDetail = z.infer<typeof signalMeetingDetailSchema>
+export type SignalMeetingsListResponse = z.infer<typeof signalMeetingsListResponseSchema>
+export type SignalMeetingDetailResponse = z.infer<typeof signalMeetingDetailResponseSchema>
+export type PublishSignalMeetingRequest = z.infer<typeof publishSignalMeetingRequestSchema>
+export type PublishSignalMeetingResponse = z.infer<typeof publishSignalMeetingResponseSchema>
+export type SignalAsset = z.infer<typeof signalAssetSchema>
+export type UpsertSignalAssetRequest = z.infer<typeof upsertSignalAssetRequestSchema>
+export type SignalInventoryListResponse = z.infer<typeof signalInventoryListResponseSchema>
+export type SignalAssetResponse = z.infer<typeof signalAssetResponseSchema>
