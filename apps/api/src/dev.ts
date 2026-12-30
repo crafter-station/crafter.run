@@ -19,7 +19,7 @@ const port = Number(process.env.PORT ?? 3001)
 
 Bun.serve({
   port,
-  fetch: app.fetch,
+  fetch: (req) => app.fetch(req),
 })
 
 console.log(`Crafter API listening on http://localhost:${port}`)
