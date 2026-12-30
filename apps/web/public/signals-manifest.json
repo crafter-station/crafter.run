@@ -1,0 +1,25 @@
+{
+  "id": "/es/signals",
+  "name": "Crafter Signals",
+  "short_name": "Signals",
+  "description": "Private team coordination",
+  "start_url": "/es/signals",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#171814",
+  "theme_color": "#171814",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/signals-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

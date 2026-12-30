@@ -91,6 +91,7 @@ export function NewSignalDrawer({
   members,
   viewer,
   defaultTarget,
+  initialIntent,
   create,
 }: {
   open: boolean
@@ -100,6 +101,7 @@ export function NewSignalDrawer({
   members: SignalMember[]
   viewer: SignalViewer
   defaultTarget: string | null
+  initialIntent: SignalIntention | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
 }) {
   return (
@@ -113,6 +115,7 @@ export function NewSignalDrawer({
           members={members}
           viewer={viewer}
           defaultTarget={defaultTarget}
+          initialIntent={initialIntent}
           create={create}
           onClose={() => onOpenChange(false)}
         />
@@ -127,6 +130,7 @@ function SignalComposer({
   members,
   viewer,
   defaultTarget,
+  initialIntent,
   create,
   onClose,
 }: {
@@ -135,10 +139,11 @@ function SignalComposer({
   members: SignalMember[]
   viewer: SignalViewer
   defaultTarget: string | null
+  initialIntent: SignalIntention | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
   onClose: () => void
 }) {
-  const [intent, setIntent] = useState<SignalIntention>("ask")
+  const [intent, setIntent] = useState<SignalIntention>(initialIntent ?? "ask")
   const [target, setTarget] = useState(defaultTarget ?? members[0]?.handle ?? "")
   const [group, setGroup] = useState<SignalGroup>(groupFromScope(viewer.scopes))
   const [userScope, setUserScope] = useState<SignalScope | null>(null)
