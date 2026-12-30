@@ -7,18 +7,29 @@ import {
   listOwnedShipsResponseSchema,
   meResponseSchema,
   createShipUpdateRequestSchema,
+  createSignalRequestSchema,
+  createSignalResponseSchema,
   privateMemberResponseSchema,
   publishShipRequestSchema,
+  respondSignalRequestSchema,
+  respondSignalResponseSchema,
+  seenSignalResponseSchema,
   shipDraftInputSchema,
   shipResponseSchema,
   shipUpdateResponseSchema,
+  signalDetailResponseSchema,
+  signalInboxResponseSchema,
+  signalMeResponseSchema,
+  signalMembersResponseSchema,
   updatePublishedShipRequestSchema,
+  updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
 import { api, publicApi } from "./api"
 import { login, logout, openBrowser } from "./auth"
 import { runChangelog } from "./changelog"
 import { runProfile } from "./profile"
+import { runSignals, SignalsUsageError, isInteractiveTerminal } from "./signals"
 import { runSkills } from "./skills"
 import { webPath } from "./config"
 import { inferShipMetadata } from "./metadata"
@@ -45,6 +56,8 @@ Usage:
   crafter changelog new <slug> [--area <research|lab|games|station>] [--kind <ship|update|event|roundup>]
   crafter changelog check <dir> [--json]
   crafter changelog submit <dir> [--confirm]
+  crafter signals [--json] [--plain]
+  crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
 
 Environment:
@@ -133,6 +146,79 @@ async function main(args: string[]): Promise<void> {
   }
   if (command === "changelog") {
     process.exitCode = await runChangelog(rest)
+    return
+  }
+  if (command === "signals") {
+    try {
+      process.exitCode = await runSignals(
+        rest,
+        {
+          inbox: async () => signalInboxResponseSchema.parse(await api("/v1/signals/inbox")),
+          detail: async (id) =>
+            signalDetailResponseSchema.parse(await api(`/v1/signals/${encodeURIComponent(id)}`)),
+          seen: async (id) =>
+            seenSignalResponseSchema.parse(
+              await api(`/v1/signals/${encodeURIComponent(id)}/seen`, {
+                method: "POST",
+                body: JSON.stringify({ via: "cli" }),
+              }),
+            ),
+          respond: async (input) => {
+            const body = respondSignalRequestSchema.parse({
+              action: input.action,
+              expectedVersion: input.expectedVersion,
+              note: input.note ?? null,
+              leaseUntil: input.leaseUntil ?? null,
+              assignToHandle: input.assignToHandle ?? null,
+              via: input.via,
+            })
+            return respondSignalResponseSchema.parse(
+              await api(`/v1/signals/${encodeURIComponent(input.id)}/respond`, {
+                method: "POST",
+                body: JSON.stringify(body),
+              }),
+            )
+          },
+          create: async (input) => {
+            const body = createSignalRequestSchema.parse({
+              toKind: input.toKind,
+              toTarget: input.toTarget,
+              scope: input.scope,
+              ask: input.ask,
+              title: input.title,
+              body: input.body ?? null,
+              sourceUrl: input.sourceUrl ?? null,
+              dueAt: input.dueAt,
+              via: input.via,
+            })
+            return createSignalResponseSchema.parse(
+              await api("/v1/signals", {
+                method: "POST",
+                headers: { "Idempotency-Key": input.idempotencyKey },
+                body: JSON.stringify(body),
+              }),
+            )
+          },
+          members: async () => signalMembersResponseSchema.parse(await api("/v1/signals/members")),
+          updateMe: async (input) =>
+            signalMeResponseSchema.parse(
+              await api("/v1/signals/me", {
+                method: "PATCH",
+                body: JSON.stringify(updateSignalMeRequestSchema.parse(input)),
+              }),
+            ),
+          openTui: async (tuiDeps) => {
+            const { launchSignalsTui } = await import("./signals-tui")
+            await launchSignalsTui(tuiDeps)
+          },
+          isTTY: isInteractiveTerminal(process.stdin.isTTY, process.stdout.isTTY),
+        },
+        { out: (text) => console.log(text), err: (text) => console.error(text) },
+      )
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exitCode = error instanceof SignalsUsageError ? 2 : 1
+    }
     return
   }
   if (command === "login") {
