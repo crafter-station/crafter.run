@@ -8,8 +8,10 @@ import { SignalsClient } from "@/components/signals/signals-client"
 import { SignalsLoading, SignalsScreen } from "@/components/signals/signals-screen"
 import { isLocale } from "@/lib/i18n"
 import { signalsCopy } from "@/lib/signals-copy"
+import { readSignalsRoute, signalsHref } from "@/lib/signals-route"
 
 import "@/app/station-signals.css"
+import "@/app/station-signals-hub.css"
 
 /**
  * Generic on purpose: a signal link travels through WhatsApp, so the preview card
@@ -28,15 +30,12 @@ export const metadata: Metadata = {
 /** The installed app draws under the notch and the home bar, so the safe areas have to exist. */
 export const viewport: Viewport = { viewportFit: "cover" }
 
-/** Same shape the API accepts, so a shared link can only ever point at a real signal. */
-const SIGNAL_ID = /^sig_[a-z0-9]{6,24}$/
-
 export default async function Page({
   params,
   searchParams,
 }: {
   params: Promise<{ lang: string }>
-  searchParams: Promise<{ signal?: string | string[] }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
@@ -44,13 +43,16 @@ export default async function Page({
   const copy = signalsCopy[lang]
 
   if (!userId) {
-    // A deep link from WhatsApp or email has to survive the Clerk round trip.
-    const { signal } = await searchParams
-    const candidate = Array.isArray(signal) ? signal[0] : signal
-    const target =
-      candidate && SIGNAL_ID.test(candidate)
-        ? `/${lang}/signals?signal=${candidate}`
-        : `/${lang}/signals`
+    // A deep link from WhatsApp or email has to survive the Clerk round trip. Only values that
+    // validate travel, so the address someone returns to is always one of ours.
+    const query = await searchParams
+    const target = signalsHref(
+      lang,
+      readSignalsRoute((key) => {
+        const value = query[key]
+        return Array.isArray(value) ? value[0] : value
+      }),
+    )
     return (
       <SignalsScreen title={copy.signedOutTitle} body={copy.signedOutBody}>
         <Link

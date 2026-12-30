@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n"
+import { type HubCopy, hubCopy } from "@/lib/signals-hub-copy"
 
 /**
  * The four things a person can ask for. Routing words never reach the
@@ -21,6 +22,7 @@ export const signalGroups = ["core", "hack0", "research"] as const
 export type SignalGroup = (typeof signalGroups)[number]
 
 const es = {
+  hub: hubCopy.es as HubCopy,
   brand: "Señales",
   core: "Core",
   tabLabels: {
@@ -373,6 +375,7 @@ const es = {
 }
 
 const en: typeof es = {
+  hub: hubCopy.en,
   brand: "Signals",
   core: "Core",
   tabLabels: {
@@ -703,6 +706,7 @@ const en: typeof es = {
 }
 
 const pt: typeof es = {
+  hub: hubCopy.pt,
   brand: "Sinais",
   core: "Core",
   tabLabels: {
@@ -1034,6 +1038,7 @@ const pt: typeof es = {
 }
 
 const zh: typeof es = {
+  hub: hubCopy.zh,
   brand: "信号",
   core: "Core",
   tabLabels: {
@@ -1068,7 +1073,7 @@ const zh: typeof es = {
   },
   nav: {
     meetings: "会议",
-    inventory: "库存",
+    inventory: "资产",
   },
   account: {
     roleCore: "Core",
@@ -1362,6 +1367,7 @@ const zh: typeof es = {
 }
 
 const ja: typeof es = {
+  hub: hubCopy.ja,
   brand: "シグナル",
   core: "Core",
   tabLabels: {

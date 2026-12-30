@@ -1,6 +1,7 @@
 "use client"
 
 import { type FormEvent, useEffect, useMemo, useState } from "react"
+import { useTheme } from "next-themes"
 import type {
   SignalEmailMode,
   SignalPushConfigResponse,
@@ -125,6 +126,7 @@ function SignalSettingsForm({
   const [supported, setSupported] = useState(false)
   const [permission, setPermission] = useState<PushPermission>("unsupported")
   const [iosTip, setIosTip] = useState(false)
+  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
     setSupported(pushSupported())
@@ -460,6 +462,20 @@ function SignalSettingsForm({
               </button>
             ) : null}
           </div>
+        </section>
+
+        {/* A phone header has no room for the switch the wide one shows. */}
+        <section className="sig-section sig-phone-only">
+          <label className="sig-switch-row">
+            <span>{copy.hub.darkTheme}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="sig-switch"
+              checked={resolvedTheme !== "light"}
+              onChange={(event) => setTheme(event.target.checked ? "dark" : "light")}
+            />
+          </label>
         </section>
       </div>
 

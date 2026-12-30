@@ -1,4 +1,10 @@
-import type { SignalAction, SignalMember, SignalScope, SignalSummary } from "@crafter/contracts"
+import type {
+  SignalAction,
+  SignalMember,
+  SignalScope,
+  SignalSummary,
+  SignalViewer,
+} from "@crafter/contracts"
 
 import type { SignalsCopy } from "@/lib/signals-copy"
 import { dayKey, deviceZone, shortDay, shortMoment, zoneTime } from "@/lib/signals-time"
@@ -211,6 +217,13 @@ export function signalButtons(signal: SignalSummary, copy: SignalsCopy): SignalB
     return [{ id: "claim", label: copy.actions.claim, tone: "primary", run: "take" }]
 
   return []
+}
+
+/** Who someone is and what they may read. When it changes, nothing read before still counts. */
+export function viewerAccessKey(
+  viewer: Pick<SignalViewer, "handle" | "role" | "scopes"> | null | undefined,
+) {
+  return viewer ? `${viewer.handle}:${viewer.role}:${viewer.scopes.join(",")}` : ""
 }
 
 export function canCancelSignal(signal: SignalSummary) {

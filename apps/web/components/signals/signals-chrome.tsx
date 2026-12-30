@@ -1,7 +1,10 @@
 "use client"
 
+import type { MouseEvent, ReactNode } from "react"
 import type { SignalMember } from "@crafter/contracts"
 import {
+  Boxes,
+  CalendarDays,
   CircleCheck,
   HandHelping,
   Hourglass,
@@ -10,8 +13,10 @@ import {
   Moon,
   Plus,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   Sun,
+  Terminal,
 } from "lucide-react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
@@ -19,6 +24,7 @@ import { useTheme } from "next-themes"
 import { SignalsMark } from "@/components/signals/signals-screen"
 import type { Locale } from "@/lib/i18n"
 import { type SignalTab, type SignalsCopy, signalTabs } from "@/lib/signals-copy"
+import { type HubSection, signalsHref } from "@/lib/signals-route"
 import { isNight, zoneName, zoneTime } from "@/lib/signals-time"
 
 const tabIcons: Record<SignalTab, LucideIcon> = {
@@ -26,6 +32,80 @@ const tabIcons: Record<SignalTab, LucideIcon> = {
   abiertos: HandHelping,
   esperando: Hourglass,
   cerradas: CircleCheck,
+}
+
+const sectionIcons: Record<HubSection, LucideIcon> = {
+  signals: Inbox,
+  meetings: CalendarDays,
+  inventory: Boxes,
+}
+
+/** Everything a section switch needs, wherever it is drawn. */
+export type SectionNav = {
+  section: HubSection
+  /** Meetings only exist for the Core, so the list depends on who is looking. */
+  sections: readonly HubSection[]
+  locale: Locale
+  /** What waits for an answer. It follows people into the other sections. */
+  unread: number
+  onSection: (section: HubSection) => void
+}
+
+const sectionLabel = (section: HubSection, copy: SignalsCopy) =>
+  section === "signals" ? copy.brand : copy.nav[section]
+
+/** A real link, so it opens in a new tab like one; a plain click only changes the section. */
+function SectionLink({
+  to,
+  nav,
+  className,
+  children,
+}: {
+  to: HubSection
+  nav: SectionNav
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <a
+      className={className}
+      href={signalsHref(nav.locale, { section: to })}
+      aria-current={nav.section === to ? "page" : undefined}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        nav.onSection(to)
+      }}
+    >
+      {children}
+    </a>
+  )
+}
+
+function SectionLinks({
+  nav,
+  copy,
+  className,
+}: {
+  nav: SectionNav
+  copy: SignalsCopy
+  className: string
+}) {
+  return (
+    <nav className={className} aria-label={copy.hub.sections}>
+      {nav.sections.map((key) => (
+        <SectionLink key={key} to={key} nav={nav}>
+          {sectionLabel(key, copy)}
+          {key === "signals" && nav.section !== "signals" && nav.unread > 0 ? (
+            <span className="sig-unread sig-num">
+              {nav.unread}
+              <span className="sr-only"> {copy.tabLabels.teToca}</span>
+            </span>
+          ) : null}
+        </SectionLink>
+      ))}
+    </nav>
+  )
 }
 
 function TeamClocks({
@@ -76,25 +156,25 @@ function ThemeToggle({ copy }: { copy: SignalsCopy }) {
 
 export function SignalsTopbar({
   copy,
-  locale,
+  nav,
   zones,
   now,
-  unread,
   alertsOn,
   alertsLabel,
   refreshing,
+  onConnect,
   onRefresh,
   onSettings,
   onCompose,
 }: {
   copy: SignalsCopy
-  locale: Locale
+  nav: SectionNav
   zones: readonly string[]
   now: Date
-  unread: number
   alertsOn: boolean
   alertsLabel: string
   refreshing: boolean
+  onConnect: () => void
   onRefresh: () => void
   onSettings: () => void
   onCompose: () => void
@@ -105,22 +185,16 @@ export function SignalsTopbar({
         <div className="sig-topbar-left">
           <Link
             className="sig-mark"
-            href={`/${locale}`}
+            href={`/${nav.locale}`}
             title={copy.account.home}
             aria-label={copy.account.home}
           >
             <SignalsMark size={22} />
           </Link>
-          <h1 className="sig-brand">{copy.brand}</h1>
-          {unread > 0 ? (
-            <span className="sig-unread sig-num" aria-label={`${copy.tabLabels.teToca}: ${unread}`}>
-              {unread}
-            </span>
-          ) : null}
-          <nav className="sig-nav" aria-label={copy.core}>
-            <Link href={`/${locale}/core/meetings`}>{copy.nav.meetings}</Link>
-            <Link href={`/${locale}/core/inventory`}>{copy.nav.inventory}</Link>
-          </nav>
+          <h1 className="sig-brand">
+            Crafter<span> Signals</span>
+          </h1>
+          <SectionLinks nav={nav} copy={copy} className="sig-nav" />
         </div>
         <div className="sig-topbar-right">
           <TeamClocks zones={zones} now={now} copy={copy} className="sig-clocks-bar" />
@@ -135,7 +209,9 @@ export function SignalsTopbar({
             <span className="sig-dot" aria-hidden="true" />
             <span className="sig-num">{alertsLabel}</span>
           </button>
-          <ThemeToggle copy={copy} />
+          <span className="sig-theme-bar">
+            <ThemeToggle copy={copy} />
+          </span>
           <button
             type="button"
             className="sig-icon-button"
@@ -162,6 +238,17 @@ export function SignalsTopbar({
           </button>
           <button
             type="button"
+            className="sig-connect"
+            onClick={onConnect}
+            aria-label={copy.hub.agent.connect}
+            aria-haspopup="dialog"
+          >
+            <Terminal size={16} strokeWidth={2.1} aria-hidden="true" />
+            <span className="sig-wide">{copy.hub.agent.connect}</span>
+            <span className="sig-narrow">{copy.hub.agent.short}</span>
+          </button>
+          <button
+            type="button"
             className="sig-cta sig-compose-top"
             onClick={onCompose}
             aria-label={copy.newSignal}
@@ -177,8 +264,30 @@ export function SignalsTopbar({
   )
 }
 
-/** Queue health and the people you can ask, on one line that scrolls instead of wrapping. */
-export function SignalsRail({
+/** The line under the header. On a phone it starts with the sections; the rest scrolls after. */
+export function SectionRail({
+  copy,
+  nav,
+  label,
+  children,
+}: {
+  copy: SignalsCopy
+  nav: SectionNav
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <section className="sig-rail" aria-label={label}>
+      <div className="sig-rail-in">
+        <SectionLinks nav={nav} copy={copy} className="sig-switcher" />
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** Queue health and the people you can ask. */
+export function QueueFacts({
   copy,
   zones,
   now,
@@ -199,42 +308,40 @@ export function SignalsRail({
 }) {
   const urgent = overdue > 0 || dueToday > 0
   return (
-    <section className="sig-rail" aria-label={copy.pulse.label}>
-      <div className="sig-rail-in">
-        {urgent ? (
-          <button type="button" className="sig-pulse" onClick={onJump} title={copy.pulse.jump}>
-            {overdue > 0 ? (
-              <span className="sig-num" data-tone="late">
-                <span className="sig-dot" aria-hidden="true" />
-                {copy.pulse.overdue(overdue)}
-              </span>
-            ) : null}
-            {dueToday > 0 ? (
-              <span className="sig-num" data-tone="soon">
-                <span className="sig-dot" aria-hidden="true" />
-                {copy.pulse.dueToday(dueToday)}
-              </span>
-            ) : null}
-          </button>
-        ) : (
-          <span className="sig-pulse">
-            <span>
-              <CircleCheck size={16} aria-hidden="true" />
-              {copy.pulse.clear}
+    <>
+      {urgent ? (
+        <button type="button" className="sig-pulse" onClick={onJump} title={copy.pulse.jump}>
+          {overdue > 0 ? (
+            <span className="sig-num" data-tone="late">
+              <span className="sig-dot" aria-hidden="true" />
+              {copy.pulse.overdue(overdue)}
             </span>
+          ) : null}
+          {dueToday > 0 ? (
+            <span className="sig-num" data-tone="soon">
+              <span className="sig-dot" aria-hidden="true" />
+              {copy.pulse.dueToday(dueToday)}
+            </span>
+          ) : null}
+        </button>
+      ) : (
+        <span className="sig-pulse">
+          <span>
+            <CircleCheck size={16} aria-hidden="true" />
+            {copy.pulse.clear}
           </span>
-        )}
-        <TeamClocks zones={zones} now={now} copy={copy} className="sig-clocks-rail" />
-        {peers.length ? (
-          <div className="sig-ask-row">
-            <span className="sig-ask-label" aria-hidden="true">
-              {copy.team.quickAsk}
-            </span>
-            <PeerChips peers={peers} now={now} copy={copy} onAsk={onAsk} />
-          </div>
-        ) : null}
-      </div>
-    </section>
+        </span>
+      )}
+      <TeamClocks zones={zones} now={now} copy={copy} className="sig-clocks-rail" />
+      {peers.length ? (
+        <div className="sig-ask-row">
+          <span className="sig-ask-label" aria-hidden="true">
+            {copy.team.quickAsk}
+          </span>
+          <PeerChips peers={peers} now={now} copy={copy} onAsk={onAsk} />
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -328,6 +435,65 @@ export function SignalsTabBar({
           <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
         </button>
         {signalTabs.slice(2).map(item)}
+      </div>
+    </nav>
+  )
+}
+
+/**
+ * Phone only, away from the inbox: the same bar now moves between sections, with what waits
+ * for an answer still counted on the way back.
+ */
+export function SectionTabBar({
+  copy,
+  nav,
+  onSearch,
+  onCompose,
+}: {
+  copy: SignalsCopy
+  nav: SectionNav
+  onSearch: () => void
+  onCompose: () => void
+}) {
+  const item = (key: HubSection) => {
+    const Icon = sectionIcons[key]
+    const current = nav.section === key
+    return (
+      <SectionLink key={key} to={key} nav={nav} className="sig-tabbar-item">
+        <span className="sig-tabbar-icon">
+          <Icon size={23} strokeWidth={current ? 2.1 : 1.7} aria-hidden="true" />
+          {key === "signals" && nav.unread > 0 ? (
+            <span className="sig-tabbar-count sig-num" data-hot="">
+              {nav.unread > 99 ? "99+" : nav.unread}
+            </span>
+          ) : null}
+        </span>
+        <span className="sig-tabbar-label">{sectionLabel(key, copy)}</span>
+      </SectionLink>
+    )
+  }
+  const half = Math.floor((nav.sections.length + 1) / 2)
+  return (
+    <nav className="sig-tabbar" aria-label={copy.hub.sections}>
+      <div className="sig-tabbar-in" data-sections={nav.sections.length}>
+        {nav.sections.slice(0, half).map(item)}
+        <button
+          type="button"
+          className="sig-tabbar-compose"
+          onClick={onCompose}
+          aria-label={copy.newSignal}
+        >
+          <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+        {nav.sections.slice(half).map(item)}
+        {nav.sections.length > 2 ? (
+          <button type="button" className="sig-tabbar-item" onClick={onSearch}>
+            <span className="sig-tabbar-icon">
+              <Search size={23} strokeWidth={1.7} aria-hidden="true" />
+            </span>
+            <span className="sig-tabbar-label">{copy.hub.search}</span>
+          </button>
+        ) : null}
       </div>
     </nav>
   )

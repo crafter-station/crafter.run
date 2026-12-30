@@ -1,0 +1,1289 @@
+/* The rest of the Signals app: the section switch, the agent setup, Meetings and Inventory.
+   Loaded after station-signals.css, which owns the frame, the rows and the detail. */
+
+.sig-narrow {
+  display: inline;
+}
+.sig-wide {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Sections */
+
+.sig-brand span {
+  display: none;
+}
+.sig-theme-bar {
+  display: none;
+}
+.sig-switcher {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--sig-fill);
+}
+.sig-switcher a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--sig-faint);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* The pill stays small, the finger still gets 44px. */
+.sig-switcher a::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+.sig-switcher a[aria-current] {
+  background: var(--sig-surface);
+  box-shadow: var(--sig-lift);
+  color: var(--sig-ink);
+}
+.dark .sig-switcher a[aria-current] {
+  background: hsl(var(--foreground) / 0.14);
+}
+.sig-switcher .sig-unread,
+.sig-nav .sig-unread {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  margin: 0;
+  padding-inline: 5px;
+}
+.sig-switcher .sig-unread {
+  margin-right: -4px;
+}
+
+.sig-fact {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  color: var(--sig-faint);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.sig-fact[data-tone="ok"] svg {
+  color: var(--sig-ok);
+}
+.sig-fact-button {
+  height: 32px;
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--sig-warm);
+  font-weight: 500;
+}
+.sig-fact-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--sig-warm) 16%, transparent);
+}
+
+/* ------------------------------------------------------------- Agent setup */
+
+.sig-connect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  height: 34px;
+  margin-right: 2px;
+  padding-inline: 11px 13px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sig-do-bar) 72%, transparent);
+  color: var(--sig-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    scale 120ms;
+}
+.sig-connect::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.sig-connect svg {
+  color: var(--sig-do);
+}
+.sig-connect:active,
+.sig-copy-hero:active {
+  scale: 0.98;
+}
+
+.sig-welcome {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding-block: 4px 12px;
+  padding-inline: calc(var(--sig-gutter) + var(--sig-left))
+    calc(var(--sig-gutter) - 12px + var(--sig-right));
+  border-bottom: 1px solid var(--sig-line);
+  background: color-mix(in srgb, var(--sig-gold) 13%, var(--sig-bg));
+  color: var(--sig-ink);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.sig-welcome > svg {
+  color: var(--sig-do);
+}
+.sig-welcome > div {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+}
+.sig-welcome > div > .sig-button {
+  flex: 1;
+}
+.sig-welcome > div > .sig-text-button {
+  padding-inline: 14px;
+}
+
+.sig-agent {
+  gap: 24px;
+}
+.sig-agent-hero {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sig-copy-hero {
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 58px;
+  padding: 10px 18px;
+  border-radius: 15px;
+  font-size: 18px;
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: normal;
+}
+.sig-copy-hero svg {
+  flex: none;
+}
+.sig-prompt {
+  display: grid;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--sig-bg);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+}
+.sig-prompt figcaption {
+  padding: 11px 14px 0;
+  color: var(--sig-faint);
+  font-size: 14px;
+  font-weight: 500;
+}
+.sig-prompt pre {
+  overflow: auto;
+  max-height: 208px;
+  margin: 0;
+  padding: 8px 14px 30px;
+  color: var(--sig-soft);
+  font: 400 14px/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--sig-fill-strong) transparent;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+  user-select: text;
+  white-space: pre-wrap;
+}
+.sig-command {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sig-command > p {
+  color: var(--sig-faint);
+}
+.sig-command > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 3px 4px 3px 14px;
+  border-radius: 12px;
+  background: var(--sig-fill);
+}
+.sig-command svg {
+  flex: none;
+  color: var(--sig-faint);
+}
+.sig-command code {
+  flex: 1;
+  min-width: 0;
+  padding-block: 9px;
+  color: var(--sig-ink);
+  font: 500 14px/1.5 var(--font-mono);
+  user-select: all;
+}
+
+.sig-setup {
+  display: grid;
+  gap: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sig-line);
+}
+.sig-setup h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sig-setup ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 2px 12px;
+  padding-block: 11px;
+}
+.sig-step + .sig-step {
+  border-top: 1px solid var(--sig-line);
+}
+.sig-step-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sig-fill);
+  color: var(--sig-soft);
+}
+.sig-step[data-done] .sig-step-icon {
+  background: color-mix(in srgb, var(--sig-ok) 16%, transparent);
+  color: var(--sig-ok);
+}
+.sig-step > div {
+  min-width: 0;
+  line-height: 1.4;
+}
+.sig-step > div > p {
+  font-weight: 500;
+}
+.sig-step > div > span {
+  display: block;
+  color: var(--sig-faint);
+  overflow-wrap: anywhere;
+}
+.sig-step > .sig-button {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 8px;
+}
+
+/* ------------------------------------------------------ Shared by sections */
+
+.sig-stream > .sig-toolbar + .sig-feed > .sig-loading {
+  max-width: none;
+  padding: 4px 0;
+}
+.sig-section-message {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 56px 20px;
+  color: var(--sig-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+.sig-section-message p {
+  font-size: 18px;
+  font-weight: 500;
+}
+.sig-section-message span {
+  color: var(--sig-faint);
+}
+.sig-section-message .sig-button {
+  margin-top: 10px;
+}
+.sig-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 22px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  background: var(--sig-fill);
+  color: var(--sig-soft);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sig-badge[data-tone="mine"] {
+  background: color-mix(in srgb, var(--sig-confirm-bar) 18%, transparent);
+  color: var(--sig-confirm);
+}
+.sig-attendees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-attendees li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--sig-fill);
+  color: var(--sig-soft);
+  line-height: 1.25;
+}
+.sig-attendees li[data-you] {
+  background: color-mix(in srgb, var(--sig-confirm-bar) 20%, transparent);
+  color: var(--sig-confirm);
+  font-weight: 600;
+}
+.sig-foot-cta {
+  height: 44px;
+  padding-inline: 16px 20px;
+  border-radius: 11px;
+}
+.sig-link-hub svg {
+  color: var(--sig-do);
+}
+.sig-mono {
+  font-family: var(--font-mono);
+}
+
+/* ---------------------------------------------------------------- Meetings */
+
+.sig-meeting-row {
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 14px;
+  padding: 14px 16px 14px 14px;
+}
+.sig-meeting-row::before,
+.sig-asset-row::before {
+  display: none;
+}
+.sig-date {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  height: 52px;
+  border-radius: 11px;
+  background: var(--sig-fill);
+  line-height: 1;
+}
+.sig-date > :first-child {
+  font: 500 21px/1 var(--font-display);
+}
+.sig-date > :last-child {
+  color: var(--sig-faint);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.sig-meeting-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sig-meeting-copy .sig-row-meta {
+  align-items: center;
+  min-height: 22px;
+  color: var(--sig-faint);
+}
+.sig-meeting-copy .sig-row-meta > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-meeting-row[data-selected] .sig-date {
+  background: var(--sig-ink);
+  color: var(--sig-bg);
+}
+.sig-meeting-row[data-selected] .sig-date > :last-child {
+  color: inherit;
+}
+
+/* A wide table or a long command scrolls inside itself instead of widening the note. */
+.sig-detail-in {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sig-reader {
+  gap: 16px;
+}
+.sig-reader .sig-detail-meta,
+.sig-asset-state {
+  color: var(--sig-faint);
+}
+.sig-reader .sig-detail-meta time {
+  color: var(--sig-soft);
+}
+.sig-reader .sig-detail-meta time::first-letter {
+  text-transform: uppercase;
+}
+.sig-lead {
+  color: var(--sig-soft);
+  font-size: 18px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.sig-lead strong {
+  color: var(--sig-ink);
+  font-weight: 600;
+}
+.sig-lead a,
+.sig-prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--sig-do-bar);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.sig-related {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.sig-related h3 span {
+  margin-left: 4px;
+  color: var(--sig-soft);
+}
+.sig-related h3 {
+  color: var(--sig-faint);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.sig-related ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-related li {
+  min-width: 0;
+  max-width: 100%;
+}
+.sig-related button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 12px 14px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  color: var(--sig-ink);
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.sig-related button::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.sig-related .sig-ask {
+  font-size: 16px;
+}
+.sig-related button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-related button[data-accent="closed"] {
+  color: var(--sig-soft);
+}
+/* Stays reachable however long the note is. */
+.sig-reader-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  margin-bottom: -6px;
+  padding-block: 8px;
+  background: var(--sig-pane);
+}
+.sig-reader-bar::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 12px;
+  background: linear-gradient(var(--sig-pane), transparent);
+  pointer-events: none;
+}
+.sig-reader-bar .sig-segmented {
+  background: color-mix(in srgb, var(--sig-ink) 7%, var(--sig-pane));
+}
+.sig-reader-bar .sig-segment {
+  padding-inline: 16px;
+}
+
+/* A note, set to be read */
+.sig-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  color: var(--sig-soft);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.sig-prose > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+.sig-prose p {
+  text-wrap: pretty;
+}
+.sig-prose strong {
+  color: var(--sig-ink);
+  font-weight: 600;
+}
+.sig-prose em {
+  font-style: italic;
+}
+.sig-prose mark {
+  padding-inline: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sig-gold) 34%, transparent);
+  color: var(--sig-ink);
+}
+.sig-prose :is(h3, h4, h5) {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  color: var(--sig-ink);
+  text-wrap: balance;
+}
+.sig-prose h3 {
+  margin-top: 16px;
+  font: 500 22px/1.25 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.sig-prose > h3:first-child {
+  margin-top: 4px;
+}
+.sig-prose h4 {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sig-prose h5 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sig-prose-num {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--sig-gold) 24%, transparent);
+  color: var(--sig-do);
+  font: 600 14px/1.2 var(--font-sans);
+  letter-spacing: 0;
+  translate: 0 -2px;
+}
+.sig-prose :is(ul, ol):not(.sig-tiers) {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 22px;
+}
+.sig-prose ul {
+  list-style: disc;
+}
+.sig-prose ol:not(.sig-tiers) {
+  list-style: decimal;
+}
+.sig-prose li::marker {
+  color: var(--sig-faint);
+}
+.sig-prose li > div {
+  display: grid;
+  gap: 7px;
+}
+.sig-prose li > div:not(:has(> :is(p, ul, ol, pre, aside, blockquote))) {
+  display: block;
+}
+.sig-prose li > div:has(> :is(ul, ol)) {
+  display: block;
+}
+.sig-prose li > div > :is(ul, ol) {
+  margin-top: 7px;
+}
+.sig-prose li[data-task] {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  margin-left: -22px;
+  list-style: none;
+}
+.sig-prose li[data-task] > input {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin: 4px 0 0;
+  border: 1.5px solid var(--sig-faint);
+  border-radius: 6px;
+  appearance: none;
+}
+.sig-prose li[data-task] > input:checked {
+  border-color: var(--sig-ok);
+  background: var(--sig-ok);
+}
+.sig-prose li[data-task] > input:checked::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 4.5px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--sig-pane);
+  border-width: 0 2px 2px 0;
+  rotate: 42deg;
+}
+.sig-prose code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--sig-fill-strong);
+  color: var(--sig-ink);
+  font: 500 0.875em/1.4 var(--font-mono);
+}
+.sig-prose pre {
+  overflow-x: auto;
+  margin: 0;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--sig-bg);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+}
+.sig-prose pre code {
+  padding: 0;
+  background: none;
+  color: var(--sig-soft);
+  font: 400 14px/1.6 var(--font-mono);
+  overflow-wrap: normal;
+  white-space: pre;
+}
+.sig-prose hr {
+  width: 100%;
+  margin-block: 6px;
+  border: 0;
+  border-top: 1px solid var(--sig-line);
+}
+.sig-prose blockquote {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 1px 0 1px 16px;
+  border-left: 3px solid var(--sig-do-bar);
+}
+.sig-prose-table {
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  scrollbar-width: thin;
+}
+.sig-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.45;
+  overflow-wrap: normal;
+}
+.sig-prose :is(th, td) {
+  min-width: 96px;
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.sig-prose td {
+  max-width: 340px;
+}
+.sig-prose th {
+  background: var(--sig-fill);
+  color: var(--sig-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sig-prose tbody tr + tr > td {
+  border-top: 1px solid var(--sig-line);
+}
+
+.sig-callout {
+  --tone: var(--sig-object-bar);
+  --tone-ink: var(--sig-object);
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+.sig-callout[data-callout="todo"],
+.sig-callout[data-callout="abstract"] {
+  --tone: var(--sig-do-bar);
+  --tone-ink: var(--sig-do);
+}
+.sig-callout[data-callout="tip"] {
+  --tone: var(--sig-confirm-bar);
+  --tone-ink: var(--sig-confirm);
+}
+.sig-callout[data-callout="warning"] {
+  --tone: var(--sig-late-bar);
+  --tone-ink: var(--sig-late);
+}
+.sig-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tone-ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sig-callout-title svg {
+  flex: none;
+}
+
+.sig-tiers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-tiers > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 13px;
+  background: var(--sig-fill);
+  line-height: 1.45;
+}
+.sig-tiers > li + li {
+  margin-top: 14px;
+}
+.sig-tiers > li + li::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 27px;
+  width: 1.5px;
+  height: 14px;
+  background: var(--sig-do-bar);
+}
+.sig-tier-num {
+  color: var(--sig-do);
+  font-weight: 600;
+}
+.sig-tiers strong,
+.sig-tiers span {
+  display: block;
+}
+
+/* --------------------------------------------------------------- Inventory */
+
+.sig-status-dot {
+  --status: var(--sig-do-bar);
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--status);
+}
+.sig-status-dot[data-status="alive"] {
+  --status: var(--sig-confirm-bar);
+}
+.sig-status-dot[data-status="dead"] {
+  --status: var(--sig-late-bar);
+}
+.sig-option .sig-status-dot {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.sig-asset-row {
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 12px 16px;
+}
+.sig-asset-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sig-asset-row[data-status="dead"] .sig-row-title {
+  color: var(--sig-faint);
+}
+.sig-asset-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  color: var(--sig-faint);
+  line-height: 1.4;
+}
+.sig-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sig-warm);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sig-verified[data-ok] {
+  color: var(--sig-faint);
+}
+.sig-verified[data-ok] svg {
+  color: var(--sig-ok);
+}
+.sig-asset-new {
+  flex: none;
+}
+.sig-asset-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sig-asset-state .sig-badge {
+  height: 44px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.sig-facts {
+  display: grid;
+  margin: 4px 0 0;
+}
+.sig-facts > div {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-top: 1px solid var(--sig-line);
+  line-height: 1.5;
+}
+.sig-facts dt {
+  color: var(--sig-faint);
+}
+.sig-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sig-verified-line {
+  color: var(--sig-warm);
+}
+.sig-verified-line[data-ok] {
+  color: inherit;
+}
+.sig-secret {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px 15px;
+  border-radius: 14px;
+  background: var(--sig-fill);
+}
+.sig-secret > svg {
+  margin-top: 2px;
+  color: var(--sig-do);
+}
+.sig-secret > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sig-secret h3 {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sig-secret code {
+  font: 500 14px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.sig-secret p {
+  color: var(--sig-faint);
+  line-height: 1.45;
+}
+.sig-has-access {
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--sig-ok);
+  font-weight: 500;
+}
+.sig-guard {
+  display: flex;
+  gap: 10px;
+}
+.sig-core-only {
+  display: flex;
+  gap: 8px;
+  color: var(--sig-soft);
+  line-height: 1.45;
+}
+.sig-core-only svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--sig-do);
+}
+.sig-guard svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--sig-do);
+}
+.sig-input[aria-invalid] {
+  border-color: var(--sig-late);
+}
+
+/* ----------------------------------------------------------- Phone, < 768px */
+
+@media (max-width: 767px) {
+  /* One row of filters under the title, scrolling sideways when the words are long. */
+  .sig-workspace[data-section="inventory"] .sig-toolbar {
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+  }
+  .sig-workspace[data-section] .sig-toolbar {
+    display: flex;
+    padding-right: calc(12px + var(--sig-right));
+  }
+  .sig-prompt pre {
+    max-height: 138px;
+  }
+  .sig-kinds {
+    display: flex;
+    order: 5;
+    flex-basis: 100%;
+    gap: 6px;
+    overflow-x: auto;
+    margin-right: -12px;
+    scrollbar-width: none;
+  }
+  .sig-kinds .sig-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    height: 36px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--sig-fill);
+    color: var(--sig-soft);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .sig-kinds .sig-tab[aria-pressed="true"] {
+    background: var(--sig-ink);
+    color: var(--sig-bg);
+  }
+  .sig-tab-count {
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  .sig-tabbar-in[data-sections="2"] {
+    grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
+  }
+  /* Core finds search in the bar below; a second one up here would only take room. */
+  .sig-app:has(.sig-tabbar-in[data-sections="3"])
+    .sig-toolbar:not([data-searching])
+    .sig-search-toggle {
+    display: none;
+  }
+  .sig-workspace[data-section] .sig-row-body {
+    -webkit-line-clamp: 2;
+  }
+  .sig-detail-foot > .sig-foot-cta {
+    flex: 1 1 auto;
+    padding-inline: 10px 14px;
+  }
+  .sig-detail-foot:has(.sig-has-access) > .sig-has-access {
+    flex-basis: 100%;
+    min-height: 28px;
+  }
+  .sig-detail-foot > .sig-button {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+  .sig-detail-foot > .sig-asset-edit {
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+  .sig-asset-edit > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 374px) {
+  .sig-rail-in {
+    padding-inline: calc(12px + var(--sig-left)) calc(12px + var(--sig-right));
+    mask-image: none;
+  }
+  .sig-switcher {
+    gap: 0;
+  }
+  .sig-switcher a {
+    gap: 4px;
+    padding-inline: 7px;
+    letter-spacing: -0.025em;
+  }
+  /* Words of uneven length share the bar better by their own width than in equal parts. */
+  .sig-tabbar-in:not([data-sections="2"]) {
+    grid-template-columns: repeat(2, auto) 44px repeat(2, auto);
+    justify-content: space-between;
+    padding-inline: 4px;
+  }
+  .sig-connect {
+    padding-inline: 9px 10px;
+  }
+}
+
+/* ----------------------------------------------------- Wider than a phone */
+
+@media (min-width: 768px) {
+  .sig-phone-only,
+  .sig-switcher {
+    display: none;
+  }
+  .sig-theme-bar {
+    display: contents;
+  }
+  .sig-brand {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .sig-nav {
+    margin-left: 6px;
+  }
+  .sig-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding-block: 0;
+    padding-inline: 11px;
+    border-radius: 9px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .sig-nav a[aria-current] {
+    color: var(--sig-ink);
+    background: var(--sig-fill-strong);
+  }
+  .sig-connect {
+    margin-inline: 8px 0;
+    padding-inline: 12px 14px;
+  }
+  .sig-connect .sig-wide,
+  .sig-welcome .sig-wide,
+  .sig-asset-new .sig-wide {
+    display: inline;
+  }
+  .sig-connect .sig-narrow,
+  .sig-welcome .sig-narrow,
+  .sig-asset-new .sig-narrow {
+    display: none;
+  }
+  .sig-topbar .sig-compose-top {
+    margin-left: 8px;
+  }
+  .sig-rail-end {
+    margin-left: auto;
+  }
+
+  .sig-welcome {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    min-height: 52px;
+    padding-block: 8px;
+    padding-inline: var(--sig-gutter) calc(var(--sig-gutter) - 8px);
+  }
+  .sig-welcome > div {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .sig-welcome > div > .sig-button {
+    min-height: 34px;
+    padding-inline: 14px;
+    border-radius: 9px;
+  }
+
+  .sig-sheet[data-side="right"]:has(.sig-agent) {
+    width: min(560px, calc(100vw - 48px));
+  }
+  .sig-step {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+  }
+  .sig-step > .sig-button {
+    grid-column: 3;
+    align-self: center;
+    min-height: 36px;
+    margin: 0;
+    border-radius: 9px;
+  }
+  .sig-tab[aria-pressed="true"] {
+    background: var(--sig-fill-strong);
+    color: var(--sig-ink);
+  }
+  .sig-asset-state .sig-badge {
+    height: 34px;
+  }
+  .sig-foot-cta {
+    height: 40px;
+    border-radius: 10px;
+  }
+  .sig-related button {
+    min-height: 36px;
+    border-radius: 9px;
+  }
+  .sig-reader {
+    max-width: 760px;
+  }
+  .sig-facts > div {
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .sig-facts > div:has(.sig-attendees) > dt {
+    padding-top: 3px;
+  }
+  .sig-sheet .sig-reader-bar {
+    top: 0;
+  }
+}
+
+/* Between a tablet and a laptop the header says less, never smaller. */
+@media (min-width: 768px) and (max-width: 1239px) {
+  .sig-alerts {
+    display: none;
+  }
+  .sig-settings-dot {
+    display: block;
+    top: 5px;
+    right: 4px;
+  }
+}
+@media (min-width: 768px) and (max-width: 859px) {
+  .sig-connect .sig-wide {
+    display: none;
+  }
+  .sig-connect .sig-narrow {
+    display: inline;
+  }
+}
+@media (min-width: 1080px) and (max-width: 1439px) {
+  .sig-clocks-bar {
+    display: none;
+  }
+  .sig-clocks-rail {
+    display: flex;
+  }
+}
+
+/* ------------------------------------------- Split reading, 1080px and up */
+
+@media (min-width: 1080px) {
+  .sig-workspace[data-section="meetings"][data-layout="split"] {
+    grid-template-columns: minmax(380px, 0.74fr) minmax(0, 1.26fr);
+  }
+  .sig-workspace[data-section="inventory"][data-layout="split"] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(400px, 0.75fr);
+  }
+  .sig-meeting-row {
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 15px;
+    padding: 14px 14px 15px 12px;
+  }
+  .sig-meeting-row::after {
+    left: 73px;
+  }
+  .sig-meeting-copy .sig-row-body {
+    grid-column: auto;
+  }
+  .sig-asset-row {
+    grid-template-columns: 9px minmax(0, 1fr) auto;
+    padding: 11px 14px 12px 12px;
+  }
+  .sig-asset-row::after {
+    left: 35px;
+  }
+  .sig-workspace[data-section="meetings"] .sig-search {
+    flex: 1;
+    max-width: none;
+    margin: 0;
+  }
+  .sig-inspector .sig-reader {
+    max-width: 780px;
+    padding: 28px 40px 48px;
+  }
+  .sig-workspace[data-section="meetings"] .sig-inspector .sig-detail-foot {
+    padding-inline: 40px;
+  }
+  .sig-inspector .sig-reader .sig-detail-title {
+    font-size: 32px;
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sig-connect:hover {
+    background: color-mix(in srgb, var(--sig-gold) 18%, transparent);
+  }
+  .sig-nav a[aria-current]:hover {
+    background: var(--sig-fill-strong);
+  }
+  .sig-tab:hover:not([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--sig-fill);
+  }
+  .sig-related button:hover {
+    background: var(--sig-fill);
+  }
+  .sig-fact-button:hover:not([aria-pressed="true"]) {
+    background: var(--sig-fill);
+  }
+}

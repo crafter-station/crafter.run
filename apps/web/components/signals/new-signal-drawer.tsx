@@ -9,7 +9,7 @@ import type {
   SignalViewer,
 } from "@crafter/contracts"
 
-import { ArrowUpRight, Check, Moon, Sun } from "lucide-react"
+import { ArrowUpRight, Check, Lock, Moon, Sun } from "lucide-react"
 
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
@@ -19,6 +19,7 @@ import {
   type SignalIntention,
   type SignalsCopy,
 } from "@/lib/signals-copy"
+import { hubTargetFromUrl } from "@/lib/signals-route"
 import { deviceZone, isNight, shortMoment, zoneName, zoneTime } from "@/lib/signals-time"
 
 type DeadlinePreset = "today20" | "h24" | "h48" | "h72" | "custom"
@@ -86,6 +87,34 @@ export function sharedScopes(
   )
 }
 
+/** Who can receive something that came out of a Core meeting. */
+export function isCoreRecipient(member: Pick<SignalMember, "active" | "scopes"> | undefined) {
+  return Boolean(member?.active && member.scopes.includes("core"))
+}
+
+/**
+ * The scopes a direct send may use. A Core member also belongs to the crew scopes, and a signal
+ * sent under one of those is readable there, so a Core-only signal keeps "core" and nothing else.
+ */
+export function directSendScopes(
+  viewerScopes: readonly SignalScope[],
+  member: Pick<SignalMember, "active" | "scopes"> | undefined,
+  coreOnly: boolean,
+) {
+  const shared = sharedScopes(viewerScopes, member)
+  if (!coreOnly) return shared
+  return isCoreRecipient(member) ? shared.filter((scope) => scope === "core") : []
+}
+
+/** What another section already knows about the signal someone is about to write. */
+export type ComposerPrefill = {
+  title?: string
+  body?: string
+  link?: string
+  /** It carries something only the Core may read, so nobody else can be picked. */
+  coreOnly?: boolean
+}
+
 export function NewSignalDrawer({
   open,
   onOpenChange,
@@ -96,6 +125,7 @@ export function NewSignalDrawer({
   now,
   defaultTarget,
   initialIntent,
+  prefill,
   create,
   copyLink,
 }: {
@@ -108,6 +138,7 @@ export function NewSignalDrawer({
   now: Date
   defaultTarget: string | null
   initialIntent: SignalIntention | null
+  prefill: ComposerPrefill | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
   copyLink: (id: string) => Promise<boolean>
 }) {
@@ -134,6 +165,7 @@ export function NewSignalDrawer({
         now={now}
         defaultTarget={defaultTarget}
         initialIntent={initialIntent}
+        prefill={prefill}
         create={create}
         copyLink={copyLink}
         onClose={() => onOpenChange(false)}
@@ -150,6 +182,7 @@ function SignalComposer({
   now,
   defaultTarget,
   initialIntent,
+  prefill,
   create,
   copyLink,
   onClose,
@@ -161,18 +194,19 @@ function SignalComposer({
   now: Date
   defaultTarget: string | null
   initialIntent: SignalIntention | null
+  prefill: ComposerPrefill | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
   copyLink: (id: string) => Promise<boolean>
   onClose: () => void
 }) {
   const fieldId = useId()
   const [intent, setIntent] = useState<SignalIntention>(initialIntent ?? "ask")
-  const [target, setTarget] = useState(defaultTarget ?? "")
-  const [group, setGroup] = useState<SignalGroup>(groupFromScope(viewer.scopes))
+  const [chosenTarget, setTarget] = useState(defaultTarget ?? "")
+  const [chosenGroup, setGroup] = useState<SignalGroup>(groupFromScope(viewer.scopes))
   const [userScope, setUserScope] = useState<SignalScope | null>(null)
-  const [title, setTitle] = useState("")
-  const [body, setBody] = useState("")
-  const [link, setLink] = useState("")
+  const [title, setTitle] = useState(prefill?.title ?? "")
+  const [body, setBody] = useState(prefill?.body ?? "")
+  const [link, setLink] = useState(prefill?.link ?? "")
   const [preset, setPreset] = useState<DeadlinePreset>("h48")
   const [custom, setCustom] = useState("")
   const [pending, setPending] = useState(false)
@@ -184,13 +218,26 @@ function SignalComposer({
   const idempotencyKeyRef = useRef<string>("")
   if (!idempotencyKeyRef.current) idempotencyKeyRef.current = crypto.randomUUID()
 
-  const availableGroups = signalGroups.filter((value) =>
-    viewer.scopes.includes(scopeForGroup(value)),
+  // The flag stays even if the link is deleted, because the context still quotes the meeting. A
+  // meeting link pasted by hand counts too; Crew never read one, so theirs is only an address.
+  const coreOnly =
+    Boolean(prefill?.coreOnly) ||
+    (viewer.scopes.includes("core") &&
+      hubTargetFromUrl(link.trim(), window.location.origin)?.section === "meetings")
+  // Derived, not stored: a choice made before the link was pasted stops counting right away.
+  const group = coreOnly ? "core" : chosenGroup
+  const target =
+    coreOnly && !isCoreRecipient(members.find((member) => member.handle === chosenTarget))
+      ? ""
+      : chosenTarget
+  const availableGroups = signalGroups.filter(
+    (value) => viewer.scopes.includes(scopeForGroup(value)) && (!coreOnly || value === "core"),
   )
   const chosen = signalIntentions.find((option) => option.id === intent) ?? signalIntentions[0]
   const needsDecisionWindow = chosen.ask === "object"
   const selectedMember = members.find((member) => member.handle === target)
-  const directScopes = chosen.toKind === "user" ? sharedScopes(viewer.scopes, selectedMember) : []
+  const directScopes =
+    chosen.toKind === "user" ? directSendScopes(viewer.scopes, selectedMember, coreOnly) : []
   const directScope =
     chosen.toKind === "user"
       ? userScope && directScopes.includes(userScope)
@@ -199,11 +246,13 @@ function SignalComposer({
       : null
   // Only a known member with no shared scope blocks the send; an unknown handle is the server's call.
   const missingScope = chosen.toKind === "user" && Boolean(selectedMember) && !directScope
-  const people = [...members].sort(
-    (a, b) =>
-      Number(a.handle === viewer.handle) - Number(b.handle === viewer.handle) ||
-      a.displayName.localeCompare(b.displayName),
-  )
+  const people = members
+    .filter((member) => !coreOnly || isCoreRecipient(member))
+    .sort(
+      (a, b) =>
+        Number(a.handle === viewer.handle) - Number(b.handle === viewer.handle) ||
+        a.displayName.localeCompare(b.displayName),
+    )
   const due = presetDue(preset, custom)
   // The recipient's clock matters only when it reads differently from the sender's.
   const recipient = chosen.toKind === "user" ? selectedMember : undefined
@@ -248,7 +297,10 @@ function SignalComposer({
       setError(copy.composer.objectMin)
       return
     }
-    if (isUser && selectedMember && !directScope) {
+    if (
+      (isUser && selectedMember && !directScope) ||
+      (coreOnly && !viewer.scopes.includes("core"))
+    ) {
       setError(copy.composer.noSharedScope)
       return
     }
@@ -348,6 +400,12 @@ function SignalComposer({
             ))}
           </div>
           <p className="sig-quiet">{copy.intentionHints[intent]}</p>
+          {coreOnly ? (
+            <p className="sig-core-only" role="status">
+              <Lock size={16} aria-hidden="true" />
+              {copy.hub.meetings.coreOnly}
+            </p>
+          ) : null}
         </fieldset>
 
         {chosen.toKind === "user" ? (
@@ -365,7 +423,9 @@ function SignalComposer({
                 required
               >
                 <option value="">{copy.composer.pickTarget}</option>
-                {defaultTarget && !members.some((member) => member.handle === defaultTarget) ? (
+                {!coreOnly &&
+                defaultTarget &&
+                !members.some((member) => member.handle === defaultTarget) ? (
                   <option value={defaultTarget}>@{defaultTarget}</option>
                 ) : null}
                 {people.map((member) => (
