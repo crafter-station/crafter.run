@@ -4,6 +4,8 @@ import {
   apiErrorResponseSchema,
   createShipDraftRequestSchema,
   createShipUpdateRequestSchema,
+  createSignalRequestSchema,
+  createSignalResponseSchema,
   handleAvailabilityResponseSchema,
   handleSchema,
   listMembersResponseSchema,
@@ -14,13 +16,23 @@ import {
   memberResponseSchema,
   publishShipRequestSchema,
   privateMemberResponseSchema,
+  respondSignalRequestSchema,
+  respondSignalResponseSchema,
+  seenSignalRequestSchema,
+  seenSignalResponseSchema,
   shipResponseSchema,
   shipSlugSchema,
   shipUpdateResponseSchema,
   shipVoteResponseSchema,
   setShipVoteRequestSchema,
+  signalDetailResponseSchema,
+  signalIdSchema,
+  signalInboxResponseSchema,
+  signalMeResponseSchema,
+  signalMembersResponseSchema,
   updateShipDraftRequestSchema,
   updatePublishedShipRequestSchema,
+  updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
 import {
@@ -43,6 +55,17 @@ import { abandonIdempotency, completeIdempotency, reserveIdempotency } from "./i
 import { moderateShip } from "./moderation"
 import { consumeMutationLimit } from "./rate-limit"
 import { isTrustedPublisher, notifyShipReview, publishStatus } from "./review"
+import {
+  SignalRequestError,
+  buildInbox,
+  createSignal,
+  getSignalDetail,
+  listSignalMembers,
+  markSignalSeen,
+  resolveSignalViewer,
+  respondToSignal,
+  updateSignalViewer,
+} from "./signals"
 import {
   RepositoryUnavailableError,
   createDraft,
@@ -218,6 +241,9 @@ export function hasPgErrorCode(error: unknown, code: string): boolean {
 
 /** Map any thrown value onto the wire error a handler should return. */
 export function mapFailure(error: unknown) {
+  if (error instanceof SignalRequestError) {
+    return { status: error.status, code: error.code, message: error.message }
+  }
   if (hasPgErrorCode(error, "23505")) {
     return {
       status: 409,
@@ -233,7 +259,7 @@ export function mapFailure(error: unknown) {
     return {
       status: 503,
       code: "service_unavailable",
-      message: "The Ships repository is unavailable.",
+      message: "The Crafter repository is unavailable.",
     }
   }
   return { status: 500, code: "internal_error", message: "An unexpected error occurred." }
@@ -243,9 +269,16 @@ const errorMiddleware: Middleware = async ({ req, next }) => {
   try {
     return await next()
   } catch (error) {
-    console.error(error)
     const failure = mapFailure(error)
-    return Response.json(errorBody(failure.code, failure.message, getOrCreateRequestId(req)), {
+    const requestId = getOrCreateRequestId(req)
+    // Structured only: driver errors can carry SQL parameters such as phone numbers or notes.
+    console.error("api_error", {
+      requestId,
+      status: failure.status,
+      code: failure.code,
+      name: error instanceof Error ? error.name : undefined,
+    })
+    return Response.json(errorBody(failure.code, failure.message, requestId), {
       status: failure.status,
     })
   }
@@ -266,6 +299,20 @@ async function authenticatedMember(request: Request) {
   if (!member) return { error: "onboarding_required" as const, auth }
   return { auth, member }
 }
+
+/**
+ * Signals are private to the Core and Crew roster. Anyone else gets the same 404 the private
+ * `/core` pages answer with, so an outsider cannot tell the surface exists.
+ */
+async function signalsViewer(request: Request) {
+  const auth = await authenticateUser(request)
+  if (!auth) return { error: "unauthorized" as const }
+  const viewer = await resolveSignalViewer(auth.clerkUserId)
+  if (!viewer) return { error: "not_found" as const }
+  return { auth, viewer }
+}
+
+const signalsMembershipRequired = "This account does not have Signals access."
 
 function idempotencyKey(request: Request) {
   const key = request.headers.get("Idempotency-Key")?.trim()
@@ -1105,6 +1152,216 @@ app.post(
   },
 )
 
+const signalParams = z.object({ id: signalIdSchema })
+
+app.get(
+  "/v1/signals/members",
+  {
+    responses: {
+      200: signalMembersResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listSignalMembers",
+      summary: "Members of the Core and Crew you can signal",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalMembersResponseSchema.parse({ members: await listSignalMembers(identity.viewer) }),
+    )
+  },
+)
+
+app.get(
+  "/v1/signals/inbox",
+  {
+    responses: {
+      200: signalInboxResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalInbox",
+      summary: "Signals grouped by what needs you now",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(signalInboxResponseSchema.parse(await buildInbox(identity.viewer)))
+  },
+)
+
+app.patch(
+  "/v1/signals/me",
+  {
+    body: updateSignalMeRequestSchema,
+    responses: {
+      200: signalMeResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "updateSignalPreferences",
+      summary: "Update your WhatsApp number and time zone",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalMeResponseSchema.parse({ viewer: await updateSignalViewer(identity.viewer, input) }),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals",
+  {
+    body: createSignalRequestSchema,
+    responses: {
+      201: createSignalResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "createSignal",
+      summary: "Ask a person or a group to do, confirm or object",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const created = await createSignal(identity.viewer, input, idempotencyKey(req))
+    return Response.json(createSignalResponseSchema.parse({ ...created, untrustedContent: true }), {
+      status: 201,
+    })
+  },
+)
+
+app.get(
+  "/v1/signals/:id",
+  {
+    params: signalParams,
+    responses: {
+      200: signalDetailResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignal",
+      summary: "One signal with its events and participants",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const detail = await getSignalDetail(identity.viewer, params.id)
+    return detail
+      ? Response.json(signalDetailResponseSchema.parse(detail))
+      : errorResponse(req, 404, "not_found", "Signal not found.")
+  },
+)
+
+app.post(
+  "/v1/signals/:id/respond",
+  {
+    params: signalParams,
+    body: respondSignalRequestSchema,
+    responses: {
+      200: respondSignalResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "respondToSignal",
+      summary: "Acknowledge, pass, take, finish, object, cancel or reassign",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await respondToSignal(identity.viewer, params.id, input)
+    return Response.json(respondSignalResponseSchema.parse({ ...result, untrustedContent: true }))
+  },
+)
+
+app.post(
+  "/v1/signals/:id/seen",
+  {
+    params: signalParams,
+    body: seenSignalRequestSchema.optional(),
+    responses: {
+      200: seenSignalResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "markSignalSeen",
+      summary: "Mark a signal as seen so its events leave your delta",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const cursorSeq = await markSignalSeen(identity.viewer, params.id, body?.via ?? "web")
+    return Response.json(seenSignalResponseSchema.parse({ ok: true, cursorSeq }))
+  },
+)
+
 app.get(
   resourceMetadataPath,
   {
@@ -1157,6 +1414,7 @@ const openapi = openapiHandlers(app.build(), {
     { name: "Ships", description: "Published Ships, votes, and updates." },
     { name: "Ship drafts", description: "Draft creation and publishing." },
     { name: "Members", description: "Crafter profiles and the current member." },
+    { name: "Signals", description: "Private coordination signals for the Core and Crew." },
     { name: "Meta", description: "Health and discovery." },
   ],
 })
