@@ -18,6 +18,8 @@ describe("OSS repository catalog", () => {
     expect(new Set(body.repos).size).toBe(body.repos.length)
     expect(body.repos).toContain("crafter-research/sismo-abierto")
     expect(body.repos).toContain("crafter-station/spaceship-cli")
+    expect(body.repos).toContain("crafter-station/Muelle")
+    expect(body.repos).toContain("crafter-station/GIZA")
     expect(body.repos).not.toContain("Railly/vcut")
     expect(body.repos).toContain("crafter-lab/circuitkit")
     expect(body.repos).toContain("crafter-games/dotframe")
