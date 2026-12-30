@@ -58,7 +58,8 @@ export async function authenticateUser(request: Request): Promise<AuthenticatedU
   const clerk = createClerkClient({ secretKey, publishableKey }) as unknown as ClerkAuthClient
   const oauthClientId = process.env.CRAFTER_OAUTH_CLIENT_ID
   const authorizedParties = (
-    process.env.WEB_ORIGINS ?? "http://localhost:3000,https://crafter.run,https://www.crafter.run"
+    process.env.WEB_ORIGINS ??
+    "http://localhost:3000,https://crafter.run,https://www.crafter.run,https://launchcard.crafter.run"
   )
     .split(",")
     .map((origin) => origin.trim())
