@@ -1,6 +1,6 @@
 "use client"
 
-import { type FormEvent, useEffect, useState } from "react"
+import { type FormEvent, useEffect, useMemo, useState } from "react"
 import type {
   SignalEmailMode,
   SignalPushConfigResponse,
@@ -8,7 +8,7 @@ import type {
   UpdateSignalMeRequest,
 } from "@crafter/contracts"
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
   isIOS,
   isStandalone,
@@ -19,6 +19,7 @@ import {
   pushSupported,
 } from "@/lib/signals-push"
 import type { SignalsCopy } from "@/lib/signals-copy"
+import { deviceZone, zoneName } from "@/lib/signals-time"
 
 const commonZones = [
   "America/Lima",
@@ -47,6 +48,7 @@ export function SignalSettingsDialog({
   enablePush,
   disablePush,
   testPush,
+  notify,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -58,24 +60,32 @@ export function SignalSettingsDialog({
   enablePush: () => Promise<PushOutcome>
   disablePush: () => Promise<PushOutcome>
   testPush: () => Promise<PushTestOutcome>
+  /** Success is a toast; a problem stays next to the control that caused it. */
+  notify: (message: string) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sig-settings">
-        <SignalSettingsForm
-          key={open ? "open" : "closed"}
-          copy={copy}
-          viewer={viewer}
-          pushConfig={pushConfig}
-          localPushSubscribed={localPushSubscribed}
-          save={save}
-          enablePush={enablePush}
-          disablePush={disablePush}
-          testPush={testPush}
-          onClose={() => onOpenChange(false)}
-        />
-      </DialogContent>
-    </Dialog>
+    <SignalSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={copy.settingsDialog.title}
+      description={`@${viewer.handle} · ${
+        viewer.role === "core" ? copy.account.roleCore : copy.account.roleCrew
+      }`}
+      closeLabel={copy.common.close}
+    >
+      <SignalSettingsForm
+        key={open ? "open" : "closed"}
+        copy={copy}
+        viewer={viewer}
+        pushConfig={pushConfig}
+        localPushSubscribed={localPushSubscribed}
+        save={save}
+        enablePush={enablePush}
+        disablePush={disablePush}
+        testPush={testPush}
+        notify={notify}
+      />
+    </SignalSheet>
   )
 }
 
@@ -88,7 +98,7 @@ function SignalSettingsForm({
   enablePush,
   disablePush,
   testPush,
-  onClose,
+  notify,
 }: {
   copy: SignalsCopy
   viewer: SignalViewer
@@ -98,7 +108,7 @@ function SignalSettingsForm({
   enablePush: () => Promise<PushOutcome>
   disablePush: () => Promise<PushOutcome>
   testPush: () => Promise<PushTestOutcome>
-  onClose: () => void
+  notify: (message: string) => void
 }) {
   const [emailMode, setEmailMode] = useState<SignalEmailMode>(viewer.emailMode)
   const [quietEnabled, setQuietEnabled] = useState(viewer.quietHoursEnabled)
@@ -111,7 +121,6 @@ function SignalSettingsForm({
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pushBusy, setPushBusy] = useState<null | "enable" | "disable" | "test">(null)
-  const [pushNote, setPushNote] = useState<string | null>(null)
   const [pushError, setPushError] = useState<string | null>(null)
   const [supported, setSupported] = useState(false)
   const [permission, setPermission] = useState<PushPermission>("unsupported")
@@ -130,6 +139,7 @@ function SignalSettingsForm({
     try {
       await save(patch)
       setSaved(true)
+      notify(copy.toasts.settingsSaved)
       return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.settingsDialog.failed)
@@ -173,12 +183,11 @@ function SignalSettingsForm({
 
   async function runPush(kind: "enable" | "disable" | "test") {
     setPushBusy(kind)
-    setPushNote(null)
     setPushError(null)
     if (kind === "enable") {
       const outcome = await enablePush()
       setPermission(pushPermission())
-      if (outcome.ok) setPushNote(copy.settingsDialog.pushActive(outcome.count))
+      if (outcome.ok) notify(copy.toasts.pushOn)
       else
         setPushError(
           outcome.reason === "denied"
@@ -189,17 +198,13 @@ function SignalSettingsForm({
         )
     } else if (kind === "disable") {
       const outcome = await disablePush()
-      if (outcome.ok) setPushNote(copy.settingsDialog.pushOff)
+      if (outcome.ok) notify(copy.toasts.pushOff)
       else setPushError(copy.settingsDialog.pushError)
     } else {
       const outcome = await testPush()
-      if (outcome.ok)
-        setPushNote(
-          outcome.delivered > 0
-            ? copy.settingsDialog.pushTestSent(outcome.delivered)
-            : copy.settingsDialog.pushTestNone,
-        )
-      else setPushError(copy.settingsDialog.pushError)
+      if (outcome.ok && outcome.delivered > 0) notify(copy.toasts.pushTest)
+      else
+        setPushError(outcome.ok ? copy.settingsDialog.pushTestNone : copy.settingsDialog.pushError)
     }
     setPushBusy(null)
   }
@@ -236,42 +241,36 @@ function SignalSettingsForm({
     off: copy.settingsDialog.emailOffMode,
   }
 
-  return (
-    <>
-      <DialogTitle className="sig-form-title">{copy.settingsDialog.title}</DialogTitle>
-      <DialogDescription className="sig-form-description">
-        {copy.settingsDialog.description}
-      </DialogDescription>
+  const zones = useMemo(() => {
+    const all =
+      typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : []
+    const common = [...new Set([timezone, deviceZone(), ...commonZones])].filter(Boolean)
+    return { common, rest: all.filter((zone) => !common.includes(zone)) }
+  }, [timezone])
 
-      <form className="sig-form" onSubmit={submit}>
+  function pickZone(zone: string) {
+    setTimezone(zone)
+    setSaved(false)
+  }
+
+  return (
+    <form className="sig-sheet-form" onSubmit={submit}>
+      <div className="sig-sheet-body">
         <section className="sig-section" aria-labelledby="sig-push-title">
-          <h3 className="sig-section-title" id="sig-push-title">
-            {copy.settingsDialog.pushTitle}
-          </h3>
-          <p className="sig-hint">{pushStatus}</p>
+          <div className="sig-section-head">
+            <h3 id="sig-push-title">{copy.settingsDialog.pushTitle}</h3>
+            <p className="sig-quiet">{pushStatus}</p>
+          </div>
           {permission === "denied" ? (
-            <p className="sig-hint">{copy.settingsDialog.pushDenied}</p>
+            <p className="sig-quiet">{copy.settingsDialog.pushDenied}</p>
           ) : null}
-          {iosTip ? <p className="sig-hint">{copy.settingsDialog.pushIosTip}</p> : null}
-          <div className="sig-form-actions">
-            {viewer.pushSubscriptionCount > 0 || localPushSubscribed ? (
-              <button
-                type="button"
-                className="sig-action"
-                data-variant={localPushSubscribed ? "primary" : "quiet"}
-                disabled={pushBusy !== null}
-                onClick={() => void runPush("test")}
-              >
-                {pushBusy === "test"
-                  ? copy.settingsDialog.pushTesting
-                  : copy.settingsDialog.pushTest}
-              </button>
-            ) : null}
+          {iosTip ? <p className="sig-tip">{copy.settingsDialog.pushIosTip}</p> : null}
+          <div className="sig-section-actions">
             {localPushSubscribed ? (
               <button
                 type="button"
-                className="sig-action"
-                data-variant="quiet"
+                className="sig-button"
+                data-tone="quiet"
                 disabled={pushBusy !== null}
                 onClick={() => void runPush("disable")}
               >
@@ -280,8 +279,8 @@ function SignalSettingsForm({
             ) : (
               <button
                 type="button"
-                className="sig-action"
-                data-variant="primary"
+                className="sig-button"
+                data-tone="primary"
                 disabled={pushBusy !== null || !canEnablePush}
                 onClick={() => void runPush("enable")}
               >
@@ -290,12 +289,20 @@ function SignalSettingsForm({
                   : copy.settingsDialog.pushEnable}
               </button>
             )}
+            {viewer.pushSubscriptionCount > 0 || localPushSubscribed ? (
+              <button
+                type="button"
+                className="sig-button"
+                data-tone="quiet"
+                disabled={pushBusy !== null}
+                onClick={() => void runPush("test")}
+              >
+                {pushBusy === "test"
+                  ? copy.settingsDialog.pushTesting
+                  : copy.settingsDialog.pushTest}
+              </button>
+            ) : null}
           </div>
-          {pushNote ? (
-            <p className="sig-hint" role="status">
-              {pushNote}
-            </p>
-          ) : null}
           {pushError ? (
             <p className="sig-error" role="alert">
               {pushError}
@@ -304,10 +311,10 @@ function SignalSettingsForm({
         </section>
 
         <section className="sig-section" aria-labelledby="sig-email-title">
-          <h3 className="sig-section-title" id="sig-email-title">
-            {copy.settingsDialog.emailTitle}
-          </h3>
-          <p className="sig-hint">{viewer.email ?? copy.settingsDialog.emailMissing}</p>
+          <div className="sig-section-head">
+            <h3 id="sig-email-title">{copy.settingsDialog.emailTitle}</h3>
+            <p className="sig-quiet">{viewer.email ?? copy.settingsDialog.emailMissing}</p>
+          </div>
           <div className="sig-segmented" role="group" aria-labelledby="sig-email-title">
             {emailModes.map((mode) => (
               <button
@@ -322,27 +329,33 @@ function SignalSettingsForm({
               </button>
             ))}
           </div>
-          <p className="sig-hint">{emailHints[emailMode]}</p>
+          <p className="sig-quiet">{emailHints[emailMode]}</p>
         </section>
 
         <section className="sig-section" aria-labelledby="sig-quiet-title">
-          <h3 className="sig-section-title" id="sig-quiet-title">
-            {copy.settingsDialog.quietTitle}
-          </h3>
-          <label className="sig-toggle">
+          <div className="sig-section-head">
+            <h3 id="sig-quiet-title">{copy.settingsDialog.quietTitle}</h3>
+          </div>
+          <label className="sig-switch-row">
+            <span>
+              {copy.settingsDialog.quietToggle}
+              <span className="sig-quiet">{copy.settingsDialog.quietHint}</span>
+            </span>
             <input
               type="checkbox"
+              role="switch"
+              className="sig-switch"
               checked={quietEnabled}
               disabled={pending}
               onChange={(event) => toggleQuiet(event.target.checked)}
             />
-            <span>{copy.settingsDialog.quietToggle}</span>
           </label>
           {quietEnabled ? (
             <div className="sig-hours">
               <label>
-                <span className="sig-hint">{copy.settingsDialog.quietFrom}</span>
+                <span>{copy.settingsDialog.quietFrom}</span>
                 <select
+                  className="sig-input"
                   value={quietStart}
                   disabled={pending}
                   onChange={(event) => changeQuiet({ start: Number(event.target.value) })}
@@ -355,8 +368,9 @@ function SignalSettingsForm({
                 </select>
               </label>
               <label>
-                <span className="sig-hint">{copy.settingsDialog.quietTo}</span>
+                <span>{copy.settingsDialog.quietTo}</span>
                 <select
+                  className="sig-input"
                   value={quietEnd}
                   disabled={pending}
                   onChange={(event) => changeQuiet({ end: Number(event.target.value) })}
@@ -370,22 +384,34 @@ function SignalSettingsForm({
               </label>
             </div>
           ) : null}
-          <label className="sig-toggle">
+          <label className="sig-switch-row">
+            <span>{copy.settingsDialog.hidePreview}</span>
             <input
               type="checkbox"
+              role="switch"
+              className="sig-switch"
               checked={hidePreview}
               disabled={pending}
               onChange={(event) => toggleHidePreview(event.target.checked)}
             />
-            <span>{copy.settingsDialog.hidePreview}</span>
           </label>
+        </section>
 
-          <label className="sig-field">
-            <span className="sig-hint">{copy.settingsDialog.phone}</span>
+        <section className="sig-section" aria-labelledby="sig-contact-title">
+          <div className="sig-section-head">
+            <h3 id="sig-contact-title">{copy.settingsDialog.contactTitle}</h3>
+          </div>
+          <div className="sig-field">
+            <label className="sig-label" htmlFor="sig-phone">
+              {copy.settingsDialog.phone}
+            </label>
             <input
+              id="sig-phone"
+              className="sig-input"
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              aria-describedby="sig-phone-hint"
               value={phone}
               onChange={(event) => {
                 setPhone(event.target.value)
@@ -393,69 +419,64 @@ function SignalSettingsForm({
               }}
               placeholder={copy.settingsDialog.phonePlaceholder}
             />
-          </label>
-
+            <p className="sig-quiet" id="sig-phone-hint">
+              {copy.settingsDialog.phoneHint}
+            </p>
+          </div>
           <div className="sig-field">
-            <label className="sig-hint" htmlFor="sig-timezone">
+            <label className="sig-label" htmlFor="sig-timezone">
               {copy.settingsDialog.timezone}
             </label>
-            <input
+            <select
               id="sig-timezone"
+              className="sig-input"
               value={timezone}
-              maxLength={64}
-              onChange={(event) => {
-                setTimezone(event.target.value)
-                setSaved(false)
-              }}
-            />
-            <div className="sig-presets">
+              onChange={(event) => pickZone(event.target.value)}
+            >
+              <optgroup label={copy.settingsDialog.zonesTeam}>
+                {zones.common.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zoneName(zone, copy.cities)}
+                  </option>
+                ))}
+              </optgroup>
+              {zones.rest.length ? (
+                <optgroup label={copy.settingsDialog.zonesAll}>
+                  {zones.rest.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            {timezone !== deviceZone() ? (
               <button
                 type="button"
-                className="sig-preset"
-                onClick={() => {
-                  setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-                  setSaved(false)
-                }}
+                className="sig-text-button"
+                onClick={() => pickZone(deviceZone())}
               >
                 {copy.settingsDialog.useDevice}
               </button>
-              {commonZones.map((zone) => (
-                <button
-                  key={zone}
-                  type="button"
-                  className="sig-preset"
-                  aria-pressed={timezone === zone}
-                  onClick={() => {
-                    setTimezone(zone)
-                    setSaved(false)
-                  }}
-                >
-                  {zone}
-                </button>
-              ))}
-            </div>
+            ) : null}
           </div>
         </section>
+      </div>
 
+      <footer className="sig-sheet-foot">
         {error ? (
           <p className="sig-error" role="alert">
             {error}
           </p>
         ) : null}
-
-        <div className="sig-form-actions">
-          <button type="submit" className="sig-action" data-variant="primary" disabled={pending}>
-            {pending
-              ? copy.settingsDialog.saving
-              : saved
-                ? copy.settingsDialog.saved
-                : copy.settingsDialog.save}
-          </button>
-          <button type="button" className="sig-ghost" onClick={onClose}>
-            {copy.common.close}
-          </button>
-        </div>
-      </form>
-    </>
+        <button type="submit" className="sig-cta sig-cta-lg" disabled={pending}>
+          {pending
+            ? copy.settingsDialog.saving
+            : saved
+              ? copy.settingsDialog.saved
+              : copy.settingsDialog.save}
+        </button>
+      </footer>
+    </form>
   )
 }
