@@ -14,7 +14,8 @@ export const SIGNAL_EFFECTIVE_STATUSES = [
 ] as const
 export const SIGNAL_TO_KINDS = ["user", "group"] as const
 export const SIGNAL_ROUTING_MODES = ["unicast", "anycast", "multicast"] as const
-export const SIGNAL_VIAS = ["web", "cli", "tui", "mcp"] as const
+export const SIGNAL_INPUT_VIAS = ["web", "cli", "tui", "mcp"] as const
+export const SIGNAL_VIAS = ["web", "cli", "tui", "mcp", "system"] as const
 export const SIGNAL_ACTIONS = ["ack", "pass", "take", "done", "object", "cancel", "assign"] as const
 export const SIGNAL_EVENT_KINDS = [
   "created",
@@ -45,6 +46,7 @@ export const signalStatusSchema = z.enum(SIGNAL_STATUSES)
 export const signalEffectiveStatusSchema = z.enum(SIGNAL_EFFECTIVE_STATUSES)
 export const signalToKindSchema = z.enum(SIGNAL_TO_KINDS)
 export const signalRoutingModeSchema = z.enum(SIGNAL_ROUTING_MODES)
+export const signalInputViaSchema = z.enum(SIGNAL_INPUT_VIAS)
 export const signalViaSchema = z.enum(SIGNAL_VIAS)
 export const signalActionSchema = z.enum(SIGNAL_ACTIONS)
 export const signalEventKindSchema = z.enum(SIGNAL_EVENT_KINDS)
@@ -217,7 +219,7 @@ export const createSignalRequestSchema = z.object({
   body: z.string().trim().max(4000).nullable().optional(),
   sourceUrl: signalHttpUrlSchema.nullable().optional(),
   dueAt: z.string().datetime(),
-  via: signalViaSchema.default("web"),
+  via: signalInputViaSchema.default("web"),
 })
 
 export const createSignalResponseSchema = z.object({
@@ -232,7 +234,7 @@ export const respondSignalRequestSchema = z.object({
   note: z.string().trim().max(1000).nullable().optional(),
   leaseUntil: z.string().datetime().nullable().optional(),
   assignToHandle: signalHandleSchema.nullable().optional(),
-  via: signalViaSchema.default("web"),
+  via: signalInputViaSchema.default("web"),
 })
 
 export const respondSignalResponseSchema = z.object({
@@ -242,7 +244,7 @@ export const respondSignalResponseSchema = z.object({
 })
 
 export const seenSignalRequestSchema = z.object({
-  via: signalViaSchema.default("web"),
+  via: signalInputViaSchema.default("web"),
 })
 
 export const seenSignalResponseSchema = z.object({
@@ -368,7 +370,7 @@ export const publishSignalMeetingRequestSchema = z.object({
   transcript: z.string().trim().max(400_000).nullable().optional(),
   notify: z.boolean().default(true),
   dueHours: z.number().int().min(1).max(168).default(72),
-  via: signalViaSchema.default("cli"),
+  via: signalInputViaSchema.default("cli"),
 })
 
 export const publishSignalMeetingResponseSchema = z.object({

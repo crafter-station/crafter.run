@@ -4,6 +4,10 @@ import { getTableConfig } from "drizzle-orm/pg-core"
 import {
   hotReloadPrints,
   hotReloadTourVotes,
+  launchEvents,
+  launchSignals,
+  launchSyncRuns,
+  launches,
   members,
   rateLimits,
   signalEvents,
@@ -132,5 +136,49 @@ test("Crafter Signals tables enforce scope, ask, status, and cascade constraints
   expect(eventConfig.indexes.map((i) => i.config.name)).toContain("signal_events_seen_unique_idx")
   expect(eventConfig.checks.map((c) => c.name)).toEqual(
     expect.arrayContaining(["signal_events_kind_check", "signal_events_via_check"]),
+  )
+})
+
+test("Crafter Launches tables enforce status, URL, dedup and cascade invariants", () => {
+  const launchConfig = getTableConfig(launches)
+  expect(launchConfig.indexes.map((i) => i.config.name)).toEqual(
+    expect.arrayContaining([
+      "launches_slug_idx",
+      "launches_luma_event_id_idx",
+      "launches_status_launch_at_idx",
+    ]),
+  )
+  expect(launchConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "launches_slug_check",
+      "launches_status_check",
+      "launches_published_check",
+      "launches_url_check",
+      "launches_timing_check",
+    ]),
+  )
+  expect(launchConfig.foreignKeys[0]?.onDelete).toBe("set null")
+
+  const eventConfig = getTableConfig(launchEvents)
+  expect(eventConfig.foreignKeys[0]?.onDelete).toBe("cascade")
+  expect(eventConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining(["launch_events_kind_check", "launch_events_via_check"]),
+  )
+
+  const signalLinkConfig = getTableConfig(launchSignals)
+  expect(signalLinkConfig.primaryKeys[0]?.columns.map((c) => c.name)).toEqual([
+    "launch_id",
+    "milestone",
+    "discriminator",
+  ])
+  expect(signalLinkConfig.foreignKeys.every((fk) => fk.onDelete === "cascade")).toBe(true)
+
+  const syncConfig = getTableConfig(launchSyncRuns)
+  expect(syncConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "launch_sync_runs_trigger_check",
+      "launch_sync_runs_status_check",
+      "launch_sync_runs_source_check",
+    ]),
   )
 })

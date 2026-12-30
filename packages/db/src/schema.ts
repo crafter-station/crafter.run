@@ -12,6 +12,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   foreignKey,
   index,
   doublePrecision,
@@ -999,7 +1000,7 @@ export const signalEvents = pgTable(
       "signal_events_kind_check",
       sql`${table.kind} in ('created', 'seen', 'ack', 'pass', 'take', 'done', 'object', 'cancel', 'assign', 'expired')`,
     ),
-    check("signal_events_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp')`),
+    check("signal_events_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp', 'system')`),
   ],
 )
 
@@ -1054,5 +1055,191 @@ export const signalNotificationLog = pgTable(
       sql`${table.kind} in ('direct_created', 'multicast_created', 'rescue_24h', 'deadline_6h', 'author_alert')`,
     ),
     check("signal_notification_log_channel_check", sql`${table.channel} in ('push', 'email')`),
+  ],
+)
+
+/** Canonical Crafter Station product launches shared between Signals and LaunchCard. */
+export const launches = pgTable(
+  "launches",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    status: text("status").default("draft").notNull(),
+    origin: text("origin").default("manual").notNull(),
+    targetDate: date("target_date", { mode: "string" }),
+    launchAt: timestamp("launch_at", { withTimezone: true, mode: "string" }),
+    eventAt: timestamp("event_at", { withTimezone: true, mode: "string" }),
+    eventUrl: text("event_url"),
+    lumaEventId: text("luma_event_id"),
+    logoUrl: text("logo_url"),
+    coverUrl: text("cover_url"),
+    accentColor: text("accent_color"),
+    taglineEs: text("tagline_es"),
+    taglineEn: text("tagline_en"),
+    descriptionEs: text("description_es"),
+    descriptionEn: text("description_en"),
+    websiteUrl: text("website_url"),
+    teaserUrl: text("teaser_url"),
+    productHuntUrl: text("product_hunt_url"),
+    repoUrl: text("repo_url"),
+    teaserDays: integer("teaser_days"),
+    recapHours: integer("recap_hours"),
+    priority: integer("priority").default(0).notNull(),
+    ownerId: text("owner_id"),
+    makerName: text("maker_name"),
+    notes: text("notes"),
+    shipId: uuid("ship_id").references(() => ships.id, { onDelete: "set null" }),
+    shipLinkMode: text("ship_link_mode"),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "string" }),
+    publishedBy: text("published_by"),
+    droppedAt: timestamp("dropped_at", { withTimezone: true, mode: "string" }),
+    dropReason: text("drop_reason"),
+    version: integer("version").default(1).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("launches_slug_idx").on(table.slug),
+    uniqueIndex("launches_luma_event_id_idx")
+      .on(table.lumaEventId)
+      .where(sql`${table.lumaEventId} is not null`),
+    index("launches_status_launch_at_idx").on(table.status, table.launchAt),
+    check(
+      "launches_slug_check",
+      sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${table.slug}) between 2 and 60`,
+    ),
+    check("launches_name_check", sql`char_length(trim(${table.name})) between 1 and 80`),
+    check(
+      "launches_status_check",
+      sql`${table.status} in ('draft', 'published', 'paused', 'dropped')`,
+    ),
+    check("launches_origin_check", sql`${table.origin} in ('manual', 'cli', 'luma', 'launchcard')`),
+    check(
+      "launches_published_check",
+      sql`${table.status} <> 'published' or (${table.targetDate} is not null and ${table.launchAt} is not null and ${table.publishedAt} is not null and ${table.taglineEs} is not null)`,
+    ),
+    check(
+      "launches_dropped_check",
+      sql`${table.status} <> 'dropped' or ${table.droppedAt} is not null`,
+    ),
+    check(
+      "launches_accent_check",
+      sql`${table.accentColor} is null or ${table.accentColor} ~ '^#[0-9a-f]{6}$'`,
+    ),
+    check(
+      "launches_tagline_check",
+      sql`coalesce(char_length(${table.taglineEs}), 0) <= 140 and coalesce(char_length(${table.taglineEn}), 0) <= 140`,
+    ),
+    check(
+      "launches_description_check",
+      sql`coalesce(char_length(${table.descriptionEs}), 0) <= 600 and coalesce(char_length(${table.descriptionEn}), 0) <= 600`,
+    ),
+    check(
+      "launches_url_check",
+      sql`(${table.websiteUrl} is null or ${table.websiteUrl} ~ '^https://') and (${table.teaserUrl} is null or ${table.teaserUrl} ~ '^https://') and (${table.productHuntUrl} is null or ${table.productHuntUrl} ~ '^https://(www\\.)?producthunt\\.com/') and (${table.repoUrl} is null or ${table.repoUrl} ~ '^https://') and (${table.eventUrl} is null or ${table.eventUrl} ~ '^https://luma\\.com/[a-z0-9-]+$') and (${table.logoUrl} is null or ${table.logoUrl} ~ '^https://') and (${table.coverUrl} is null or ${table.coverUrl} ~ '^https://')`,
+    ),
+    check(
+      "launches_timing_check",
+      sql`(${table.teaserDays} is null or ${table.teaserDays} between 0 and 60) and (${table.recapHours} is null or ${table.recapHours} between 0 and 720) and ${table.priority} between 0 and 100`,
+    ),
+    check(
+      "launches_ship_mode_check",
+      sql`${table.shipLinkMode} is null or ${table.shipLinkMode} in ('auto', 'manual')`,
+    ),
+    check("launches_notes_check", sql`coalesce(char_length(${table.notes}), 0) <= 2000`),
+    check("launches_drop_reason_check", sql`coalesce(char_length(${table.dropReason}), 0) <= 500`),
+  ],
+)
+
+/** Append-only audit log of launch lifecycle, sync and purge events. */
+export const launchEvents = pgTable(
+  "launch_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    launchId: text("launch_id")
+      .notNull()
+      .references(() => launches.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").notNull(),
+    kind: text("kind").notNull(),
+    via: text("via").default("web").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("launch_events_launch_created_idx").on(table.launchId, table.createdAt),
+    check(
+      "launch_events_kind_check",
+      sql`${table.kind} in ('created', 'updated', 'published', 'paused', 'dropped', 'restored', 'luma_synced', 'ship_linked', 'purge_sent', 'purge_failed')`,
+    ),
+    check("launch_events_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp', 'system')`),
+  ],
+)
+
+/** Deduplication link between a launch milestone and its emitted coordination signal. */
+export const launchSignals = pgTable(
+  "launch_signals",
+  {
+    launchId: text("launch_id")
+      .notNull()
+      .references(() => launches.id, { onDelete: "cascade" }),
+    milestone: text("milestone").notNull(),
+    discriminator: text("discriminator").default("").notNull(),
+    signalId: text("signal_id")
+      .notNull()
+      .references(() => signals.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "launch_signals_pk",
+      columns: [table.launchId, table.milestone, table.discriminator],
+    }),
+    uniqueIndex("launch_signals_signal_idx").on(table.signalId),
+    check(
+      "launch_signals_milestone_check",
+      sql`${table.milestone} in ('launch_day', 'ship', 'drift')`,
+    ),
+  ],
+)
+
+/** Auditable history of cron and manual launch sync runs. */
+export const launchSyncRuns = pgTable(
+  "launch_sync_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    trigger: text("trigger").notNull(),
+    actorId: text("actor_id"),
+    startedAt: timestamp("started_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true, mode: "string" }),
+    status: text("status").notNull(),
+    lumaStatus: text("luma_status").notNull(),
+    launchcardStatus: text("launchcard_status").notNull(),
+    counts: jsonb("counts").$type<Record<string, number>>().default({}).notNull(),
+    signalsEmitted: integer("signals_emitted").default(0).notNull(),
+    error: text("error"),
+  },
+  (table) => [
+    index("launch_sync_runs_started_idx").on(table.startedAt),
+    check("launch_sync_runs_trigger_check", sql`${table.trigger} in ('cron', 'manual')`),
+    check(
+      "launch_sync_runs_status_check",
+      sql`${table.status} in ('ok', 'partial', 'failed', 'dry_run')`,
+    ),
+    check(
+      "launch_sync_runs_source_check",
+      sql`${table.lumaStatus} in ('ok', 'http_error', 'timeout', 'too_large', 'schema_error', 'config_error', 'skipped') and ${table.launchcardStatus} in ('ok', 'http_error', 'timeout', 'too_large', 'schema_error', 'config_error', 'skipped')`,
+    ),
+    check("launch_sync_runs_error_check", sql`coalesce(char_length(${table.error}), 0) <= 500`),
   ],
 )
