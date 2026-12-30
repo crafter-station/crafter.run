@@ -890,7 +890,14 @@ export const teamMemberships = pgTable(
     role: text("role").notNull(),
     scopes: jsonb("scopes").$type<string[]>().default([]).notNull(),
     phoneE164: text("phone_e164"),
+    email: text("email"),
     timezone: text("timezone").default("America/Lima").notNull(),
+    emailMode: text("email_mode").default("digest").notNull(),
+    quietHoursEnabled: boolean("quiet_hours_enabled").default(true).notNull(),
+    quietStartHour: integer("quiet_start_hour").default(22).notNull(),
+    quietEndHour: integer("quiet_end_hour").default(8).notNull(),
+    hidePushPreview: boolean("hide_push_preview").default(false).notNull(),
+    lastDigestDate: text("last_digest_date"),
     active: boolean("active").default(true).notNull(),
     lastCursorSeq: bigint("last_cursor_seq", { mode: "number" }).default(0).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
@@ -907,6 +914,14 @@ export const teamMemberships = pgTable(
     check(
       "team_memberships_crew_scope_check",
       sql`${table.role} = 'core' or not (${table.scopes} @> '["core"]'::jsonb)`,
+    ),
+    check(
+      "team_memberships_email_mode_check",
+      sql`${table.emailMode} in ('digest', 'immediate', 'off')`,
+    ),
+    check(
+      "team_memberships_quiet_hours_check",
+      sql`${table.quietStartHour} between 0 and 23 and ${table.quietEndHour} between 0 and 23`,
     ),
   ],
 )
@@ -985,5 +1000,59 @@ export const signalEvents = pgTable(
       sql`${table.kind} in ('created', 'seen', 'ack', 'pass', 'take', 'done', 'object', 'cancel', 'assign', 'expired')`,
     ),
     check("signal_events_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp')`),
+  ],
+)
+
+/** Web Push (VAPID) subscriptions per Crafter Signals team member. */
+export const signalPushSubscriptions = pgTable(
+  "signal_push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    clerkUserId: text("clerk_user_id")
+      .notNull()
+      .references(() => teamMemberships.clerkUserId, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "string" }),
+  },
+  (table) => [
+    uniqueIndex("signal_push_subscriptions_endpoint_idx").on(table.endpoint),
+    index("signal_push_subscriptions_user_idx").on(table.clerkUserId),
+  ],
+)
+
+/** Deduplication log for Crafter Signals push and email reminders. */
+export const signalNotificationLog = pgTable(
+  "signal_notification_log",
+  {
+    id: text("id").primaryKey(),
+    signalId: text("signal_id")
+      .notNull()
+      .references(() => signals.id, { onDelete: "cascade" }),
+    recipientId: text("recipient_id")
+      .notNull()
+      .references(() => teamMemberships.clerkUserId, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    channel: text("channel").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("signal_notification_log_dedup_idx").on(
+      table.signalId,
+      table.recipientId,
+      table.kind,
+      table.channel,
+    ),
+    index("signal_notification_log_signal_idx").on(table.signalId),
+    check(
+      "signal_notification_log_kind_check",
+      sql`${table.kind} in ('direct_created', 'multicast_created', 'rescue_24h', 'deadline_6h', 'author_alert')`,
+    ),
+    check("signal_notification_log_channel_check", sql`${table.channel} in ('push', 'email')`),
   ],
 )
