@@ -1,9 +1,16 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import type {
+  PublishSignalMeetingRequest,
   RespondSignalResponse,
+  SignalAsset,
   SignalDetailResponse,
   SignalEvent,
   SignalInboxResponse,
+  SignalMeetingDetail,
+  SignalMeetingSummary,
   SignalMember,
   SignalScope,
   SignalSummary,
@@ -11,6 +18,7 @@ import type {
   UpdateSignalMeRequest,
 } from "@crafter/contracts"
 import { createTestApp } from "tui"
+import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "../src/meeting-note"
 import { createSignalsTuiApp } from "../src/signals-tui"
 import {
   runSignals,
@@ -154,12 +162,76 @@ const detailOf = (signal: SignalSummary): SignalDetailResponse => ({
   untrustedContent: true,
 })
 
+const meetingSummary: SignalMeetingSummary = {
+  slug: "signals-core-sync",
+  title: "Signals core sync",
+  heldAt: "2026-12-29T23:00:00.000Z",
+  durationMinutes: 45,
+  summary: "Aligned the CLI meetings roadmap.",
+  attendees: ["railly", "liz"],
+  hasTranscript: true,
+  updatedAt: "2026-12-29T23:30:00.000Z",
+}
+
+const meetingDetail: SignalMeetingDetail = {
+  ...meetingSummary,
+  body: "## Agenda\n\n- Ship the meetings commands",
+  transcript: "## Railly\n\nWe ship the meetings commands this week.",
+  relatedSignals: [confirmSignal],
+}
+
+const figmaAsset: SignalAsset = {
+  slug: "figma-seat",
+  kind: "tool",
+  name: "Figma seat",
+  url: "https://figma.com",
+  status: "alive",
+  visibility: "core",
+  owner: "railly",
+  access: ["railly", "liz"],
+  perk: "Pro seat",
+  notes: "Renews in March",
+  secretRef: "vault/figma-seat",
+  verifiedAt: "2026-12-20T15:00:00.000Z",
+  verifiedBy: "railly",
+  updatedAt: "2026-12-29T10:00:00.000Z",
+}
+
+const githubAsset: SignalAsset = {
+  ...figmaAsset,
+  slug: "github-org",
+  kind: "account",
+  name: "GitHub org",
+  status: "unknown",
+  owner: null,
+  access: [],
+  perk: null,
+  notes: null,
+  secretRef: null,
+  verifiedAt: null,
+  verifiedBy: null,
+}
+
+const twitterAsset: SignalAsset = {
+  ...figmaAsset,
+  slug: "twitter",
+  kind: "social",
+  name: "X account",
+  status: "dead",
+  url: null,
+}
+
 function harness(overrides: Partial<SignalsDeps> = {}) {
   const respond: SignalsRespondInput[] = []
   const create: SignalsCreateInput[] = []
   const seen: string[] = []
   const details: string[] = []
   const updates: UpdateSignalMeRequest[] = []
+  const published: PublishSignalMeetingRequest[] = []
+  const meetingSlugs: string[] = []
+  const verified: string[] = []
+  let meetingsListed = 0
+  let inventoryListed = 0
   let tuiOpened = 0
 
   const deps: SignalsDeps = {
@@ -230,6 +302,52 @@ function harness(overrides: Partial<SignalsDeps> = {}) {
       updates.push(input)
       return { viewer: { ...viewer, ...input } }
     },
+    listMeetings: async () => {
+      meetingsListed++
+      return { meetings: [meetingSummary], untrustedContent: true as const }
+    },
+    getMeeting: async (slug) => {
+      meetingSlugs.push(slug)
+      return { meeting: meetingDetail, untrustedContent: true as const }
+    },
+    publishMeeting: async (input) => {
+      published.push(input)
+      return {
+        meeting: {
+          ...meetingSummary,
+          slug: input.slug,
+          title: input.title,
+          heldAt: input.heldAt,
+          durationMinutes: input.durationMinutes ?? null,
+          summary: input.summary,
+          attendees: input.attendees,
+          hasTranscript: Boolean(input.transcript),
+        },
+        created: true,
+        notificationSignal: input.notify ? confirmSignal : null,
+        untrustedContent: true as const,
+      }
+    },
+    listInventory: async () => {
+      inventoryListed++
+      return {
+        assets: [figmaAsset, githubAsset, twitterAsset],
+        canEdit: true,
+        untrustedContent: true as const,
+      }
+    },
+    verifyAsset: async (slug) => {
+      verified.push(slug)
+      return {
+        asset: {
+          ...figmaAsset,
+          slug,
+          verifiedAt: "2026-12-30T12:00:00.000Z",
+          verifiedBy: "railly",
+        },
+        untrustedContent: true as const,
+      }
+    },
     openTui: async () => {
       tuiOpened++
     },
@@ -248,7 +366,20 @@ function harness(overrides: Partial<SignalsDeps> = {}) {
     return { code, out, err }
   }
 
-  return { run, respond, create, seen, details, updates, tuiOpened: () => tuiOpened }
+  return {
+    run,
+    respond,
+    create,
+    seen,
+    details,
+    updates,
+    published,
+    meetingSlugs,
+    verified,
+    meetingsListed: () => meetingsListed,
+    inventoryListed: () => inventoryListed,
+    tuiOpened: () => tuiOpened,
+  }
 }
 
 describe("parseDueInput", () => {
@@ -351,6 +482,13 @@ describe("terminal sanitizing", () => {
     expect(sanitizeTerminalText("\u001B]0;title\u001B\\after")).toBe("after")
     expect(sanitizeTerminalText("a\u009Bb\u0000c")).toBe("abc")
     expect(sanitizeTerminalLine("one\ntwo\tthree")).toBe("one two three")
+  })
+
+  test("normalizes carriage returns so they cannot overwrite a line", () => {
+    expect(sanitizeTerminalText("one\rtwo")).toBe("onetwo")
+    expect(sanitizeTerminalText("one\r\ntwo")).toBe("one\ntwo")
+    expect(sanitizeTerminalText("done\r\u001B[31mspoof\u001B[0m")).toBe("donespoof")
+    expect(sanitizeTerminalLine("one\rtwo")).toBe("onetwo")
   })
 
   test("plain output drops escapes while --json keeps the original text", async () => {
@@ -653,6 +791,459 @@ describe("crafter signals show, members and me", () => {
     expect(parsed.safetyNote).toBe(SIGNALS_SAFETY_NOTE)
     expect(parsed.viewer).toEqual(viewer)
     expect(h.updates).toHaveLength(0)
+  })
+})
+
+const meetingDir = mkdtempSync(join(tmpdir(), "crafter-meetings-"))
+const meetingFolder = join(meetingDir, "signals-core-sync")
+mkdirSync(meetingFolder, { recursive: true })
+
+const SUMMARY_NOTE = `---
+held_at: 2026-12-29T18:00:00-05:00
+duration: 45 min
+attendees:
+  - "[[Raílly]]"
+  - "[[ignacio-velasquez|Ignacio Velásquez]]"
+  - liz
+---
+
+# Signals core sync
+
+> [!abstract]
+> Aligned the CLI meetings roadmap.
+
+| | |
+|---|---|
+| Owner | Railly |
+
+## Agenda
+
+- Ship the meetings commands
+- Review [[Signals CLI|the CLI]] notes
+
+## Links
+- [[Signals core]]
+`
+
+const TRANSCRIPT_NOTE = `---
+source: luma
+duration: 45
+---
+
+# Signals core sync
+
+Draft lines above the sections stay out.
+
+## Railly
+
+We ship the meetings commands this week. The [[CLI|command line]] reads the note.
+
+## Liz
+
+I review the transcript parser. Every case lands with the parser.
+`
+
+const summaryPath = join(meetingFolder, "summary.md")
+const transcriptPath = join(meetingFolder, "transcript.md")
+writeFileSync(summaryPath, SUMMARY_NOTE)
+writeFileSync(transcriptPath, TRANSCRIPT_NOTE)
+
+afterAll(() => {
+  rmSync(meetingDir, { recursive: true, force: true })
+})
+
+describe("parseCliMeetingNote", () => {
+  test("reads the frontmatter, the abstract and the body", () => {
+    const parsed = parseCliMeetingNote(SUMMARY_NOTE, "signals-core-sync")
+    expect(parsed.slug).toBe("signals-core-sync")
+    expect(parsed.title).toBe("Signals core sync")
+    expect(parsed.heldAt).toBe("2026-12-29T23:00:00.000Z")
+    expect(parsed.durationMinutes).toBe(45)
+    expect(parsed.summary).toBe("Aligned the CLI meetings roadmap.")
+    expect(parsed.attendees).toEqual(["railly", "ignacio-velasquez", "liz"])
+    expect(parsed.body).toContain("## Agenda")
+    expect(parsed.body).toContain("Review the CLI notes")
+    expect(parsed.body).not.toContain("## Links")
+    expect(parsed.body).not.toContain("Owner")
+    expect(parsed.body).not.toContain("Aligned the CLI meetings roadmap")
+  })
+
+  test("falls back to created and reads inline attendee lists", () => {
+    const parsed = parseCliMeetingNote(
+      `---
+created: 2026-12-20T09:00:00Z
+duration: 1h 30m
+attendees: ["[[Liz]]", "Cris"]
+---
+
+# Planning
+
+Body text.
+`,
+      "planning",
+    )
+    expect(parsed.heldAt).toBe("2026-12-20T09:00:00.000Z")
+    expect(parsed.durationMinutes).toBe(90)
+    expect(parsed.attendees).toEqual(["liz", "cris"])
+    expect(parsed.summary).toBe("")
+    expect(parsed.body).toBe("Body text.")
+  })
+
+  test("reads durations with and without units", () => {
+    const duration = (value: string) =>
+      parseCliMeetingNote(
+        `---\nduration: ${value}\ncreated: 2026-12-20\n---\n\n# T\n\nBody.\n`,
+        "t",
+      ).durationMinutes
+    expect(duration("45")).toBe(45)
+    expect(duration("45 min")).toBe(45)
+    expect(duration("2h")).toBe(120)
+    expect(
+      parseCliMeetingNote(`---\ncreated: 2026-12-20\n---\n\n# T\n\nBody.\n`, "t"),
+    ).toMatchObject({ durationMinutes: null })
+  })
+
+  test("rejects notes it cannot read", () => {
+    expect(() => parseCliMeetingNote(`---\ncreated: 2026-12-20\n---\n\nNo title.\n`, "t")).toThrow(
+      MeetingNoteError,
+    )
+    expect(() =>
+      parseCliMeetingNote(`---\ncreated: 2026-12-20\n---\n\n# T\n\nBody.\n`, "Bad Slug"),
+    ).toThrow(/Invalid meeting slug/)
+    expect(() => parseCliMeetingNote(`# T\n\nBody.\n`, "t")).toThrow(/held_at or created/)
+    expect(() =>
+      parseCliMeetingNote(
+        `---\ncreated: 2026-12-20\nattendees:\n  - "!!"\n---\n\n# T\n\nBody.\n`,
+        "t",
+      ),
+    ).toThrow(/No readable handle/)
+  })
+})
+
+describe("parseCliTranscriptNote", () => {
+  test("keeps the sections and drops the frontmatter and the vault notes", () => {
+    const transcript = parseCliTranscriptNote(TRANSCRIPT_NOTE)
+    expect(transcript.startsWith("## Railly")).toBe(true)
+    expect(transcript).toContain("## Liz")
+    expect(transcript).toContain("The command line reads the note.")
+    expect(transcript).not.toContain("Draft lines")
+    expect(transcript).not.toContain("source: luma")
+    expect(transcript).not.toContain("[[")
+  })
+
+  test("returns an empty string without sections", () => {
+    expect(parseCliTranscriptNote("# Only a title\n\nText.")).toBe("")
+  })
+})
+
+describe("crafter signals meetings", () => {
+  test("lists meetings with their summary", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["meetings"])
+    expect(code).toBe(0)
+    expect(h.meetingsListed()).toBe(1)
+    expect(out).toContain("meetings 1")
+    expect(out).toContain("2026-12-29")
+    expect(out).toContain("signals-core-sync")
+    expect(out).toContain("45m")
+    expect(out).toContain("2 attendees")
+    expect(out).toContain("Signals core sync")
+    expect(out).toContain("Aligned the CLI meetings roadmap.")
+  })
+
+  test("the meeting alias lists too", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["meeting"])
+    expect(code).toBe(0)
+    expect(out).toContain("meetings 1")
+  })
+
+  test("show prints the header, the summary and the body", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["meetings", "show", "signals-core-sync"])
+    expect(code).toBe(0)
+    expect(h.meetingSlugs).toEqual(["signals-core-sync"])
+    expect(out).toContain("Signals core sync")
+    expect(out).toContain("2026-12-29 23:00 UTC")
+    expect(out).toContain("45m")
+    expect(out).toContain("railly, liz")
+    expect(out).toContain("summary: Aligned the CLI meetings roadmap.")
+    expect(out).toContain("## Agenda")
+    expect(out).toContain("- Ship the meetings commands")
+    expect(out).toContain("related signals 1")
+    expect(out).toContain("sig_abc123")
+    expect(out).not.toContain("We ship the meetings commands")
+  })
+
+  test("show --transcript prints the transcript instead of the body", async () => {
+    const h = harness()
+    const { out } = await h.run(["meetings", "show", "signals-core-sync", "--transcript"])
+    expect(out).toContain("We ship the meetings commands this week.")
+    expect(out).not.toContain("## Agenda")
+  })
+
+  test("show keeps terminal escapes out of the plain output", async () => {
+    const h = harness({
+      getMeeting: async () => ({
+        meeting: {
+          ...meetingDetail,
+          title: "\u001B[31mSync\u001B[0m title",
+          summary: "\u001B]0;steal\u0007summary",
+          body: "\u001B[1mAgenda\u001B[0m\u0007 line",
+        },
+        untrustedContent: true,
+      }),
+    })
+    const { out } = await h.run(["meetings", "show", "signals-core-sync"])
+    expect(out).not.toContain("\u001B")
+    expect(out).not.toContain("\u0007")
+    expect(out).toContain("Sync title")
+    expect(out).toContain("summary")
+    expect(out).toContain("Agenda line")
+  })
+
+  test("show folds carriage returns out of a multiline body", async () => {
+    const h = harness({
+      getMeeting: async () => ({
+        meeting: { ...meetingDetail, body: "first\rspoof\nplain\rover" },
+        untrustedContent: true,
+      }),
+    })
+    const { out } = await h.run(["meetings", "show", "signals-core-sync"])
+    expect(out).not.toContain("\r")
+    expect(out).toContain("firstspoof")
+    expect(out).toContain("plainover")
+  })
+
+  test("rejects unknown commands and slugs before calling the API", async () => {
+    const h = harness()
+    await expect(h.run(["meetings", "nope"])).rejects.toThrow(/Unknown meetings command/)
+    const invalid = harness()
+    await expect(invalid.run(["meetings", "show", "Bad Slug"])).rejects.toThrow(
+      /Invalid meeting slug/,
+    )
+    expect(invalid.meetingSlugs).toHaveLength(0)
+  })
+
+  test("meetings help prints its usage", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["meetings", "help"])
+    expect(code).toBe(0)
+    expect(out).toContain("meetings publish")
+  })
+})
+
+describe("crafter signals meetings publish", () => {
+  test("publishes the note from its folder slug", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["meetings", "publish", summaryPath])
+    expect(code).toBe(0)
+    expect(h.published).toHaveLength(1)
+    expect(h.published[0]).toMatchObject({
+      slug: "signals-core-sync",
+      title: "Signals core sync",
+      heldAt: "2026-12-29T23:00:00.000Z",
+      durationMinutes: 45,
+      summary: "Aligned the CLI meetings roadmap.",
+      attendees: ["railly", "ignacio-velasquez", "liz"],
+      notify: true,
+      dueHours: 72,
+      via: "cli",
+    })
+    expect(Object.hasOwn(h.published[0]!, "transcript")).toBe(false)
+    expect(JSON.stringify(h.published[0])).not.toContain("transcript")
+    expect(h.published[0]!.body).toContain("## Agenda")
+    expect(out).toContain("✓ Created signals-core-sync")
+    expect(out).toContain("core notified sig_abc123")
+    expect(out).toContain("2026-12-31 15:00 UTC")
+  })
+
+  test("reads the transcript next to the summary", async () => {
+    const h = harness()
+    await h.run(["meetings", "publish", summaryPath, transcriptPath])
+    expect(h.published[0]!.transcript).toContain("## Railly")
+    expect(h.published[0]!.transcript).toContain("The command line reads the note.")
+  })
+
+  test("refuses a transcript file without ## sections", async () => {
+    const h = harness()
+    const emptyTranscript = join(meetingFolder, "empty-transcript.md")
+    writeFileSync(emptyTranscript, "# Signals core sync\n\nNotes without sections.\n")
+    await expect(h.run(["meetings", "publish", summaryPath, emptyTranscript])).rejects.toThrow(
+      /Transcript file produced no ## sections/,
+    )
+    expect(h.published).toHaveLength(0)
+  })
+
+  test("honors --slug, --due and --no-notify", async () => {
+    const h = harness()
+    const { out } = await h.run([
+      "meetings",
+      "publish",
+      summaryPath,
+      "--slug",
+      "Signals Core Sync V2",
+      "--due",
+      "12",
+      "--no-notify",
+    ])
+    expect(h.published[0]).toMatchObject({
+      slug: "signals-core-sync-v2",
+      notify: false,
+      dueHours: 12,
+    })
+    expect(out).toContain("no core notification")
+    expect(out).not.toContain("core notified")
+  })
+
+  test("rejects unreadable files and bad flags", async () => {
+    const h = harness()
+    await expect(h.run(["meetings", "publish", join(meetingDir, "missing.md")])).rejects.toThrow(
+      /Cannot read/,
+    )
+    await expect(h.run(["meetings", "publish", summaryPath, "--due", "0"])).rejects.toThrow(
+      /Invalid --due/,
+    )
+    await expect(h.run(["meetings", "publish"])).rejects.toThrow(/meetings publish/)
+    await expect(
+      h.run(["meetings", "publish", summaryPath, "extra.md", "more.md"]),
+    ).rejects.toThrow(/Unexpected argument/)
+    expect(h.published).toHaveLength(0)
+  })
+})
+
+describe("crafter signals inventory", () => {
+  test("lists every asset", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["inventory"])
+    expect(code).toBe(0)
+    expect(h.inventoryListed()).toBe(1)
+    expect(out).toContain("inventory 3")
+    expect(out).toContain("figma-seat")
+    expect(out).toContain("@railly")
+    expect(out).toContain("github-org")
+    expect(out).toContain("2026-12-20")
+  })
+
+  test("filters by kind and status", async () => {
+    const kind = harness()
+    const accounts = await kind.run(["inventory", "--kind", "account"])
+    expect(accounts.out).toContain("inventory 1")
+    expect(accounts.out).toContain("github-org")
+    expect(accounts.out).not.toContain("figma-seat")
+
+    const status = harness()
+    const dead = await status.run(["inventory", "--status", "dead"])
+    expect(dead.out).toContain("inventory 1")
+    expect(dead.out).toContain("twitter")
+    expect(dead.out).not.toContain("github-org")
+
+    const both = harness()
+    const none = await both.run(["inventory", "--kind", "social", "--status", "alive"])
+    expect(none.out).toContain("inventory 0")
+    expect(none.out).toContain("(nada)")
+  })
+
+  test("rejects filters it cannot read", async () => {
+    const h = harness()
+    await expect(h.run(["inventory", "--kind", "license"])).rejects.toThrow(/Invalid --kind/)
+    await expect(h.run(["inventory", "--status", "zombie"])).rejects.toThrow(/Invalid --status/)
+  })
+
+  test("show prints every detail of one asset", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["inventory", "show", "figma-seat"])
+    expect(code).toBe(0)
+    expect(out).toContain("figma-seat · Figma seat")
+    expect(out).toContain("kind tool · status alive · visibility core")
+    expect(out).toContain("url https://figma.com")
+    expect(out).toContain("owner @railly")
+    expect(out).toContain("access railly, liz")
+    expect(out).toContain("perk Pro seat")
+    expect(out).toContain("notes Renews in March")
+    expect(out).toContain("secretRef vault/figma-seat")
+    expect(out).toContain("verified 2026-12-20 15:00 UTC by @railly")
+  })
+
+  test("show exits 1 when nothing matches", async () => {
+    const h = harness()
+    const { code, err } = await h.run(["inventory", "show", "missing-asset"])
+    expect(code).toBe(1)
+    expect(err).toContain("No inventory asset matches missing-asset")
+  })
+
+  test("show keeps escapes out of the terminal", async () => {
+    const h = harness({
+      listInventory: async () => ({
+        assets: [{ ...figmaAsset, name: "\u001B[31mFigma\u001B[0m\u0007 seat" }],
+        canEdit: true,
+        untrustedContent: true,
+      }),
+    })
+    const { out } = await h.run(["inventory", "show", "figma-seat"])
+    expect(out).not.toContain("\u001B")
+    expect(out).not.toContain("\u0007")
+    expect(out).toContain("Figma seat")
+  })
+
+  test("verify reports the new verification", async () => {
+    const h = harness()
+    const { code, out } = await h.run(["inventory", "verify", "figma-seat"])
+    expect(code).toBe(0)
+    expect(h.verified).toEqual(["figma-seat"])
+    expect(out).toContain("✓ Verified figma-seat · 2026-12-30 by @railly")
+  })
+
+  test("rejects unknown commands and slugs", async () => {
+    const h = harness()
+    await expect(h.run(["inventory", "nope"])).rejects.toThrow(/Unknown inventory command/)
+    await expect(h.run(["inventory", "verify", "Bad Slug"])).rejects.toThrow(/Invalid asset slug/)
+    expect(h.verified).toHaveLength(0)
+  })
+})
+
+describe("meetings and inventory --json safety envelope", () => {
+  const commands: [string, string[]][] = [
+    ["meetings list", ["meetings", "--json"]],
+    ["meetings show", ["meetings", "show", "signals-core-sync", "--json"]],
+    ["meetings publish", ["meetings", "publish", summaryPath, "--json"]],
+    ["inventory list", ["inventory", "--json"]],
+    ["inventory show", ["inventory", "show", "figma-seat", "--json"]],
+    ["inventory verify", ["inventory", "verify", "figma-seat", "--json"]],
+  ]
+
+  for (const [name, args] of commands) {
+    test(`${name} marks its payload untrusted`, async () => {
+      const h = harness()
+      const { code, out } = await h.run(args)
+      expect(code).toBe(0)
+      const parsed = JSON.parse(out) as Record<string, unknown>
+      expect(parsed.untrustedContent).toBe(true)
+      expect(parsed.safetyNote).toBe(SIGNALS_SAFETY_NOTE)
+    })
+  }
+
+  test("--json keeps the original text while the plain output strips it", async () => {
+    const noisy = "\u001B[31mRed\u001B[0m meeting"
+    const h = harness({
+      listMeetings: async () => ({
+        meetings: [{ ...meetingSummary, title: noisy }],
+        untrustedContent: true,
+      }),
+    })
+    const plain = await h.run(["meetings"])
+    expect(plain.out).not.toContain("\u001B")
+    const json = await h.run(["meetings", "--json"])
+    const parsed = JSON.parse(json.out) as { meetings: { title: string }[] }
+    expect(parsed.meetings[0]?.title).toBe(noisy)
+  })
+
+  test("inventory --json filters the payload too", async () => {
+    const h = harness()
+    const { out } = await h.run(["inventory", "--kind", "account", "--json"])
+    const parsed = JSON.parse(out) as { assets: { slug: string }[]; untrustedContent: boolean }
+    expect(parsed.assets.map((asset) => asset.slug)).toEqual(["github-org"])
+    expect(parsed.untrustedContent).toBe(true)
   })
 })
 
