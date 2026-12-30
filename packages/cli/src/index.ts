@@ -11,14 +11,20 @@ import {
   createSignalResponseSchema,
   privateMemberResponseSchema,
   publishShipRequestSchema,
+  publishSignalMeetingRequestSchema,
+  publishSignalMeetingResponseSchema,
   respondSignalRequestSchema,
   respondSignalResponseSchema,
   seenSignalResponseSchema,
   shipDraftInputSchema,
   shipResponseSchema,
   shipUpdateResponseSchema,
+  signalAssetResponseSchema,
   signalDetailResponseSchema,
   signalInboxResponseSchema,
+  signalInventoryListResponseSchema,
+  signalMeetingDetailResponseSchema,
+  signalMeetingsListResponseSchema,
   signalMeResponseSchema,
   signalMembersResponseSchema,
   updatePublishedShipRequestSchema,
@@ -28,8 +34,14 @@ import {
 import { api, publicApi } from "./api"
 import { login, logout, openBrowser } from "./auth"
 import { runChangelog } from "./changelog"
+import { normalizeCommand } from "./commands"
 import { runProfile } from "./profile"
-import { runSignals, SignalsUsageError, isInteractiveTerminal } from "./signals"
+import {
+  runSignals,
+  SignalsUsageError,
+  isInteractiveTerminal,
+  sanitizeTerminalLine,
+} from "./signals"
 import { runSkills } from "./skills"
 import { webPath } from "./config"
 import { inferShipMetadata } from "./metadata"
@@ -43,6 +55,7 @@ Usage:
   crafter version
   crafter login
   crafter logout
+  crafter auth <login|logout|whoami>
   crafter onboard [--file <json-file> --confirm]
   crafter handle <handle>
   crafter whoami
@@ -58,6 +71,8 @@ Usage:
   crafter changelog submit <dir> [--confirm]
   crafter signals [--json] [--plain]
   crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
+  crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
+  crafter signals inventory [list | show <slug> | verify <slug>]
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
 
 Environment:
@@ -67,6 +82,15 @@ Environment:
 
 function print(value: unknown): void {
   console.log(JSON.stringify(value, null, 2))
+}
+
+/** API errors and note text reach stderr too, so each line is sanitized before it prints. */
+function errorText(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message
+    .split("\n")
+    .map((line) => sanitizeTerminalLine(line))
+    .join("\n")
 }
 
 function idempotencyKey(value: unknown): string {
@@ -109,7 +133,7 @@ async function inferredDraft() {
 }
 
 async function main(args: string[]): Promise<void> {
-  const [command = "help", ...rest] = args
+  const [command = "help", ...rest] = normalizeCommand(args)
   if (command === "help" || command === "--help" || command === "-h") {
     console.log(help)
     return
@@ -200,6 +224,27 @@ async function main(args: string[]): Promise<void> {
             )
           },
           members: async () => signalMembersResponseSchema.parse(await api("/v1/signals/members")),
+          listMeetings: async () =>
+            signalMeetingsListResponseSchema.parse(await api("/v1/signals/meetings")),
+          getMeeting: async (slug) =>
+            signalMeetingDetailResponseSchema.parse(
+              await api(`/v1/signals/meetings/${encodeURIComponent(slug)}`),
+            ),
+          publishMeeting: async (input) =>
+            publishSignalMeetingResponseSchema.parse(
+              await api("/v1/signals/meetings", {
+                method: "POST",
+                body: JSON.stringify(publishSignalMeetingRequestSchema.parse(input)),
+              }),
+            ),
+          listInventory: async () =>
+            signalInventoryListResponseSchema.parse(await api("/v1/signals/inventory")),
+          verifyAsset: async (slug) =>
+            signalAssetResponseSchema.parse(
+              await api(`/v1/signals/inventory/${encodeURIComponent(slug)}/verify`, {
+                method: "POST",
+              }),
+            ),
           updateMe: async (input) =>
             signalMeResponseSchema.parse(
               await api("/v1/signals/me", {
@@ -216,7 +261,7 @@ async function main(args: string[]): Promise<void> {
         { out: (text) => console.log(text), err: (text) => console.error(text) },
       )
     } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error))
+      console.error(errorText(error))
       process.exitCode = error instanceof SignalsUsageError ? 2 : 1
     }
     return
@@ -371,6 +416,6 @@ async function main(args: string[]): Promise<void> {
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error))
+  console.error(errorText(error))
   process.exitCode = 1
 })

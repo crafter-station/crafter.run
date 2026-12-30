@@ -1,26 +1,42 @@
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { basename, dirname } from "node:path"
 import {
   SIGNAL_ACTIONS,
   SIGNAL_ASKS,
+  SIGNAL_ASSET_KINDS,
+  SIGNAL_ASSET_STATUSES,
   SIGNAL_EMAIL_MODES,
   SIGNAL_SCOPES,
+  signalAssetSlugSchema,
   signalHandleSchema,
   signalIdSchema,
+  signalMeetingSlugSchema,
   type CreateSignalResponse,
+  type PublishSignalMeetingRequest,
+  type PublishSignalMeetingResponse,
   type RespondSignalResponse,
   type SeenSignalResponse,
   type SignalAction,
   type SignalAsk,
+  type SignalAsset,
+  type SignalAssetKind,
+  type SignalAssetResponse,
+  type SignalAssetStatus,
   type SignalDetailResponse,
   type SignalEmailMode,
   type SignalInboxResponse,
+  type SignalInventoryListResponse,
   type SignalMeResponse,
+  type SignalMeetingDetailResponse,
+  type SignalMeetingsListResponse,
   type SignalMembersResponse,
   type SignalScope,
   type SignalToKind,
   type SignalVia,
   type UpdateSignalMeRequest,
 } from "@crafter/contracts"
+import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "./meeting-note"
 import type { SignalsTuiDeps } from "./signals-tui"
 
 export const SIGNALS_SAFETY_NOTE =
@@ -44,6 +60,12 @@ Usage:
   crafter signals members [--json]
   crafter signals me [--json]
   crafter signals me [--phone <+E164>] [--tz <zone>] [--email <digest|immediate|off>] [--quiet-hours <on|off>] [--quiet-start <0-23>] [--quiet-end <0-23>] [--hide-preview <on|off>]
+  crafter signals meetings [--json]
+  crafter signals meetings show <slug> [--transcript] [--json]
+  crafter signals meetings publish <summary.md> [transcript.md] [--slug <slug>] [--no-notify] [--due <hours>] [--json]
+  crafter signals inventory [--kind <tool|account|social>] [--status <alive|dead|unknown>] [--json]
+  crafter signals inventory show <slug> [--json]
+  crafter signals inventory verify <slug> [--json]
 
 Options:
   --json             Machine-readable output for scripts and agents
@@ -55,6 +77,12 @@ Options:
   --quiet-start <h>  me: quiet window start hour, 0 to 23
   --quiet-end <h>    me: quiet window end hour, 0 to 23
   --hide-preview <v> me: on hides push text, off shows it
+  --transcript       meetings show: print the transcript instead of the body
+  --slug <slug>      meetings publish: meeting slug, default the note's folder name
+  --no-notify        meetings publish: skip the Core notification signal
+  --due <hours>      meetings publish: hours until that signal is due, 1 to 168 (default 72)
+  --kind <kind>      inventory: tool, account or social
+  --status <status>  inventory: alive, dead or unknown
 
 The interactive TUI opens only on a terminal without --json or --plain, and
 needs Node 24 or newer. Every other path prints deterministic text or JSON.
@@ -98,6 +126,11 @@ export interface SignalsDeps {
   create: (input: SignalsCreateInput) => Promise<CreateSignalResponse>
   members: () => Promise<SignalMembersResponse>
   updateMe: (input: UpdateSignalMeRequest) => Promise<SignalMeResponse>
+  listMeetings: () => Promise<SignalMeetingsListResponse>
+  getMeeting: (slug: string) => Promise<SignalMeetingDetailResponse>
+  publishMeeting: (input: PublishSignalMeetingRequest) => Promise<PublishSignalMeetingResponse>
+  listInventory: () => Promise<SignalInventoryListResponse>
+  verifyAsset: (slug: string) => Promise<SignalAssetResponse>
   /** Opens the interactive TUI. Absent in builds without it. */
   openTui?: (deps: SignalsTuiDeps) => Promise<void>
   /** Whether output is an interactive terminal. Defaults to `process.stdout.isTTY`. */
@@ -202,6 +235,8 @@ const C1_CONTROLS = new RegExp(String.raw`[\u0080-\u009F]`, "g")
 /** Strips terminal escapes and control characters from remote text before a terminal sees it. */
 export function sanitizeTerminalText(value: string): string {
   return value
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "")
     .replace(OSC_SEQUENCE, "")
     .replace(CSI_SEQUENCE, "")
     .replace(ESC_SEQUENCE, "")
@@ -408,6 +443,150 @@ export function formatMembers(response: SignalMembersResponse): string {
   return [`members ${response.members.length}`, ...rows].join("\n")
 }
 
+/** Meeting times arrive as UTC instants: print them in UTC so the output never drifts by host zone. */
+function utcStamp(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return sanitizeTerminalLine(iso)
+  const day = safeFormat({ year: "numeric", month: "2-digit", day: "2-digit" }, date, "UTC")
+  const clock = safeFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, date, "UTC")
+  return `${day} ${clock} UTC`
+}
+
+function utcDay(iso: string | null): string {
+  if (!iso) return "-"
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return sanitizeTerminalLine(iso)
+  return safeFormat({ year: "numeric", month: "2-digit", day: "2-digit" }, date, "UTC")
+}
+
+function durationLabel(minutes: number | null): string {
+  return minutes ? `${minutes}m` : "-"
+}
+
+function attendeeCount(count: number): string {
+  return `${count} ${count === 1 ? "attendee" : "attendees"}`
+}
+
+function attendeeList(response: { attendees: readonly string[] }): string {
+  if (response.attendees.length === 0) return "no attendees"
+  return response.attendees.map((handle) => sanitizeTerminalLine(handle)).join(", ")
+}
+
+export function formatMeetings(response: SignalMeetingsListResponse): string {
+  const lines = [`meetings ${response.meetings.length}`]
+  if (response.meetings.length === 0) {
+    lines.push("  (nada)")
+    return lines.join("\n")
+  }
+  for (const meeting of response.meetings) {
+    const row = [
+      `  ${utcDay(meeting.heldAt)}`,
+      sanitizeTerminalLine(meeting.slug).padEnd(32),
+      durationLabel(meeting.durationMinutes).padEnd(4),
+      attendeeCount(meeting.attendees.length).padEnd(12),
+      clip(meeting.title, 56),
+      meeting.hasTranscript ? "transcript" : "",
+    ]
+    lines.push(row.join("  ").trimEnd())
+    if (meeting.summary) lines.push(`      ${clip(meeting.summary, 96)}`)
+  }
+  return lines.join("\n")
+}
+
+export function formatMeetingDetail(
+  response: SignalMeetingDetailResponse,
+  transcript: boolean,
+): string {
+  const { meeting } = response
+  const lines = [
+    sanitizeTerminalLine(meeting.title),
+    [utcStamp(meeting.heldAt), durationLabel(meeting.durationMinutes), attendeeList(meeting)].join(
+      " · ",
+    ),
+  ]
+  if (meeting.summary) lines.push("", `summary: ${sanitizeTerminalLine(meeting.summary)}`)
+  const content = transcript ? (meeting.transcript ?? "") : meeting.body
+  lines.push("", transcript ? "transcript" : "body")
+  if (!content.trim()) {
+    lines.push(transcript ? "  (no transcript)" : "  (no body)")
+  } else {
+    for (const line of content.split(/\r?\n/)) {
+      lines.push(`  ${sanitizeTerminalText(line).replace(/\t/g, " ").trimEnd()}`)
+    }
+  }
+  lines.push("", `related signals ${meeting.relatedSignals.length}`)
+  if (meeting.relatedSignals.length === 0) lines.push("  (nada)")
+  for (const signal of meeting.relatedSignals) {
+    lines.push(
+      `  ${sanitizeTerminalLine(signal.id)}  ${signal.ask.padEnd(7)}  ${clip(signal.title, 56)}  ${signal.effectiveStatus}`,
+    )
+  }
+  return lines.join("\n")
+}
+
+export function formatPublishedMeeting(response: PublishSignalMeetingResponse): string {
+  const { meeting } = response
+  const lines = [
+    `✓ ${response.created ? "Created" : "Updated"} ${sanitizeTerminalLine(meeting.slug)}`,
+    `  ${sanitizeTerminalLine(meeting.title)} · ${utcStamp(meeting.heldAt)} · ${durationLabel(meeting.durationMinutes)} · ${attendeeCount(meeting.attendees.length)}`,
+  ]
+  if (meeting.hasTranscript) lines.push("  transcript saved")
+  if (response.notificationSignal) {
+    const signal = response.notificationSignal
+    lines.push(`  core notified ${sanitizeTerminalLine(signal.id)} · due ${utcStamp(signal.dueAt)}`)
+  } else {
+    lines.push("  no core notification")
+  }
+  return lines.join("\n")
+}
+
+function assetRow(asset: SignalAsset): string {
+  return [
+    `  ${asset.status.padEnd(7)}`,
+    asset.kind.padEnd(7),
+    sanitizeTerminalLine(asset.slug).padEnd(28),
+    clip(asset.name, 40).padEnd(40),
+    sanitizeTerminalLine(asset.owner ? `@${asset.owner}` : "-").padEnd(20),
+    utcDay(asset.verifiedAt),
+  ].join("  ")
+}
+
+export function formatInventory(response: SignalInventoryListResponse): string {
+  const lines = [`inventory ${response.assets.length}`]
+  if (response.assets.length === 0) {
+    lines.push("  (nada)")
+    return lines.join("\n")
+  }
+  lines.push(
+    "  status   kind     slug                          name                                      owner                 verified",
+  )
+  for (const asset of response.assets) lines.push(assetRow(asset))
+  return lines.join("\n")
+}
+
+export function formatAsset(response: SignalAssetResponse): string {
+  const { asset } = response
+  const lines = [
+    `${sanitizeTerminalLine(asset.slug)} · ${sanitizeTerminalLine(asset.name)}`,
+    `kind ${asset.kind} · status ${asset.status} · visibility ${asset.visibility}`,
+    `url ${sanitizeTerminalLine(asset.url ?? "-")}`,
+    `owner ${sanitizeTerminalLine(asset.owner ? `@${asset.owner}` : "-")}`,
+    `access ${asset.access.length === 0 ? "-" : asset.access.map((handle) => sanitizeTerminalLine(handle)).join(", ")}`,
+    `perk ${clip(asset.perk ?? "-", 120)}`,
+    `notes ${clip(asset.notes ?? "-", 160)}`,
+    `secretRef ${sanitizeTerminalLine(asset.secretRef ?? "-")}`,
+    `verified ${asset.verifiedAt ? `${utcStamp(asset.verifiedAt)} by @${sanitizeTerminalLine(asset.verifiedBy ?? "?")}` : "never"}`,
+    `updated ${utcStamp(asset.updatedAt)}`,
+  ]
+  return lines.join("\n")
+}
+
+export function formatAssetVerified(response: SignalAssetResponse): string {
+  const { asset } = response
+  const by = asset.verifiedBy ? ` by @${sanitizeTerminalLine(asset.verifiedBy)}` : ""
+  return `✓ Verified ${sanitizeTerminalLine(asset.slug)} · ${utcDay(asset.verifiedAt)}${by}`
+}
+
 function tuiDeps(deps: SignalsDeps): SignalsTuiDeps {
   return {
     inbox: deps.inbox,
@@ -580,6 +759,226 @@ async function runSend(args: string[], deps: SignalsDeps, io: SignalsIO): Promis
   return 0
 }
 
+const MEETINGS_USAGE = `Usage: crafter signals meetings [list] [--json]
+       crafter signals meetings show <slug> [--transcript] [--json]
+       crafter signals meetings publish <summary.md> [transcript.md] [--slug <slug>] [--no-notify] [--due <hours>] [--json]`
+
+const INVENTORY_USAGE = `Usage: crafter signals inventory [--kind <tool|account|social>] [--status <alive|dead|unknown>] [--json]
+       crafter signals inventory show <slug> [--json]
+       crafter signals inventory verify <slug> [--json]`
+
+function parseDueHours(raw: string | undefined): number {
+  if (raw === undefined) return 72
+  const value = Number(raw.trim())
+  if (!Number.isInteger(value) || value < 1 || value > 168) {
+    throw new SignalsUsageError(`Invalid --due "${raw}": use hours from 1 to 168`)
+  }
+  return value
+}
+
+/** `--slug`, or the note's folder name, folded into a slug the API accepts. */
+function meetingSlugFrom(summaryPath: string, explicit: string | undefined): string {
+  const source = explicit?.trim() || basename(dirname(summaryPath))
+  const slug = source
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  const parsed = signalMeetingSlugSchema.safeParse(slug)
+  if (!parsed.success) {
+    throw new SignalsUsageError(
+      `Invalid meeting slug "${source}": use lowercase letters, digits and dashes`,
+    )
+  }
+  return parsed.data
+}
+
+function requireMeetingSlug(raw: string | undefined): string {
+  if (!raw) throw new SignalsUsageError(`A meeting slug is required, e.g. signals-core-sync`)
+  const parsed = signalMeetingSlugSchema.safeParse(raw.trim())
+  if (!parsed.success) throw new SignalsUsageError(`Invalid meeting slug: ${raw}`)
+  return parsed.data
+}
+
+function requireAssetSlug(raw: string | undefined): string {
+  if (!raw) throw new SignalsUsageError(`An asset slug is required, e.g. figma-seat`)
+  const parsed = signalAssetSlugSchema.safeParse(raw.trim())
+  if (!parsed.success) throw new SignalsUsageError(`Invalid asset slug: ${raw}`)
+  return parsed.data
+}
+
+function readNoteFile(path: string): string {
+  try {
+    return readFileSync(path, "utf8")
+  } catch {
+    throw new SignalsUsageError(`Cannot read ${path}`)
+  }
+}
+
+function parseAssetKind(raw: string | undefined): SignalAssetKind | undefined {
+  if (raw === undefined) return undefined
+  const value = raw.trim().toLowerCase()
+  if (!(SIGNAL_ASSET_KINDS as readonly string[]).includes(value)) {
+    throw new SignalsUsageError(`Invalid --kind "${raw}": use tool, account or social`)
+  }
+  return value as SignalAssetKind
+}
+
+function parseAssetStatus(raw: string | undefined): SignalAssetStatus | undefined {
+  if (raw === undefined) return undefined
+  const value = raw.trim().toLowerCase()
+  if (!(SIGNAL_ASSET_STATUSES as readonly string[]).includes(value)) {
+    throw new SignalsUsageError(`Invalid --status "${raw}": use alive, dead or unknown`)
+  }
+  return value as SignalAssetStatus
+}
+
+async function runMeetingsList(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const flags = parseFlags(args, [], ["--json"])
+  if (flags.positionals.length > 0) {
+    throw new SignalsUsageError(`Unexpected argument: ${flags.positionals[0]}`)
+  }
+  const response = await deps.listMeetings()
+  if (flags.bools.has("--json")) return printJson(io, response)
+  io.out(formatMeetings(response))
+  return 0
+}
+
+async function runMeetingsShow(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const flags = parseFlags(args, [], ["--json", "--transcript"])
+  const slug = requireMeetingSlug(flags.positionals[0])
+  if (flags.positionals.length > 1) {
+    throw new SignalsUsageError(`${MEETINGS_USAGE}`)
+  }
+  const response = await deps.getMeeting(slug)
+  if (flags.bools.has("--json")) return printJson(io, response)
+  io.out(formatMeetingDetail(response, flags.bools.has("--transcript")))
+  return 0
+}
+
+async function runMeetingsPublish(
+  args: string[],
+  deps: SignalsDeps,
+  io: SignalsIO,
+): Promise<number> {
+  const flags = parseFlags(args, ["--slug", "--due"], ["--json", "--no-notify"])
+  const [summaryPath, transcriptPath, ...extra] = flags.positionals
+  if (!summaryPath) throw new SignalsUsageError(MEETINGS_USAGE)
+  if (extra.length > 0) throw new SignalsUsageError(`Unexpected argument: ${extra[0]}`)
+  const slug = meetingSlugFrom(summaryPath, flags.values.get("--slug"))
+  const dueHours = parseDueHours(flags.values.get("--due"))
+  const summaryNote = readNoteFile(summaryPath)
+  const transcriptNote = transcriptPath ? readNoteFile(transcriptPath) : null
+  let request: PublishSignalMeetingRequest
+  try {
+    const parsed = parseCliMeetingNote(summaryNote, slug)
+    if (!parsed.body) throw new MeetingNoteError("The note needs a body under its title.")
+    // No transcript file means no transcript field: re-publishing a summary keeps the stored one.
+    const transcript =
+      transcriptNote === null ? undefined : parseCliTranscriptNote(transcriptNote).trim()
+    if (transcript !== undefined && transcript.length === 0) {
+      throw new MeetingNoteError("Transcript file produced no ## sections.")
+    }
+    request = {
+      slug,
+      title: parsed.title,
+      heldAt: parsed.heldAt,
+      durationMinutes: parsed.durationMinutes,
+      summary: parsed.summary,
+      attendees: parsed.attendees,
+      body: parsed.body,
+      ...(transcript === undefined ? {} : { transcript }),
+      notify: !flags.bools.has("--no-notify"),
+      dueHours,
+      via: "cli",
+    }
+  } catch (error) {
+    if (error instanceof MeetingNoteError) throw new SignalsUsageError(error.message)
+    throw error
+  }
+  const response = await deps.publishMeeting(request)
+  if (flags.bools.has("--json")) return printJson(io, response)
+  io.out(formatPublishedMeeting(response))
+  return 0
+}
+
+async function runMeetings(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const [action = "", ...rest] = args
+  if (action === "help" || action === "--help" || action === "-h") {
+    io.out(MEETINGS_USAGE)
+    return 0
+  }
+  if (action === "" || action.startsWith("--")) return runMeetingsList(args, deps, io)
+  if (action === "list") return runMeetingsList(rest, deps, io)
+  if (action === "show") return runMeetingsShow(rest, deps, io)
+  if (action === "publish") return runMeetingsPublish(rest, deps, io)
+  throw new SignalsUsageError(`Unknown meetings command: ${action}\n\n${MEETINGS_USAGE}`)
+}
+
+async function runInventoryList(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const flags = parseFlags(args, ["--kind", "--status"], ["--json"])
+  if (flags.positionals.length > 0) {
+    throw new SignalsUsageError(`Unexpected argument: ${flags.positionals[0]}`)
+  }
+  const kind = parseAssetKind(flags.values.get("--kind"))
+  const status = parseAssetStatus(flags.values.get("--status"))
+  const response = await deps.listInventory()
+  const filtered = {
+    ...response,
+    assets: response.assets.filter(
+      (asset) => (!kind || asset.kind === kind) && (!status || asset.status === status),
+    ),
+  }
+  if (flags.bools.has("--json")) return printJson(io, filtered)
+  io.out(formatInventory(filtered))
+  return 0
+}
+
+async function runInventoryShow(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const flags = parseFlags(args, [], ["--json"])
+  const slug = requireAssetSlug(flags.positionals[0])
+  if (flags.positionals.length > 1) {
+    throw new SignalsUsageError(INVENTORY_USAGE)
+  }
+  const response = await deps.listInventory()
+  const asset = response.assets.find((candidate) => candidate.slug === slug)
+  if (!asset) {
+    io.err(`No inventory asset matches ${sanitizeTerminalLine(slug)}`)
+    return 1
+  }
+  if (flags.bools.has("--json")) return printJson(io, { asset })
+  io.out(formatAsset({ asset, untrustedContent: true }))
+  return 0
+}
+
+async function runInventoryVerify(
+  args: string[],
+  deps: SignalsDeps,
+  io: SignalsIO,
+): Promise<number> {
+  const flags = parseFlags(args, [], ["--json"])
+  const slug = requireAssetSlug(flags.positionals[0])
+  if (flags.positionals.length > 1) {
+    throw new SignalsUsageError(INVENTORY_USAGE)
+  }
+  const response = await deps.verifyAsset(slug)
+  if (flags.bools.has("--json")) return printJson(io, response)
+  io.out(formatAssetVerified(response))
+  return 0
+}
+
+async function runInventory(args: string[], deps: SignalsDeps, io: SignalsIO): Promise<number> {
+  const [action = "", ...rest] = args
+  if (action === "help" || action === "--help" || action === "-h") {
+    io.out(INVENTORY_USAGE)
+    return 0
+  }
+  if (action === "" || action.startsWith("--")) return runInventoryList(args, deps, io)
+  if (action === "list") return runInventoryList(rest, deps, io)
+  if (action === "show") return runInventoryShow(rest, deps, io)
+  if (action === "verify") return runInventoryVerify(rest, deps, io)
+  throw new SignalsUsageError(`Unknown inventory command: ${action}\n\n${INVENTORY_USAGE}`)
+}
+
 async function runMutation(
   action: SignalAction,
   args: string[],
@@ -682,6 +1081,8 @@ export async function runSignals(
     return 0
   }
   if (sub === "send") return runSend(rest, deps, io)
+  if (sub === "meetings" || sub === "meeting") return runMeetings(rest, deps, io)
+  if (sub === "inventory") return runInventory(rest, deps, io)
   if (sub === "members") {
     const flags = parseFlags(rest, [], ["--json"])
     if (flags.positionals.length > 0) {
