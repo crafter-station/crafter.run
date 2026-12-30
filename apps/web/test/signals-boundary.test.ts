@@ -44,7 +44,11 @@ function collectStrings(value: unknown, path: string, out: string[]) {
 
 describe("signals boundary", () => {
   test("the signals UI never imports the database", () => {
-    const dirs = [join(webRoot, "app", "[lang]", "signals"), join(webRoot, "components", "signals")]
+    const dirs = [
+      join(webRoot, "app", "[lang]", "signals"),
+      join(webRoot, "components", "signals"),
+      join(webRoot, "app", "api", "cron", "signals-reminders"),
+    ]
     const files = dirs
       .flatMap(walk)
       .filter((file) => file.endsWith(".ts") || file.endsWith(".tsx"))
@@ -65,6 +69,8 @@ describe("signals boundary", () => {
       expect(signalsCopy[locale].brand.length, locale).toBeGreaterThan(0)
       expect(signalsCopy[locale].tabLabels.cerradas.length, locale).toBeGreaterThan(0)
       expect(signalsCopy[locale].actions.confirm.length, locale).toBeGreaterThan(0)
+      expect(signalsCopy[locale].settingsDialog.pushEnable.length, locale).toBeGreaterThan(0)
+      expect(signalsCopy[locale].settingsDialog.emailDigestMode.length, locale).toBeGreaterThan(0)
     }
   })
 
@@ -72,6 +78,13 @@ describe("signals boundary", () => {
     const strings: string[] = []
     for (const locale of locales) collectStrings(signalsCopy[locale], locale, strings)
     const offenders = strings.filter((line) => line.includes("\u2014") || line.includes("\u2013"))
+    expect(offenders).toEqual([])
+  })
+
+  test("signals copy keeps routing jargon out of the interface", () => {
+    const strings: string[] = []
+    for (const locale of locales) collectStrings(signalsCopy[locale], locale, strings)
+    const offenders = strings.filter((line) => /unicast|anycast|multicast/i.test(line))
     expect(offenders).toEqual([])
   })
 })

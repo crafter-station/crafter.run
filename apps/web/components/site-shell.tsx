@@ -45,6 +45,14 @@ export function SiteShell({
     !/^\/(services|jobs|universe|oss|products|impact\/petdex)(\/|$)/.test(route)
   const eventSlug = /^\/events\/([^/]+)/.exec(route)?.[1]
   if (eventSlug && findEventBadge(eventSlug)) return <div id="site-content">{children}</div>
+  // Signals is its own app: no sidebar, no ticket, no social rail, no footer.
+  const isSignals = pathname === `/${locale}/signals` || pathname.startsWith(`/${locale}/signals/`)
+  if (isSignals)
+    return (
+      <div id="site-content" className="sig-standalone-root">
+        {children}
+      </div>
+    )
   return (
     <div
       className={`station-shell${pages ? " station-shell-pages" : ""}${docs ? " station-shell-docs" : ""}${home ? " station-shell-home" : ""}${agenda ? " station-shell-agenda" : ""}${journal ? " station-shell-journal" : ""}${bounties ? " station-shell-bounties" : ""}${font ? " station-shell-font" : ""}`}

@@ -115,7 +115,7 @@ export function SignalCard({
   const deadline = formatSignalDeadline(signal.dueAt, locale, copy)
   const active = signal.effectiveStatus === "open" || signal.effectiveStatus === "accepted"
   const isOwner = signal.viewerState.isOwner
-  // A unicast do signal presets its owner, so ownership alone does not mean "taken".
+  // A signal sent to one person arrives with an owner, so ownership alone does not mean "taken".
   const acceptedByMe = isOwner && signal.status === "accepted"
   const assignedToMe = isOwner && signal.toKind === "user" && signal.status === "open" && active
   const claimable = signal.ask === "do" && !signal.ownerHandle && active
@@ -219,7 +219,10 @@ export function SignalCard({
   return (
     <article
       className="sig-card"
+      data-ask={signal.ask}
+      data-status={signal.effectiveStatus}
       data-needs={signal.viewerState.needsAction || undefined}
+      data-overdue={deadline.overdue || undefined}
       data-open={expanded || undefined}
       aria-busy={pending || undefined}
     >
@@ -264,6 +267,22 @@ export function SignalCard({
           </span>
         ))}
       </p>
+
+      {signal.ask === "confirm" && signal.counts.total > 0 ? (
+        <div
+          className="sig-progress"
+          role="img"
+          aria-label={copy.status.confirmProgress(signal.counts.confirmed, signal.counts.total)}
+        >
+          <span
+            style={{
+              width: `${Math.round(
+                (signal.counts.confirmed / Math.max(signal.counts.total, 1)) * 100,
+              )}%`,
+            }}
+          />
+        </div>
+      ) : null}
 
       <div className="sig-actions">
         {signal.ask === "confirm" && signal.viewerState.isInAudience && active ? (

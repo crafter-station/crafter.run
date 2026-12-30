@@ -1,0 +1,40 @@
+/** Signals reach the browser only through apps/api, never through the database. */
+const apiUrl =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === "production" ? "https://api.crafter.run" : "http://localhost:3001")
+
+export class SignalsApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+  ) {
+    super(message)
+    this.name = "SignalsApiError"
+  }
+}
+
+export async function requestSignals<T>(
+  path: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(new URL(path, apiUrl), {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...init.headers,
+    },
+  })
+  const body = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new SignalsApiError(
+      body?.error?.message ?? `Signals API returned ${response.status}.`,
+      response.status,
+      body?.error?.code ?? null,
+    )
+  }
+  return body as T
+}
