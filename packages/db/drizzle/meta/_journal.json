@@ -246,6 +246,13 @@
       "when": 1797193754571,
       "tag": "0034_hot_reload_prints",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798596600000,
+      "tag": "0035_crafter_signals",
+      "breakpoints": true
     }
   ]
 }
