@@ -12,5 +12,5 @@
       "@hyper/*": ["./src/hyper/*", "./src/hyper/*/index.ts"]
     }
   },
-  "include": ["api/**/*.ts", "src/**/*.ts", "test/**/*.ts"]
+  "include": ["api/**/*.ts", "scripts/**/*.ts", "src/**/*.ts", "test/**/*.ts"]
 }
