@@ -8,7 +8,7 @@ import type {
   SignalParticipantStatus,
   SignalSummary,
 } from "@crafter/contracts"
-import { ArrowUpRight, CheckCheck, Link2, MessageCircle } from "lucide-react"
+import { ArrowUpRight, Boxes, CalendarDays, CheckCheck, Link2, MessageCircle } from "lucide-react"
 
 import { SignalProgress } from "@/components/signals/signal-card"
 import {
@@ -27,7 +27,10 @@ import {
   viewerAnswer,
 } from "@/components/signals/signal-state"
 import type { SignalsCopy } from "@/lib/signals-copy"
+import type { hubTargetFromUrl } from "@/lib/signals-route"
 import { deviceZone, shortMoment } from "@/lib/signals-time"
+
+export type HubTarget = NonNullable<ReturnType<typeof hubTargetFromUrl>>
 
 const participantOrder: SignalParticipantStatus[] = ["objected", "passed", "pending", "confirmed"]
 
@@ -50,6 +53,8 @@ export function SignalDetail({
   onRetryDetail,
   onRespond,
   onCopyLink,
+  hubTarget,
+  onOpenHub,
 }: {
   signal: SignalSummary
   members: SignalMember[]
@@ -65,6 +70,9 @@ export function SignalDetail({
   onRetryDetail: (id: string) => void
   onRespond: SignalRespond
   onCopyLink: (id: string) => void
+  /** Set when the source link is a meeting or an asset this viewer can open right here. */
+  hubTarget: HubTarget | null
+  onOpenHub: (target: HubTarget) => void
 }) {
   const [cancelAsk, setCancelAsk] = useState(false)
   const [assignTo, setAssignTo] = useState("")
@@ -134,7 +142,24 @@ export function SignalDetail({
             <blockquote className="sig-detail-resolution">{signal.resolutionNote}</blockquote>
           ) : null}
           <div className="sig-detail-links">
-            {signal.sourceUrl ? (
+            {hubTarget ? (
+              <button
+                type="button"
+                className="sig-link sig-link-hub"
+                onClick={() => onOpenHub(hubTarget)}
+              >
+                {hubTarget.section === "meetings" ? (
+                  <CalendarDays size={16} aria-hidden="true" />
+                ) : (
+                  <Boxes size={16} aria-hidden="true" />
+                )}
+                <span>
+                  {hubTarget.section === "meetings"
+                    ? copy.hub.meetings.open
+                    : copy.hub.inventory.open}
+                </span>
+              </button>
+            ) : signal.sourceUrl ? (
               <a
                 className="sig-link"
                 href={signal.sourceUrl}

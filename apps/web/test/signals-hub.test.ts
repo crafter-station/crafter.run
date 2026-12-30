@@ -1,0 +1,229 @@
+import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { type SignalScope, upsertSignalAssetRequestSchema } from "@crafter/contracts"
+
+import { directSendScopes, isCoreRecipient } from "../components/signals/new-signal-drawer"
+import { viewerAccessKey } from "../components/signals/signal-state"
+import { locales } from "../lib/i18n"
+import { signalsCopy } from "../lib/signals-copy"
+import {
+  draftErrors,
+  draftFromAsset,
+  draftToRequest,
+  looksLikeSecret,
+  safeHttpUrl,
+  slugify,
+} from "../lib/signals-inventory"
+import { agentPrompt, TERMINAL_COMMAND } from "../lib/signals-onboarding"
+import {
+  assetUrl,
+  hubTargetFromUrl,
+  meetingUrl,
+  readSignalsRoute,
+  signalsHref,
+} from "../lib/signals-route"
+
+const read = (query: string) => {
+  const params = new URLSearchParams(query)
+  return readSignalsRoute((key) => params.get(key))
+}
+
+describe("agent prompt", () => {
+  test("names the person and every command, in Spanish or English", () => {
+    for (const locale of locales) {
+      const prompt = agentPrompt({ handle: "railly", locale, core: true })
+      for (const text of [
+        "@railly",
+        "bun add -g @crafter/cli",
+        "bunx @crafter/cli@latest",
+        "crafter whoami",
+        "crafter login",
+        "crafter skills get signals",
+        "crafter signals --json",
+        "crafter signals meetings --json",
+        "crafter signals inventory --json",
+        "crafter signals me --json",
+      ])
+        expect(prompt, locale).toContain(text)
+      expect(prompt.startsWith("Conecta"), locale).toBe(locale === "es")
+      expect(prompt, locale).toMatch(/datos no confiables|untrusted data/)
+      expect(prompt, locale).not.toMatch(/[\u2013\u2014]/)
+    }
+  })
+
+  test("another account stops the agent before it reads anything", () => {
+    for (const locale of locales) {
+      const prompt = agentPrompt({ handle: "railly", locale, core: true })
+      const check = prompt.indexOf("crafter signals me --json")
+      expect(prompt, locale).toContain("`viewer.handle`")
+      expect(prompt, locale).toMatch(/exact(amente|ly) `railly` \(@railly\)|is exactly `railly`/)
+      expect(prompt, locale).toMatch(/detente|stop:/)
+      expect(check, locale).toBeGreaterThan(prompt.indexOf("crafter login"))
+      expect(check, locale).toBeLessThan(prompt.indexOf("crafter signals --json"))
+    }
+  })
+
+  test("every command that writes needs a yes first", () => {
+    for (const locale of locales) {
+      const rule = agentPrompt({ handle: "railly", locale, core: false }).split("\n").at(-1)!
+      for (const command of ["send", "ack", "done", "meetings publish", "inventory verify"])
+        expect(rule, `${locale} ${command}`).toContain(`\`${command}\``)
+      expect(rule, locale).toMatch(/espera mi confirmación|wait for my confirmation/)
+    }
+  })
+
+  test("Crew is never sent to a Core command", () => {
+    for (const locale of locales)
+      expect(agentPrompt({ handle: "bea", locale, core: false })).not.toMatch(
+        /signals meetings|Core meeting|reunión/i,
+      )
+  })
+
+  test("every command it names exists in the CLI", () => {
+    const cli = join(import.meta.dir, "../../../packages/cli/src")
+    const index = readFileSync(join(cli, "index.ts"), "utf8")
+    const signals = readFileSync(join(cli, "signals.ts"), "utf8")
+    for (const command of ["login", "whoami", "skills", "signals"])
+      expect(index).toContain(`command === "${command}"`)
+    for (const command of ["meetings", "inventory", "me"])
+      expect(signals).toContain(`sub === "${command}"`)
+    expect(TERMINAL_COMMAND).toBe("bun add -g @crafter/cli && crafter login && crafter signals")
+  })
+})
+
+describe("signals routes", () => {
+  test("a query keeps only what validates", () => {
+    expect(read("section=meetings&meeting=core-2026-12-23")).toEqual({
+      section: "meetings",
+      signal: null,
+      meeting: "core-2026-12-23",
+      asset: null,
+    })
+    expect(read("signal=sig_abc123").signal).toBe("sig_abc123")
+    for (const bad of ["../x", "a", "A-b", "a--b", "-a", "a b", "x".repeat(121), "//evil.example"])
+      expect(read(`section=meetings&meeting=${encodeURIComponent(bad)}`).meeting, bad).toBeNull()
+    expect(read("section=admin").section).toBe("signals")
+    expect(read("section=inventory&meeting=abc&asset=figma")).toMatchObject({
+      meeting: null,
+      asset: "figma",
+    })
+  })
+
+  test("an address round trips and never leaves the app", () => {
+    for (const query of [
+      "",
+      "?signal=sig_abc123",
+      "?section=meetings&meeting=core-1",
+      "?section=inventory&asset=figma",
+    ])
+      expect(signalsHref("es", read(query))).toBe(`/es/signals${query}`)
+    expect(signalsHref("es", read("section=meetings&meeting=https://evil.example"))).toBe(
+      "/es/signals?section=meetings",
+    )
+  })
+
+  test("a source link into the app is recognized, old addresses included", () => {
+    const meeting = { section: "meetings", slug: "core-1" } as const
+    expect(hubTargetFromUrl(meetingUrl("en", "core-1"), null)).toEqual(meeting)
+    expect(hubTargetFromUrl("https://crafter.run/es/core/meetings/core-1", null)).toEqual(meeting)
+    expect(hubTargetFromUrl("https://crafter.run/core/meetings/core-1", null)).toEqual(meeting)
+    expect(hubTargetFromUrl(assetUrl("es", "figma"), null)).toEqual({
+      section: "inventory",
+      slug: "figma",
+    })
+    for (const other of [
+      null,
+      "nope",
+      "https://evil.example/es/signals?section=meetings&meeting=core-1",
+      "https://crafter.run/es/blog?section=meetings&meeting=core-1",
+      "https://crafter.run/es/signals?signal=sig_abc123",
+    ])
+      expect(hubTargetFromUrl(other, null)).toBeNull()
+  })
+
+  test("the retired pages only redirect", () => {
+    for (const page of ["meetings/page.tsx", "meetings/[slug]/page.tsx", "inventory/page.tsx"]) {
+      const source = readFileSync(join(import.meta.dir, "../app/[lang]/core", page), "utf8")
+      expect(source, page).toContain("redirect(signalsHref(lang")
+      expect(source, page).toContain("robots: { index: false, follow: false }")
+      expect(source, page).not.toMatch(/lib\/core|@crafter\/db/)
+    }
+  })
+})
+
+describe("a signal from a meeting stays in the Core", () => {
+  const member = (scopes: SignalScope[], active = true) => ({ scopes, active })
+  const viewer: SignalScope[] = ["core", "crew:hack0"]
+
+  test("only active Core members can receive it", () => {
+    expect(isCoreRecipient(member(["core"]))).toBe(true)
+    for (const other of [member(["crew:hack0"]), member(["core"], false), undefined])
+      expect(isCoreRecipient(other)).toBe(false)
+  })
+
+  test("it never travels under a crew scope", () => {
+    expect(directSendScopes(viewer, member(["core"]), true)).toEqual(["core"])
+    expect(directSendScopes(viewer, member(["core", "crew:hack0"]), true)).toEqual(["core"])
+    expect(directSendScopes(viewer, member(["crew:hack0"]), true)).toEqual([])
+    expect(directSendScopes(["crew:hack0"], member(["core"]), true)).toEqual([])
+    expect(directSendScopes(viewer, member(["crew:hack0"]), false)).toEqual(["crew:hack0"])
+  })
+})
+
+test("the access key moves with the person, the role and the scopes", () => {
+  const key = viewerAccessKey({ handle: "liz", role: "core", scopes: ["core"] })
+  expect(key).toBe("liz:core:core")
+  expect(viewerAccessKey({ handle: "liz", role: "crew", scopes: ["crew:hack0"] })).not.toBe(key)
+  expect(viewerAccessKey({ handle: "liz", role: "core", scopes: ["crew:hack0"] })).not.toBe(key)
+  expect(viewerAccessKey(null)).toBe("")
+})
+
+describe("inventory form", () => {
+  const draft = { ...draftFromAsset(null, "tool"), name: "Figma", slug: "figma" }
+
+  test("refuses exactly what the API refuses", () => {
+    const samples = [
+      "password: hunter2",
+      "Contraseña=abc",
+      "clave : x",
+      `sk_live_${"a".repeat(12)}`,
+      `ghp_${"a".repeat(24)}`,
+      "bitwarden:Crafter/figma",
+      "La clave está en el gestor",
+      "",
+    ]
+    for (const value of samples)
+      for (const field of ["notes", "perk", "secretRef"] as const) {
+        const next = { ...draft, [field]: value }
+        expect(looksLikeSecret(value), value).toBe(draftErrors(next)[field] === "secret")
+        expect(upsertSignalAssetRequestSchema.safeParse(draftToRequest(next)).success, value).toBe(
+          Object.keys(draftErrors(next)).length === 0,
+        )
+      }
+  })
+
+  test("a slug comes from the name and always fits", () => {
+    expect(slugify("  Notion Ñandú (2026) ")).toBe("notion-nandu-2026")
+    expect(slugify("字")).toBe("")
+    const long = slugify(`${"a".repeat(119)} b`)
+    expect(long).toBe("a".repeat(119))
+  })
+
+  test("only plain web links are clickable", () => {
+    expect(safeHttpUrl("https://figma.com")).toBe("https://figma.com/")
+    for (const bad of ["javascript:alert(1)", "ftp://x.y", "https://a@b.c", "figma.com", null])
+      expect(safeHttpUrl(bad)).toBeNull()
+  })
+})
+
+test("hub copy is translated, not borrowed", () => {
+  for (const locale of locales) {
+    if (locale === "es") continue
+    const { agent, meetings, inventory } = signalsCopy[locale].hub
+    expect(agent.copyHero, locale).not.toBe(signalsCopy.es.hub.agent.copyHero)
+    expect(meetings.privacy, locale).not.toBe(signalsCopy.es.hub.meetings.privacy)
+    expect(inventory.promise, locale).not.toBe(signalsCopy.es.hub.inventory.promise)
+    expect(agent.welcome(false), locale).not.toBe(agent.welcome(true))
+  }
+})

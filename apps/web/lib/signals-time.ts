@@ -90,3 +90,28 @@ export function teamZones(viewerZone: string, zones: readonly string[], now: Dat
   }
   return list
 }
+
+/** "martes, 23 de diciembre de 2026", for the one place a full date earns its room. */
+export function longDay(date: Date, locale: string, zone: string) {
+  return formatter(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: safeZone(zone),
+  }).format(date)
+}
+
+/** Day and month apart, for a calendar tile. */
+export function dateParts(date: Date, locale: string, zone: string) {
+  const timeZone = safeZone(zone)
+  const parts = formatter(locale, { day: "numeric", month: "short", timeZone }).formatToParts(date)
+  const part = (type: "day" | "month") => parts.find((entry) => entry.type === type)?.value ?? ""
+  const month = part("month").replace(/\.$/, "")
+  return {
+    day: part("day"),
+    // Chinese and Japanese give the bare number here and say "月" in the literal after it.
+    month: /^\d+$/.test(month) ? `${month}月` : month,
+    full: longDay(date, locale, zone),
+  }
+}

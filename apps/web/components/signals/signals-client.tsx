@@ -1,30 +1,34 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type {
   CreateSignalRequest,
   CreateSignalResponse,
   RespondSignalResponse,
+  SignalAsset,
   SignalDetailResponse,
   SignalInboxResponse,
   SignalMeResponse,
+  SignalMeetingSummary,
   SignalMember,
   SignalMembersResponse,
   SignalPushConfigResponse,
   SignalPushSubscriptionResponse,
   SignalPushTestResponse,
   SignalSummary,
+  SignalViewer,
   UpdateSignalMeRequest,
 } from "@crafter/contracts"
 import { useAuth } from "@clerk/nextjs"
 import { createToaster, Toast, ToastRegion, ToastTitle } from "@ui-sdk/react/toast"
-import { Check, Search, TriangleAlert, X } from "lucide-react"
+import { Check, Search, Terminal, TriangleAlert, X } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
-import { NewSignalDrawer } from "@/components/signals/new-signal-drawer"
+import { AgentOnboardingSheet } from "@/components/signals/agent-onboarding-sheet"
+import { type ComposerPrefill, NewSignalDrawer } from "@/components/signals/new-signal-drawer"
 import { SignalCard, type SignalOpenOptions } from "@/components/signals/signal-card"
-import { SignalDetail } from "@/components/signals/signal-detail"
+import { type HubTarget, SignalDetail } from "@/components/signals/signal-detail"
 import { SignalSettingsDialog } from "@/components/signals/signal-settings-dialog"
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
@@ -32,17 +36,28 @@ import {
   nextAfterAnswer,
   type SignalNoteKind,
   type SignalRespond,
+  viewerAccessKey,
 } from "@/components/signals/signal-state"
 import {
   requestSignals,
   SignalsApiError,
   SignalsSessionError,
 } from "@/components/signals/signals-api"
-import { SignalsRail, SignalsTabBar, SignalsTopbar } from "@/components/signals/signals-chrome"
+import {
+  QueueFacts,
+  SectionRail,
+  SectionTabBar,
+  SignalsTabBar,
+  SignalsTopbar,
+} from "@/components/signals/signals-chrome"
 import { SignalsEmpty } from "@/components/signals/signals-empty"
+import { SignalsInventory } from "@/components/signals/signals-inventory"
+import { SignalsMeetings } from "@/components/signals/signals-meetings"
 import { SignalsLoading, SignalsScreen } from "@/components/signals/signals-screen"
 import { SIDE_SHEET_QUERY, SPLIT_QUERY, useMediaQuery } from "@/components/signals/use-media-query"
+import type { SectionHandle } from "@/components/signals/use-section-resource"
 import type { Locale } from "@/lib/i18n"
+import { agentPrompt, copyText, ONBOARDING_KEY, TERMINAL_COMMAND } from "@/lib/signals-onboarding"
 import {
   dropSignalsSubscription,
   getCurrentSignalsEndpoint,
@@ -59,11 +74,19 @@ import {
   signalsCopy,
   signalTabs,
 } from "@/lib/signals-copy"
-import { dayKey, teamZones } from "@/lib/signals-time"
+import {
+  assetUrl,
+  type HubSection,
+  hubSections,
+  hubTargetFromUrl,
+  meetingUrl,
+  readSignalsRoute,
+  signalsHref,
+  type SignalsRoute,
+} from "@/lib/signals-route"
+import { dayKey, shortDay, teamZones } from "@/lib/signals-time"
 
 type ViewState = "loading" | "ready" | "signed-out" | "restricted" | "unavailable" | "failed"
-
-const SIGNAL_ID = /^sig_[a-z0-9]{6,24}$/
 
 /** Passing over a row with `j` is not reading it; staying on it is. */
 const SEEN_DWELL_MS = 450
@@ -86,12 +109,19 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const copy = signalsCopy[locale]
   const { getToken, userId } = useAuth()
   const params = useSearchParams()
-  const focusParam = params.get("signal")
+  const route = readSignalsRoute((key) => params.get(key))
+  const focusParam = route.signal
   const toParam = params.get("to")?.toLowerCase() ?? null
   const split = useMediaQuery(SPLIT_QUERY)
   const phone = !useMediaQuery(SIDE_SHEET_QUERY)
 
   const [view, setView] = useState<ViewState>("loading")
+  /** Where the address bar says we are. A section this viewer cannot open falls back below. */
+  const [wantedSection, setWantedSection] = useState<HubSection>(route.section)
+  const [meetingSlug, setMeetingSlug] = useState(route.meeting)
+  const [assetSlug, setAssetSlug] = useState(route.asset)
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
+  const [welcomeHidden, setWelcomeHidden] = useState(true)
   const [inbox, setInbox] = useState<SignalInboxResponse | null>(null)
   const [members, setMembers] = useState<SignalMember[]>([])
   const [tab, setTab] = useState<SignalTab>("teToca")
@@ -101,6 +131,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const [composerOpen, setComposerOpen] = useState(false)
   const [composerTarget, setComposerTarget] = useState<string | null>(null)
   const [composerIntent, setComposerIntent] = useState<SignalIntention | null>(null)
+  const [composerPrefill, setComposerPrefill] = useState<ComposerPrefill | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /** Below the split width the detail is a sheet; the selection outlives its closing animation. */
@@ -125,10 +156,19 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const [localPushSubscribed, setLocalPushSubscribed] = useState(false)
   const [toaster] = useState(() => createToaster({ duration: 2600 }))
 
+  const viewerRole = inbox?.viewer.role
+  const viewerRoleKey = viewerAccessKey(inbox?.viewer)
+  const sections = useMemo(
+    () => hubSections.filter((key) => key !== "meetings" || viewerRole === "core"),
+    [viewerRole],
+  )
+  const section = sections.includes(wantedSection) ? wantedSection : "signals"
   const accountPushCount = inbox?.viewer.pushSubscriptionCount ?? 0
 
   /** Moves on when the session ends, so an answer that lands late belongs to nobody. */
   const sessionGenRef = useRef(0)
+  /** The access everything on screen was read with. */
+  const accessKeyRef = useRef("")
   const loadAbortRef = useRef<AbortController | null>(null)
   const inFlightLoadRef = useRef<Promise<SignalInboxResponse | null> | null>(null)
   const selectedIdRef = useRef<string | null>(null)
@@ -141,6 +181,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const lastLoad = useRef(0)
   const searchField = useRef<HTMLInputElement>(null)
   const inspector = useRef<HTMLElement>(null)
+  const meetingsRef = useRef<SectionHandle>(null)
+  const inventoryRef = useRef<SectionHandle>(null)
+  const revealing = useRef<string | null>(null)
 
   /** The ref moves with the state, so a request that resolves later reads the current choice. */
   const selectSignal = useCallback((id: string | null) => {
@@ -148,15 +191,13 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setSelectedId(id)
   }, [])
 
-  /** A revoked session or a member losing access must take every private row off the screen. */
-  const clearPrivateState = useCallback(() => {
+  /**
+   * Everything read or half-written under one level of access. Answers still on their way were
+   * asked for with that access, so the generation moves on and they reach nobody.
+   */
+  const dropAccessState = useCallback(() => {
     sessionGenRef.current += 1
-    loadAbortRef.current?.abort()
-    loadAbortRef.current = null
-    inFlightLoadRef.current = null
     toaster.dismiss()
-    setInbox(null)
-    setMembers([])
     setDetails({})
     setDetailErrors({})
     setDetailLoading(null)
@@ -166,24 +207,56 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setComposerOpen(false)
     setComposerTarget(null)
     setComposerIntent(null)
-    setSettingsOpen(false)
+    setComposerPrefill(null)
     setNote(null)
+    setFocusSignal(null)
+    setFocusError(null)
+    setPendingId(null)
+    setRefreshing(false)
+    setPushBusy(false)
+    seenInFlightRef.current.clear()
+    seenConfirmedRef.current.clear()
+    refetched.current.clear()
+    revealing.current = null
+  }, [selectSignal, toaster])
+
+  /** A revoked session or a member losing access must take every private row off the screen. */
+  const clearPrivateState = useCallback(() => {
+    dropAccessState()
+    accessKeyRef.current = ""
+    loadAbortRef.current?.abort()
+    loadAbortRef.current = null
+    inFlightLoadRef.current = null
+    setInbox(null)
+    setMembers([])
+    setOnboardingOpen(false)
+    setSettingsOpen(false)
     setTab("teToca")
     setQuery("")
     setSearchOpen(false)
     setDeltaHidden(false)
-    setFocusSignal(null)
-    setFocusError(null)
     setNotice(null)
-    setPendingId(null)
-    setRefreshing(false)
-    setPushBusy(false)
     setPushConfig(null)
     setLocalPushSubscribed(false)
-    seenInFlightRef.current.clear()
-    seenConfirmedRef.current.clear()
-    refetched.current.clear()
-  }, [selectSignal, toaster])
+  }, [dropAccessState])
+
+  /**
+   * The same account can lose the Core between two answers. Runs before the new viewer is
+   * stored, so the first frame with the new access already has nothing of the old one.
+   */
+  const noteAccess = useCallback(
+    (viewer: SignalViewer) => {
+      const next = viewerAccessKey(viewer)
+      const previous = accessKeyRef.current
+      accessKeyRef.current = next
+      if (!previous || previous === next) return false
+      dropAccessState()
+      setMeetingSlug(null)
+      setAssetSlug(null)
+      return true
+    },
+    [dropAccessState],
+  )
 
   /**
    * Every API call goes through here. It belongs to the session that started it: if that
@@ -242,8 +315,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           ])
           if (signal.aborted) return inFlightLoadRef.current
           lastLoad.current = Date.now()
+          const accessChanged = noteAccess(inboxData.viewer)
           setInbox(inboxData)
           if (membersData) setMembers(membersData.members)
+          else if (accessChanged) setMembers([])
           setNow(new Date())
           setView("ready")
           setNotice(null)
@@ -275,7 +350,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       inFlightLoadRef.current = flight
       return flight
     },
-    [call, clearPrivateState, copy],
+    [call, clearPrivateState, copy, noteAccess],
   )
 
   useEffect(() => {
@@ -326,7 +401,26 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     return () => document.removeEventListener("visibilitychange", onVisible)
   }, [view, load])
 
-  useEffect(() => setPushPromptHidden(isPushPromptSnoozed()), [])
+  useEffect(() => {
+    setPushPromptHidden(isPushPromptSnoozed())
+    setWelcomeHidden(isOnboardingDone())
+  }, [])
+
+  /** Refreshing or sharing the address opens the same meeting or asset again. */
+  useEffect(() => {
+    if (view !== "ready") return
+    const shown = new URLSearchParams(window.location.search)
+    const onHub = ["section", "meeting", "asset"].some((key) => shown.has(key))
+    if (section === "signals" && !onHub) return
+    const next = signalsHref(locale, {
+      section,
+      signal: section === "signals" ? focusParam : null,
+      meeting: meetingSlug,
+      asset: assetSlug,
+    })
+    if (`${window.location.pathname}${window.location.search}` !== next)
+      window.history.replaceState(null, "", next)
+  }, [assetSlug, focusParam, locale, meetingSlug, section, view])
 
   useEffect(() => {
     if (view !== "ready") return
@@ -341,7 +435,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       }
       setPushPermissionState(pushPermission())
     })()
-  }, [view, call])
+    // A change of access drops a request on its way, so it is asked again.
+  }, [view, call, viewerRoleKey])
 
   /**
    * "Subscribed here" means this browser holds an endpoint the account already
@@ -461,7 +556,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   /** With room for both, the detail is never blank: it falls back to the first row. */
   const inspected = inList ?? items[0]
   const sheetSignal = selectedId ? (inList ?? details[selectedId]?.signal) : undefined
-  const activeSignal = split ? inspected : sheetOpen ? sheetSignal : undefined
+  const activeSignal =
+    section !== "signals" ? undefined : split ? inspected : sheetOpen ? sheetSignal : undefined
   const activeId = activeSignal?.id ?? null
   const activeVersion = activeSignal?.version ?? 0
 
@@ -500,6 +596,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
 
   const changeTab = useCallback(
     (next: SignalTab) => {
+      revealing.current = null
       setTab(next)
       selectSignal(null)
       setReadingId(null)
@@ -511,35 +608,44 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     [selectSignal],
   )
 
+  /** Opens a signal wherever it lives: another section, another list, or no list at all. */
+  const revealSignal = useCallback(
+    async (id: string) => {
+      setWantedSection("signals")
+      setQuery("")
+      setSearchOpen(false)
+      const found = findTab(buckets, id)
+      if (found) {
+        changeTab(found)
+        openSignal(id)
+        return
+      }
+      revealing.current = id
+      try {
+        const data = await call<SignalDetailResponse>(`/v1/signals/${encodeURIComponent(id)}`)
+        if (revealing.current !== id) return
+        setFocusSignal(data.signal)
+        setDetails((current) => ({ ...current, [id]: data }))
+        openSignal(id)
+      } catch (cause) {
+        if (cause instanceof SignalsSessionError || revealing.current !== id) return
+        const status = cause instanceof SignalsApiError ? cause.status : 0
+        setFocusError(
+          status === 403 || status === 404
+            ? copy.common.focusMissing
+            : copy.common.focusUnavailable,
+        )
+      }
+    },
+    [buckets, call, changeTab, copy, openSignal],
+  )
+
   useEffect(() => {
     if (view !== "ready" || !inbox || !focusParam) return
     if (focusHandled.current === focusParam) return
     focusHandled.current = focusParam
-    const found = findTab(buckets, focusParam)
-    if (found) {
-      setTab(found)
-      openSignal(focusParam)
-      return
-    }
-    void (async () => {
-      try {
-        const data = await call<SignalDetailResponse>(
-          `/v1/signals/${encodeURIComponent(focusParam)}`,
-        )
-        setFocusSignal(data.signal)
-        setDetails((current) => ({ ...current, [focusParam]: data }))
-        openSignal(focusParam)
-      } catch (cause) {
-        if (cause instanceof SignalsSessionError) return
-        const status = cause instanceof SignalsApiError ? cause.status : 0
-        if (status === 403 || status === 404) {
-          setFocusError(copy.common.focusMissing)
-          return
-        }
-        setFocusError(copy.common.focusUnavailable)
-      }
-    })()
-  }, [view, inbox, buckets, focusParam, call, copy, openSignal])
+    void revealSignal(focusParam)
+  }, [view, inbox, focusParam, revealSignal])
 
   const respond: SignalRespond = useCallback(
     async (signal, action, extra) => {
@@ -604,10 +710,12 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         headers: { "Idempotency-Key": idempotencyKey },
         body: JSON.stringify(input),
       })
+      // The meeting it came from lists it from now on.
+      if (section === "meetings") void meetingsRef.current?.refresh()
       await load({ silent: true, fresh: true })
       return response
     },
-    [call, load],
+    [call, load, section],
   )
 
   const saveMe = useCallback(
@@ -616,9 +724,20 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         method: "PATCH",
         body: JSON.stringify(input),
       })
+      if (noteAccess(data.viewer)) {
+        // The rows were read with the old access; the inbox comes back with the new one.
+        setInbox((current) =>
+          current
+            ? { ...current, ...emptyBuckets, deltaSinceCursor: [], viewer: data.viewer }
+            : current,
+        )
+        setMembers([])
+        void load({ silent: true, fresh: true })
+        return
+      }
       setInbox((current) => (current ? { ...current, viewer: data.viewer } : current))
     },
-    [call],
+    [call, load, noteAccess],
   )
 
   const setPushCount = useCallback((count: number) => {
@@ -709,8 +828,17 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const refresh = useCallback(async () => {
     const gen = sessionGenRef.current
     setRefreshing(true)
-    const fresh = await load({ silent: true })
+    const [fresh, sectionOk] = await Promise.all([
+      load({ silent: true }),
+      (section === "meetings"
+        ? meetingsRef
+        : section === "inventory"
+          ? inventoryRef
+          : null
+      )?.current?.refresh() ?? true,
+    ])
     if (gen !== sessionGenRef.current) return
+    if (!sectionOk) toaster.error(copy.failedBody)
     if (fresh) {
       // Seen marks do not change a version, so an explicit refresh reads the detail again too.
       setDetails((current) =>
@@ -721,17 +849,40 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       if (gen !== sessionGenRef.current) return
     }
     setRefreshing(false)
-  }, [activeId, load, loadDetail])
+  }, [activeId, copy, load, loadDetail, section, toaster])
 
   const openComposer = useCallback(
-    (target: string | null, intent: SignalIntention | null) => {
+    (
+      target: string | null,
+      intent: SignalIntention | null,
+      prefill: ComposerPrefill | null = null,
+    ) => {
       toaster.dismiss()
       setComposerTarget(target)
       setComposerIntent(intent)
+      setComposerPrefill(prefill)
       setComposerOpen(true)
     },
     [toaster],
   )
+
+  const copyMarkdown = useCallback(
+    async (text: string, done: string) => {
+      if (await copyText(text)) toaster.success(done)
+      else toaster.error(copy.hub.agent.copyFailed)
+    },
+    [copy, toaster],
+  )
+
+  /** Copying the prompt is the whole point of the welcome, so either way out ends it for good. */
+  const finishWelcome = useCallback(() => {
+    setWelcomeHidden(true)
+    try {
+      window.localStorage.setItem(ONBOARDING_KEY, "1")
+    } catch {
+      // Private browsing refuses storage; the strip still leaves for this visit.
+    }
+  }, [])
 
   const copyLink = useCallback(
     async (id: string) => {
@@ -760,6 +911,26 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     searchField.current?.blur()
   }, [])
 
+  function goToSection(next: HubSection) {
+    revealing.current = null
+    setWantedSection(next)
+    setFocusError(null)
+    // On a phone an open meeting is a sheet, and choosing the section asks for its list.
+    if (!split) {
+      setMeetingSlug(null)
+      setAssetSlug(null)
+    }
+    window.scrollTo({ top: 0 })
+  }
+
+  function openHub(target: HubTarget) {
+    setSheetOpen(false)
+    setNote(null)
+    setWantedSection(target.section)
+    if (target.section === "meetings") setMeetingSlug(target.slug)
+    else setAssetSlug(target.slug)
+  }
+
   function moveSelection(step: 1 | -1) {
     if (!split || !items.length) return
     const index = items.findIndex((signal) => signal.id === activeId)
@@ -774,7 +945,14 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   /** Shortcuts stay out of the way of typing and of any open sheet, which owns its own Escape. */
   function onShortcut(event: KeyboardEvent) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
-    if (view !== "ready" || composerOpen || settingsOpen || (sheetOpen && !split)) return
+    if (view !== "ready" || composerOpen || settingsOpen || onboardingOpen) return
+    const place =
+      section === "meetings"
+        ? meetingsRef.current
+        : section === "inventory"
+          ? inventoryRef.current
+          : null
+    if (place ? place.busy() : sheetOpen && !split) return
     const target = event.target as HTMLElement | null
     if (
       target?.isContentEditable ||
@@ -782,7 +960,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     )
       return
     const slot = Number(event.key)
-    if (slot >= 1 && slot <= signalTabs.length) {
+    if (!place && slot >= 1 && slot <= signalTabs.length) {
       changeTab(signalTabs[slot - 1])
       return
     }
@@ -795,7 +973,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         if (event.key.startsWith("Arrow") && target?.closest(".sig-inspector")) return
         if (!split) return
         event.preventDefault()
-        moveSelection(event.key === "j" || event.key === "ArrowDown" ? 1 : -1)
+        const step = event.key === "j" || event.key === "ArrowDown" ? 1 : -1
+        if (place) place.move(step)
+        else moveSelection(step)
         return
       }
       case "n":
@@ -805,7 +985,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         return
       case "/":
         event.preventDefault()
-        focusSearch()
+        if (place) place.focusSearch()
+        else focusSearch()
         return
       case "r":
       case "R":
@@ -816,7 +997,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         setSettingsOpen(true)
         return
       case "Escape":
-        if (note) setNote(null)
+        if (place) place.escape()
+        else if (note) setNote(null)
         else closeSearch()
     }
   }
@@ -877,20 +1059,15 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         locale={locale}
         view={view}
         copy={copy}
-        focusParam={focusParam}
+        route={{
+          section: wantedSection,
+          signal: focusParam,
+          meeting: meetingSlug,
+          asset: assetSlug,
+        }}
         onRetry={() => void load()}
       />
     )
-
-  /** Opens a signal wherever it lives, switching lists when it has to. */
-  function jumpTo(id: string) {
-    const found = findTab(buckets, id)
-    if (!found) return
-    setQuery("")
-    setSearchOpen(false)
-    if (found !== tab) changeTab(found)
-    openSignal(id)
-  }
 
   const total = signalTabs.reduce((sum, key) => sum + buckets[key].length, 0)
   const counts: Record<SignalTab, number> = {
@@ -899,7 +1076,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     esperando: buckets.esperando.length,
     cerradas: buckets.cerradas.length,
   }
-  const delta = deltaHidden ? [] : inbox.deltaSinceCursor
+  const delta = deltaHidden || section !== "signals" ? [] : inbox.deltaSinceCursor
   const viewer = inbox.viewer
   const alertsOn = viewer.pushSubscriptionCount > 0 || viewer.emailMode !== "off"
   const alertsLabel =
@@ -910,7 +1087,62 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         : viewer.emailMode === "digest"
           ? copy.notifications.emailDigest
           : copy.notifications.emailOff
+  const core = viewer.role === "core"
+  const prompt = agentPrompt({ handle: viewer.handle, locale, core })
+  const agent = copy.hub.agent
+  const nav = { section, sections, locale, unread: counts.teToca, onSection: goToSection }
+
+  async function copyPrompt() {
+    const ok = await copyText(prompt)
+    if (ok) {
+      finishWelcome()
+      toaster.success(agent.copiedToast)
+    } else {
+      // The text is in the sheet, ready to be selected by hand.
+      setOnboardingOpen(true)
+      toaster.error(agent.copyFailed)
+    }
+    return ok
+  }
+
+  async function copyCommand() {
+    const ok = await copyText(TERMINAL_COMMAND)
+    if (ok) toaster.success(agent.terminalToast)
+    else toaster.error(agent.copyFailed)
+    return ok
+  }
+
+  function signalFromMeeting(meeting: SignalMeetingSummary) {
+    openComposer(null, null, {
+      body: copy.hub.meetings.context(
+        meeting.title,
+        shortDay(new Date(meeting.heldAt), locale, viewer.timezone),
+      ),
+      link: meetingUrl(locale, meeting.slug),
+      coreOnly: true,
+    })
+  }
+
+  function requestAccess(asset: SignalAsset) {
+    // An owner outside the roster cannot receive a signal, so the sender picks someone.
+    const owner = members.find((member) => member.handle === asset.owner && member.active)
+    openComposer(owner?.handle ?? null, "ask", {
+      title: copy.hub.inventory.requestTitle(asset.name).slice(0, 200),
+      link: assetUrl(locale, asset.slug),
+    })
+  }
+
+  const hubTarget = (signal: SignalSummary) => {
+    const target = hubTargetFromUrl(signal.sourceUrl, window.location.origin)
+    return target && sections.includes(target.section) ? target : null
+  }
+  const hubSheetOpen =
+    !split &&
+    ((section === "meetings" && meetingSlug !== null) ||
+      (section === "inventory" && assetSlug !== null))
   const showPushPrompt =
+    section === "signals" &&
+    welcomeHidden &&
     Boolean(pushConfig?.enabled && pushConfig.vapidPublicKey) &&
     !localPushSubscribed &&
     !pushPromptHidden &&
@@ -944,303 +1176,417 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       onRetryDetail={retryDetail}
       onRespond={respond}
       onCopyLink={(id) => void copyLink(id)}
+      hubTarget={hubTarget(signal)}
+      onOpenHub={openHub}
     />
+  )
+
+  const notices =
+    showPushPrompt || delta.length || notice || focusError || !welcomeHidden ? (
+      <>
+        {welcomeHidden ? null : (
+          <section className="sig-welcome" aria-label={agent.connect}>
+            <Terminal size={18} strokeWidth={2} aria-hidden="true" />
+            <p>
+              <span className="sig-wide">{agent.welcome(core)}</span>
+              <span className="sig-narrow">{agent.welcomeShort}</span>
+            </p>
+            <div>
+              <button
+                type="button"
+                className="sig-button"
+                data-solid=""
+                onClick={() => void copyPrompt()}
+              >
+                {agent.copy}
+              </button>
+              <button
+                type="button"
+                className="sig-text-button"
+                onClick={() => setOnboardingOpen(true)}
+              >
+                {agent.steps}
+              </button>
+            </div>
+            <button
+              type="button"
+              className="sig-icon-button"
+              onClick={finishWelcome}
+              aria-label={agent.dismiss}
+              title={agent.dismiss}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </section>
+        )}
+        {showPushPrompt || delta.length || notice || focusError ? (
+          <div className="sig-notices">
+            {notice ? (
+              <div className="sig-notice" data-tone="alert" role="alert">
+                <p>{notice}</p>
+                <button type="button" className="sig-text-button" onClick={() => void refresh()}>
+                  {copy.retry}
+                </button>
+              </div>
+            ) : null}
+            {focusError ? (
+              <div className="sig-notice" role="status">
+                <p>{focusError}</p>
+                <button
+                  type="button"
+                  className="sig-icon-button"
+                  onClick={() => setFocusError(null)}
+                  aria-label={copy.common.close}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+            {showPushPrompt ? (
+              <div className="sig-notice">
+                <p>{copy.pushBanner.body}</p>
+                <button
+                  type="button"
+                  className="sig-text-button"
+                  disabled={pushBusy}
+                  onClick={() => void activatePush()}
+                >
+                  {pushBusy ? copy.pushBanner.activating : copy.pushBanner.activate}
+                </button>
+                <button
+                  type="button"
+                  className="sig-icon-button"
+                  onClick={snoozePushPrompt}
+                  aria-label={copy.pushBanner.dismiss}
+                  title={copy.pushBanner.dismiss}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+            {delta.length ? (
+              <div className="sig-notice sig-delta">
+                <details>
+                  <summary>{copy.deltaTitle(delta.length)}</summary>
+                  <ul>
+                    {delta.slice(0, 5).map((item) => (
+                      <li key={`${item.seq}-${item.signalId}`}>
+                        <span>
+                          <strong>{item.actorName}</strong> {copy.events[item.kind]}
+                        </span>
+                        {findTab(buckets, item.signalId) ? (
+                          <button
+                            type="button"
+                            className="sig-text-button"
+                            onClick={() => void revealSignal(item.signalId)}
+                          >
+                            {item.signalTitle}
+                          </button>
+                        ) : (
+                          <span>{item.signalTitle}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+                <button
+                  type="button"
+                  className="sig-icon-button"
+                  onClick={() => setDeltaHidden(true)}
+                  aria-label={copy.deltaDismiss}
+                  title={copy.deltaDismiss}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </>
+    ) : null
+
+  /** Every section starts the same way: its context line, then whatever needs saying. */
+  const sectionRail = (facts: ReactNode) => (
+    <>
+      <SectionRail
+        copy={copy}
+        nav={nav}
+        label={section === "signals" ? copy.pulse.label : copy.nav[section]}
+      >
+        {facts}
+      </SectionRail>
+      {notices}
+    </>
   )
 
   return (
     <main className="sig-app" data-view="inbox">
       <SignalsTopbar
         copy={copy}
-        locale={locale}
+        nav={nav}
         zones={zones}
         now={now}
-        unread={counts.teToca}
         alertsOn={alertsOn}
         alertsLabel={alertsLabel}
         refreshing={refreshing}
+        onConnect={() => setOnboardingOpen(true)}
         onRefresh={() => void refresh()}
         onSettings={() => setSettingsOpen(true)}
         onCompose={() => openComposer(null, null)}
       />
 
-      <SignalsRail
+      {sections.includes("meetings") ? (
+        // The key is what forgets: other access is another section, with no list, note or draft.
+        <SignalsMeetings
+          key={`meetings:${viewerRoleKey}`}
+          ref={meetingsRef}
+          active={section === "meetings"}
+          split={split}
+          slug={meetingSlug}
+          onSlug={setMeetingSlug}
+          copy={copy}
+          locale={locale}
+          viewer={viewer}
+          members={members}
+          now={now}
+          call={call}
+          onCopy={(text, done) => void copyMarkdown(text, done)}
+          onCompose={signalFromMeeting}
+          onOpenSignal={(id) => void revealSignal(id)}
+          rail={sectionRail}
+        />
+      ) : null}
+      <SignalsInventory
+        key={`inventory:${viewerRoleKey}`}
+        ref={inventoryRef}
+        active={section === "inventory"}
+        split={split}
+        slug={assetSlug}
+        onSlug={setAssetSlug}
         copy={copy}
-        zones={zones}
+        locale={locale}
+        viewer={viewer}
+        members={members}
         now={now}
-        overdue={queue.overdue}
-        dueToday={queue.dueToday}
-        peers={peers}
-        onJump={() => {
-          if (queue.firstId) jumpTo(queue.firstId)
-        }}
-        onAsk={(handle) => openComposer(handle, "ask")}
+        call={call}
+        notify={toaster}
+        onRequest={requestAccess}
+        rail={sectionRail}
       />
 
-      {showPushPrompt || delta.length || notice || focusError ? (
-        <div className="sig-notices">
-          {notice ? (
-            <div className="sig-notice" data-tone="alert" role="alert">
-              <p>{notice}</p>
-              <button type="button" className="sig-text-button" onClick={() => void refresh()}>
-                {copy.retry}
-              </button>
-            </div>
-          ) : null}
-          {focusError ? (
-            <div className="sig-notice" role="status">
-              <p>{focusError}</p>
-              <button
-                type="button"
-                className="sig-icon-button"
-                onClick={() => setFocusError(null)}
-                aria-label={copy.common.close}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-          {showPushPrompt ? (
-            <div className="sig-notice">
-              <p>{copy.pushBanner.body}</p>
-              <button
-                type="button"
-                className="sig-text-button"
-                disabled={pushBusy}
-                onClick={() => void activatePush()}
-              >
-                {pushBusy ? copy.pushBanner.activating : copy.pushBanner.activate}
-              </button>
-              <button
-                type="button"
-                className="sig-icon-button"
-                onClick={snoozePushPrompt}
-                aria-label={copy.pushBanner.dismiss}
-                title={copy.pushBanner.dismiss}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-          {delta.length ? (
-            <div className="sig-notice sig-delta">
-              <details>
-                <summary>{copy.deltaTitle(delta.length)}</summary>
-                <ul>
-                  {delta.slice(0, 5).map((item) => (
-                    <li key={`${item.seq}-${item.signalId}`}>
-                      <span>
-                        <strong>{item.actorName}</strong> {copy.events[item.kind]}
+      {section === "signals" ? (
+        <>
+          {sectionRail(
+            <QueueFacts
+              copy={copy}
+              zones={zones}
+              now={now}
+              overdue={queue.overdue}
+              dueToday={queue.dueToday}
+              peers={peers}
+              onJump={() => {
+                if (queue.firstId) void revealSignal(queue.firstId)
+              }}
+              onAsk={(handle) => openComposer(handle, "ask")}
+            />,
+          )}
+
+          <div className="sig-workspace" data-layout={showList ? "split" : "single"}>
+            <section className="sig-stream">
+              <div className="sig-toolbar" data-searching={searchOpen || undefined}>
+                <h2 className="sig-list-title">
+                  {copy.tabLabels[tab]}
+                  <span className="sig-num">{counts[tab]}</span>
+                </h2>
+                <div className="sig-tabs" role="tablist" aria-label={copy.common.tabsLabel}>
+                  {signalTabs.map((key, index) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      id={`sig-tab-${key}`}
+                      aria-selected={tab === key}
+                      aria-controls="sig-panel"
+                      aria-keyshortcuts={String(index + 1)}
+                      tabIndex={tab === key ? 0 : -1}
+                      title={copy.tabHints[key]}
+                      className="sig-tab"
+                      onClick={() => changeTab(key)}
+                      onKeyDown={(event) => {
+                        const step =
+                          event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0
+                        if (!step) return
+                        event.preventDefault()
+                        const next =
+                          signalTabs[(index + step + signalTabs.length) % signalTabs.length]
+                        changeTab(next)
+                        document.getElementById(`sig-tab-${next}`)?.focus()
+                      }}
+                    >
+                      {copy.tabLabels[key]}
+                      <span
+                        className="sig-tab-count sig-num"
+                        data-hot={(key === "teToca" && counts[key] > 0) || undefined}
+                      >
+                        {counts[key]}
                       </span>
-                      {findTab(buckets, item.signalId) ? (
+                    </button>
+                  ))}
+                </div>
+                {searchable ? (
+                  <>
+                    <div className="sig-search" role="search">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        ref={searchField}
+                        type="search"
+                        enterKeyHint="search"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Escape") return
+                          event.preventDefault()
+                          closeSearch()
+                        }}
+                        placeholder={copy.search.placeholder}
+                        aria-label={copy.search.label}
+                        aria-keyshortcuts="/"
+                      />
+                      {query ? (
                         <button
                           type="button"
-                          className="sig-text-button"
-                          onClick={() => jumpTo(item.signalId)}
+                          onClick={() => {
+                            setQuery("")
+                            searchField.current?.focus()
+                          }}
+                          aria-label={copy.search.clear}
+                          title={copy.search.clear}
                         >
-                          {item.signalTitle}
+                          <X size={15} aria-hidden="true" />
                         </button>
                       ) : (
-                        <span>{item.signalTitle}</span>
+                        <kbd aria-hidden="true">/</kbd>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <button
-                type="button"
-                className="sig-icon-button"
-                onClick={() => setDeltaHidden(true)}
-                aria-label={copy.deltaDismiss}
-                title={copy.deltaDismiss}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="sig-workspace" data-layout={showList ? "split" : "single"}>
-        <section className="sig-stream">
-          <div className="sig-toolbar" data-searching={searchOpen || undefined}>
-            <h2 className="sig-list-title">
-              {copy.tabLabels[tab]}
-              <span className="sig-num">{counts[tab]}</span>
-            </h2>
-            <div className="sig-tabs" role="tablist" aria-label={copy.common.tabsLabel}>
-              {signalTabs.map((key, index) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  id={`sig-tab-${key}`}
-                  aria-selected={tab === key}
-                  aria-controls="sig-panel"
-                  aria-keyshortcuts={String(index + 1)}
-                  tabIndex={tab === key ? 0 : -1}
-                  title={copy.tabHints[key]}
-                  className="sig-tab"
-                  onClick={() => changeTab(key)}
-                  onKeyDown={(event) => {
-                    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0
-                    if (!step) return
-                    event.preventDefault()
-                    const next = signalTabs[(index + step + signalTabs.length) % signalTabs.length]
-                    changeTab(next)
-                    document.getElementById(`sig-tab-${next}`)?.focus()
-                  }}
-                >
-                  {copy.tabLabels[key]}
-                  <span
-                    className="sig-tab-count sig-num"
-                    data-hot={(key === "teToca" && counts[key] > 0) || undefined}
-                  >
-                    {counts[key]}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {searchable ? (
-              <>
-                <div className="sig-search" role="search">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    ref={searchField}
-                    type="search"
-                    enterKeyHint="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Escape") return
-                      event.preventDefault()
-                      closeSearch()
-                    }}
-                    placeholder={copy.search.placeholder}
-                    aria-label={copy.search.label}
-                    aria-keyshortcuts="/"
-                  />
-                  {query ? (
+                    </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setQuery("")
-                        searchField.current?.focus()
-                      }}
-                      aria-label={copy.search.clear}
-                      title={copy.search.clear}
+                      className="sig-icon-button sig-search-toggle"
+                      onClick={searchOpen ? closeSearch : focusSearch}
+                      aria-label={searchOpen ? copy.search.close : copy.search.label}
+                      aria-expanded={searchOpen}
                     >
-                      <X size={15} aria-hidden="true" />
+                      {searchOpen ? (
+                        <X size={19} aria-hidden="true" />
+                      ) : (
+                        <Search size={19} aria-hidden="true" />
+                      )}
                     </button>
-                  ) : (
-                    <kbd aria-hidden="true">/</kbd>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="sig-icon-button sig-search-toggle"
-                  onClick={searchOpen ? closeSearch : focusSearch}
-                  aria-label={searchOpen ? copy.search.close : copy.search.label}
-                  aria-expanded={searchOpen}
-                >
-                  {searchOpen ? (
-                    <X size={19} aria-hidden="true" />
-                  ) : (
-                    <Search size={19} aria-hidden="true" />
-                  )}
-                </button>
-              </>
-            ) : null}
-          </div>
-
-          <div
-            className="sig-feed"
-            id="sig-panel"
-            // The desktop tabs are not rendered on a phone, so they cannot name the list there.
-            {...(phone
-              ? { role: "region", "aria-label": copy.tabLabels[tab] }
-              : { role: "tabpanel", "aria-labelledby": `sig-tab-${tab}` })}
-          >
-            {items.map((signal) => (
-              <SignalCard
-                key={signal.id}
-                signal={signal}
-                members={members}
-                copy={copy}
-                locale={locale}
-                viewerHandle={viewer.handle}
-                now={now}
-                pending={pendingId === signal.id}
-                selected={split && activeId === signal.id}
-                onOpen={openSignal}
-                onRespond={respond}
-              />
-            ))}
-            {items.length === 0 ? (
-              needle ? (
-                <p className="sig-no-results" role="status">
-                  {copy.search.none(query.trim())}
-                </p>
-              ) : (
-                <SignalsEmpty
-                  copy={copy}
-                  tab={tab}
-                  peers={peers}
-                  now={now}
-                  onIntent={(intent) => openComposer(null, intent)}
-                  onAsk={(handle) => openComposer(handle, "ask")}
-                />
-              )
-            ) : null}
-            {items.length > 1 ? (
-              <p className="sig-keys" aria-hidden="true">
-                <span>
-                  <kbd>J</kbd>
-                  <kbd>K</kbd> {copy.keys.move}
-                </span>
-                <span>
-                  <kbd>/</kbd> {copy.keys.search}
-                </span>
-                <span>
-                  <kbd>N</kbd> {copy.keys.create}
-                </span>
-              </p>
-            ) : null}
-          </div>
-        </section>
-
-        {split && showList ? (
-          <aside
-            ref={inspector}
-            className="sig-inspector"
-            aria-label={copy.detail.title}
-            tabIndex={-1}
-            // Touching the detail is reading it, even when the row was picked for the viewer.
-            onPointerDown={() => {
-              if (activeId) void markSeen(activeId)
-            }}
-          >
-            {activeSignal ? (
-              renderDetail(activeSignal)
-            ) : (
-              <div className="sig-pick">
-                <p>{copy.detail.pickTitle}</p>
-                <span>{copy.detail.pickBody}</span>
+                  </>
+                ) : null}
               </div>
-            )}
-          </aside>
-        ) : null}
-      </div>
 
-      <SignalsTabBar
-        copy={copy}
-        tab={tab}
-        counts={counts}
-        onTab={changeTab}
-        onCompose={() => openComposer(null, null)}
-      />
+              <div
+                className="sig-feed"
+                id="sig-panel"
+                // The desktop tabs are not rendered on a phone, so they cannot name the list there.
+                {...(phone
+                  ? { role: "region", "aria-label": copy.tabLabels[tab] }
+                  : { role: "tabpanel", "aria-labelledby": `sig-tab-${tab}` })}
+              >
+                {items.map((signal) => (
+                  <SignalCard
+                    key={signal.id}
+                    signal={signal}
+                    members={members}
+                    copy={copy}
+                    locale={locale}
+                    viewerHandle={viewer.handle}
+                    now={now}
+                    pending={pendingId === signal.id}
+                    selected={split && activeId === signal.id}
+                    onOpen={openSignal}
+                    onRespond={respond}
+                  />
+                ))}
+                {items.length === 0 ? (
+                  needle ? (
+                    <p className="sig-no-results" role="status">
+                      {copy.search.none(query.trim())}
+                    </p>
+                  ) : (
+                    <SignalsEmpty
+                      copy={copy}
+                      tab={tab}
+                      peers={peers}
+                      now={now}
+                      onIntent={(intent) => openComposer(null, intent)}
+                      onAsk={(handle) => openComposer(handle, "ask")}
+                    />
+                  )
+                ) : null}
+                {items.length > 1 ? (
+                  <p className="sig-keys" aria-hidden="true">
+                    <span>
+                      <kbd>J</kbd>
+                      <kbd>K</kbd> {copy.keys.move}
+                    </span>
+                    <span>
+                      <kbd>/</kbd> {copy.keys.search}
+                    </span>
+                    <span>
+                      <kbd>N</kbd> {copy.keys.create}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            </section>
+
+            {split && showList ? (
+              <aside
+                ref={inspector}
+                className="sig-inspector"
+                aria-label={copy.detail.title}
+                tabIndex={-1}
+                // Touching the detail is reading it, even when the row was picked for the viewer.
+                onPointerDown={() => {
+                  if (activeId) void markSeen(activeId)
+                }}
+              >
+                {activeSignal ? (
+                  renderDetail(activeSignal)
+                ) : (
+                  <div className="sig-pick">
+                    <p>{copy.detail.pickTitle}</p>
+                    <span>{copy.detail.pickBody}</span>
+                  </div>
+                )}
+              </aside>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      {section === "signals" ? (
+        <SignalsTabBar
+          copy={copy}
+          tab={tab}
+          counts={counts}
+          onTab={changeTab}
+          onCompose={() => openComposer(null, null)}
+        />
+      ) : (
+        <SectionTabBar
+          copy={copy}
+          nav={nav}
+          onSearch={() =>
+            (section === "meetings" ? meetingsRef : inventoryRef).current?.focusSearch()
+          }
+          onCompose={() => openComposer(null, null)}
+        />
+      )}
 
       <SignalSheet
-        open={sheetOpen && !split && Boolean(sheetSignal)}
+        open={section === "signals" && sheetOpen && !split && Boolean(sheetSignal)}
         onOpenChange={(open) => {
           setSheetOpen(open)
           if (!open) setNote(null)
@@ -1263,8 +1609,26 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         now={now}
         defaultTarget={composerTarget}
         initialIntent={composerIntent}
+        prefill={composerPrefill}
         create={create}
         copyLink={copyLink}
+      />
+      <AgentOnboardingSheet
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        copy={copy}
+        viewer={viewer}
+        prompt={prompt}
+        onCopyPrompt={copyPrompt}
+        onCopyCommand={copyCommand}
+        pushConfig={pushConfig}
+        localPushSubscribed={localPushSubscribed}
+        pushBusy={pushBusy}
+        onEnablePush={() => void activatePush()}
+        onOpenSettings={() => {
+          setOnboardingOpen(false)
+          setSettingsOpen(true)
+        }}
       />
       <SignalSettingsDialog
         open={settingsOpen}
@@ -1282,7 +1646,11 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       <ToastRegion
         toaster={toaster}
         // A phone sheet keeps its answers at the bottom, so the message moves out of their way.
-        side={phone && (sheetOpen || composerOpen || settingsOpen) ? "top" : "bottom"}
+        side={
+          phone && (sheetOpen || composerOpen || settingsOpen || onboardingOpen || hubSheetOpen)
+            ? "top"
+            : "bottom"
+        }
         align="center"
         maxVisible={1}
         className="sig-toasts"
@@ -1308,13 +1676,13 @@ function SignalsStatus({
   locale,
   view,
   copy,
-  focusParam,
+  route,
   onRetry,
 }: {
   locale: Locale
   view: ViewState
   copy: SignalsCopy
-  focusParam: string | null
+  route: SignalsRoute
   onRetry: () => void
 }) {
   if (view === "loading" || view === "ready")
@@ -1327,11 +1695,8 @@ function SignalsStatus({
     failed: [copy.failedTitle, copy.failedBody],
   } as const
   const [title, body] = words[view]
-  // A session can end while a shared signal is open; signing back in returns to it.
-  const target =
-    focusParam && SIGNAL_ID.test(focusParam)
-      ? `/${locale}/signals?signal=${focusParam}`
-      : `/${locale}/signals`
+  // A session can end with something open; signing back in returns to it.
+  const target = signalsHref(locale, route)
 
   return (
     <SignalsScreen title={title} body={body} live>
@@ -1358,6 +1723,14 @@ function SignalsStatus({
 function isPushPromptSnoozed() {
   try {
     return Number(window.localStorage.getItem(PUSH_PROMPT_KEY) ?? 0) > Date.now()
+  } catch {
+    return false
+  }
+}
+
+function isOnboardingDone() {
+  try {
+    return window.localStorage.getItem(ONBOARDING_KEY) !== null
   } catch {
     return false
   }
