@@ -35,7 +35,9 @@ import { api, publicApi } from "./api"
 import { login, logout, openBrowser } from "./auth"
 import { runChangelog } from "./changelog"
 import { normalizeCommand } from "./commands"
+import { runFeedback } from "./feedback"
 import { runProfile } from "./profile"
+import { isValidErrorCode, reportCliError } from "./rsi"
 import {
   runSignals,
   SignalsUsageError,
@@ -43,10 +45,13 @@ import {
   sanitizeTerminalLine,
 } from "./signals"
 import { runSkills } from "./skills"
+import { CLI_VERSION } from "./version"
 import { webPath } from "./config"
 import { inferShipMetadata } from "./metadata"
 
 const execFileAsync = promisify(execFile)
+const startedAt = Date.now()
+let activeCommand = "cli"
 
 const help = `Crafter Ships CLI
 
@@ -73,12 +78,17 @@ Usage:
   crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
   crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
   crafter signals inventory [list | show <slug> | verify <slug>]
+  crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
+  crafter feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--command <name>] [--dry-run] [--yes] [--json]
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
 
 Environment:
   CRAFTER_ACCESS_TOKEN              Use an access token without storing it
   CRAFTER_API_URL                   API origin (default https://api.crafter.run)
-  CRAFTER_WEB_URL                   Web locale origin (default https://crafter.run/en)`
+  CRAFTER_WEB_URL                   Web locale origin (default https://crafter.run/en)
+  CRAFTER_RSI_URL                   Crafter RSI endpoint (default https://rsi.crafter.run/api/public/cli-report)
+  CRAFTER_TELEMETRY=0               Disable anonymous error and feedback reporting
+  DO_NOT_TRACK=1                    Same opt-out as CRAFTER_TELEMETRY=0`
 
 function print(value: unknown): void {
   console.log(JSON.stringify(value, null, 2))
@@ -132,17 +142,53 @@ async function inferredDraft() {
   })
 }
 
+function crashErrorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code
+  return typeof code === "string" && isValidErrorCode(code) ? code : "CLI_INTERNAL_ERROR"
+}
+
+const KNOWN_COMMANDS = new Set([
+  "help",
+  "version",
+  "skills",
+  "profile",
+  "changelog",
+  "feedback",
+  "signals",
+  "login",
+  "logout",
+  "whoami",
+  "onboard",
+  "handle",
+  "ships",
+  "ship",
+  "publish",
+  "update",
+  "upload",
+])
+
+async function reportUnexpectedError(error: unknown): Promise<void> {
+  if (error instanceof SignalsUsageError) return
+  if ((error as { code?: unknown } | null)?.code === "EPIPE") return
+  await reportCliError({
+    command: KNOWN_COMMANDS.has(activeCommand) ? activeCommand : "unknown",
+    errorCode: crashErrorCode(error),
+    errorName: error instanceof Error ? error.name : "InternalError",
+    cliVersion: CLI_VERSION,
+    exitCode: 1,
+    durationMs: Date.now() - startedAt,
+  })
+}
+
 async function main(args: string[]): Promise<void> {
   const [command = "help", ...rest] = normalizeCommand(args)
+  activeCommand = command
   if (command === "help" || command === "--help" || command === "-h") {
     console.log(help)
     return
   }
   if (command === "version" || command === "--version" || command === "-v") {
-    const packageJson = JSON.parse(
-      await readFile(new URL("../package.json", import.meta.url), "utf8"),
-    ) as { version: string }
-    console.log(packageJson.version)
+    console.log(CLI_VERSION)
     return
   }
   if (command === "skills") {
@@ -170,6 +216,13 @@ async function main(args: string[]): Promise<void> {
   }
   if (command === "changelog") {
     process.exitCode = await runChangelog(rest)
+    return
+  }
+  if (command === "feedback") {
+    process.exitCode = await runFeedback(rest, {
+      out: (text) => console.log(text),
+      err: (text) => console.error(text),
+    })
     return
   }
   if (command === "signals") {
@@ -262,7 +315,9 @@ async function main(args: string[]): Promise<void> {
       )
     } catch (error) {
       console.error(errorText(error))
-      process.exitCode = error instanceof SignalsUsageError ? 2 : 1
+      const usage = error instanceof SignalsUsageError
+      process.exitCode = usage ? 2 : 1
+      if (!usage) await reportUnexpectedError(error)
     }
     return
   }
@@ -415,7 +470,8 @@ async function main(args: string[]): Promise<void> {
   throw new Error(`Unknown command: ${command}\n\n${help}`)
 }
 
-main(process.argv.slice(2)).catch((error: unknown) => {
+main(process.argv.slice(2)).catch(async (error: unknown) => {
   console.error(errorText(error))
   process.exitCode = 1
+  await reportUnexpectedError(error)
 })

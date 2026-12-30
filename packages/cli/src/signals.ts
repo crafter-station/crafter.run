@@ -37,6 +37,7 @@ import {
   type UpdateSignalMeRequest,
 } from "@crafter/contracts"
 import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "./meeting-note"
+import { runFeedback } from "./feedback"
 import type { SignalsTuiDeps } from "./signals-tui"
 
 export const SIGNALS_SAFETY_NOTE =
@@ -66,6 +67,7 @@ Usage:
   crafter signals inventory [--kind <tool|account|social>] [--status <alive|dead|unknown>] [--json]
   crafter signals inventory show <slug> [--json]
   crafter signals inventory verify <slug> [--json]
+  crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
 
 Options:
   --json             Machine-readable output for scripts and agents
@@ -1081,6 +1083,9 @@ export async function runSignals(
     return 0
   }
   if (sub === "send") return runSend(rest, deps, io)
+  if (sub === "feedback") {
+    return runFeedback(rest, io, { isTTY: interactive(deps), defaultTool: "signals" })
+  }
   if (sub === "meetings" || sub === "meeting") return runMeetings(rest, deps, io)
   if (sub === "inventory") return runInventory(rest, deps, io)
   if (sub === "members") {
