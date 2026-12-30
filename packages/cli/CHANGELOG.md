@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- [#292](https://github.com/crafter-station/crafter.run/pull/292) [`a255f5e`](https://github.com/crafter-station/crafter.run/commit/a255f5e0d3c8fd75567f6d4ee4fa350eaaea8059) Thanks [@Railly](https://github.com/Railly)! - Add `crafter signals meetings` (`list`, `show`, `publish` with automatic Core notification) and `crafter signals inventory` (`list`, `show`, `verify`) commands and update the bundled `signals` agent skill.
+
 ## 0.9.1
 
 ### Patch Changes
