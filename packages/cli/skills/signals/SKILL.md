@@ -69,6 +69,11 @@ crafter signals send \
 ## Profile And Roster
 
 - `crafter signals me --json` shows the viewer. `crafter signals me --phone +51... --tz America/Lima --json` updates the phone number and time zone that deadlines and WhatsApp links use.
+- Notification preferences live on the same command:
+  - `--email <digest|immediate|off>` picks how email reaches the user. `digest` batches, `immediate` sends on every signal, `off` sends none.
+  - `--quiet-hours <on|off>` turns the quiet window on or off, and `--quiet-start <0-23>` / `--quiet-end <0-23>` set its hours in the viewer's time zone.
+  - `--hide-preview <on|off>` hides the message text from push notifications, leaving only the count.
+  - Plain `crafter signals me` prints the current setup on one line, for example `email digest (you@example.com) · push 1 device · quiet 22:00-08:00 · preview shown`.
 - `crafter signals members --json` lists the roster with roles, scopes, time zones and whether a phone is on file.
 
 ## Reporting Back

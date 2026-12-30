@@ -39,6 +39,13 @@ const viewer: SignalViewer = {
   hasPhone: true,
   active: true,
   phoneE164: "+51999999999",
+  email: "railly@crafter.run",
+  emailMode: "digest",
+  quietHoursEnabled: true,
+  quietStartHour: 22,
+  quietEndHour: 8,
+  hidePushPreview: false,
+  pushSubscriptionCount: 1,
   lastCursorSeq: 12,
 }
 
@@ -221,7 +228,7 @@ function harness(overrides: Partial<SignalsDeps> = {}) {
     }),
     updateMe: async (input) => {
       updates.push(input)
-      return { viewer: { ...viewer, phoneE164: input.phoneE164 ?? viewer.phoneE164 } }
+      return { viewer: { ...viewer, ...input } }
     },
     openTui: async () => {
       tuiOpened++
@@ -585,11 +592,67 @@ describe("crafter signals show, members and me", () => {
     expect(h.updates[0]).toEqual({ phoneE164: "+51988888888", timezone: "America/Bogota" })
   })
 
+  test("me updates the notification preferences", async () => {
+    const h = harness()
+    const { out } = await h.run([
+      "me",
+      "--email",
+      "immediate",
+      "--quiet-hours",
+      "off",
+      "--hide-preview",
+      "on",
+    ])
+    expect(h.updates[0]).toEqual({
+      emailMode: "immediate",
+      quietHoursEnabled: false,
+      hidePushPreview: true,
+    })
+    expect(out).toContain("email immediate (railly@crafter.run)")
+    expect(out).toContain("quiet off")
+    expect(out).toContain("preview hidden")
+  })
+
+  test("me updates the quiet window hours", async () => {
+    const h = harness()
+    const { out } = await h.run(["me", "--quiet-start", "23", "--quiet-end", "7"])
+    expect(h.updates[0]).toEqual({ quietStartHour: 23, quietEndHour: 7 })
+    expect(out).toContain("quiet 23:00-07:00")
+  })
+
+  test("me rejects notification values it cannot read", async () => {
+    const h = harness()
+    await expect(h.run(["me", "--email", "weekly"])).rejects.toThrow(/Invalid --email/)
+    await expect(h.run(["me", "--quiet-start", "24"])).rejects.toThrow(/--quiet-start/)
+    await expect(h.run(["me", "--quiet-end", "99"])).rejects.toThrow(/Invalid --quiet-end/)
+    await expect(h.run(["me", "--quiet-hours", "maybe"])).rejects.toThrow(/Invalid --quiet-hours/)
+    await expect(h.run(["me", "--hide-preview"])).rejects.toThrow(/needs a value/)
+    expect(h.updates).toHaveLength(0)
+  })
+
   test("me without flags reads the viewer from the inbox", async () => {
     const h = harness()
     const { out } = await h.run(["me"])
     expect(out).toContain("@railly")
     expect(out).toContain("+51999999999")
+    expect(out).toContain("email digest (railly@crafter.run)")
+    expect(out).toContain("push 1 device")
+    expect(out).toContain("quiet 22:00-08:00")
+    expect(out).toContain("preview shown")
+  })
+
+  test("me --json returns the raw viewer with its safety note", async () => {
+    const h = harness()
+    const { out } = await h.run(["me", "--json"])
+    const parsed = JSON.parse(out) as {
+      viewer: SignalViewer
+      untrustedContent: boolean
+      safetyNote: string
+    }
+    expect(parsed.untrustedContent).toBe(true)
+    expect(parsed.safetyNote).toBe(SIGNALS_SAFETY_NOTE)
+    expect(parsed.viewer).toEqual(viewer)
+    expect(h.updates).toHaveLength(0)
   })
 })
 
