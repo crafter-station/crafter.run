@@ -38,6 +38,7 @@ import {
 } from "@crafter/contracts"
 import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "./meeting-note"
 import { runFeedback } from "./feedback"
+import { runLaunchesCommand, type LaunchesCliDeps } from "./signals-launches"
 import type { SignalsTuiDeps } from "./signals-tui"
 
 export const SIGNALS_SAFETY_NOTE =
@@ -67,6 +68,15 @@ Usage:
   crafter signals inventory [--kind <tool|account|social>] [--status <alive|dead|unknown>] [--json]
   crafter signals inventory show <slug> [--json]
   crafter signals inventory verify <slug> [--json]
+  crafter signals launches [--all] [--status <draft|published|paused|dropped>] [--json]
+  crafter signals launches show <slug> [--json]
+  crafter signals launches create --slug <slug> --name <name> [--date YYYY-MM-DD] [--tagline-es <text>] [--url <https://...>] [--dry-run] [--json]
+  crafter signals launches edit <slug> [--name <text>] [--date YYYY-MM-DD] [--tagline-es <text>] [--url <https://...>] [--version <n>] [--dry-run] [--json]
+  crafter signals launches publish|pause|restore <slug> [--version <n>] [--dry-run] [--json]
+  crafter signals launches drop <slug> --reason <text> [--version <n>] [--dry-run] [--json]
+  crafter signals launches ship <slug> (--ship <ship-slug> | --clear) [--version <n>] [--dry-run] [--json]
+  crafter signals launches sync [--dry-run] [--json]
+  crafter signals launches runs [--limit <1-50>] [--json]
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
 
 Options:
@@ -133,6 +143,7 @@ export interface SignalsDeps {
   publishMeeting: (input: PublishSignalMeetingRequest) => Promise<PublishSignalMeetingResponse>
   listInventory: () => Promise<SignalInventoryListResponse>
   verifyAsset: (slug: string) => Promise<SignalAssetResponse>
+  launches?: LaunchesCliDeps
   /** Opens the interactive TUI. Absent in builds without it. */
   openTui?: (deps: SignalsTuiDeps) => Promise<void>
   /** Whether output is an interactive terminal. Defaults to `process.stdout.isTTY`. */
@@ -596,6 +607,7 @@ function tuiDeps(deps: SignalsDeps): SignalsTuiDeps {
     create: deps.create,
     detail: deps.detail,
     members: deps.members,
+    listLaunches: deps.launches ? () => deps.launches!.listLaunches("upcoming") : undefined,
     now: deps.now,
   }
 }
@@ -1088,6 +1100,18 @@ export async function runSignals(
   }
   if (sub === "meetings" || sub === "meeting") return runMeetings(rest, deps, io)
   if (sub === "inventory") return runInventory(rest, deps, io)
+  if (sub === "launches" || sub === "launch") {
+    if (!deps.launches) {
+      io.err("Launches are not configured in this CLI build.")
+      return 1
+    }
+    return runLaunchesCommand(rest, deps.launches, {
+      out: io.out,
+      err: io.err,
+      sanitize: sanitizeTerminalLine,
+      usageError: (message) => new SignalsUsageError(message),
+    })
+  }
   if (sub === "members") {
     const flags = parseFlags(rest, [], ["--json"])
     if (flags.positionals.length > 0) {
