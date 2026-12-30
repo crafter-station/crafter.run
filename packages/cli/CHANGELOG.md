@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.12.0
+
+### Minor Changes
+
+- [#297](https://github.com/crafter-station/crafter.run/pull/297) [`5f33100`](https://github.com/crafter-station/crafter.run/commit/5f33100e0e3ed7a7b5aa6801102f7498121eaff5) Thanks [@Railly](https://github.com/Railly)! - Add `crafter signals launches` commands, interactive TUI `Lanzamientos` tab, and updated `signals` skill for LaunchCard and Luma coordination.
+
 ## 0.11.0
 
 ### Minor Changes
