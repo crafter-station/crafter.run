@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, timingSafeEqual } from "node:crypto"
 
 import {
   apiErrorResponseSchema,
@@ -25,11 +25,17 @@ import {
   shipUpdateResponseSchema,
   shipVoteResponseSchema,
   setShipVoteRequestSchema,
+  signalCronDispatchResponseSchema,
   signalDetailResponseSchema,
   signalIdSchema,
   signalInboxResponseSchema,
   signalMeResponseSchema,
   signalMembersResponseSchema,
+  signalPushConfigResponseSchema,
+  signalPushSubscriptionResponseSchema,
+  signalPushTestResponseSchema,
+  subscribeSignalPushRequestSchema,
+  unsubscribeSignalPushRequestSchema,
   updateShipDraftRequestSchema,
   updatePublishedShipRequestSchema,
   updateSignalMeRequestSchema,
@@ -58,14 +64,21 @@ import { isTrustedPublisher, notifyShipReview, publishStatus } from "./review"
 import {
   SignalRequestError,
   buildInbox,
+  consumePushTestLimit,
   createSignal,
+  getDb,
   getSignalDetail,
+  getSignalPushConfig,
   listSignalMembers,
   markSignalSeen,
   resolveSignalViewer,
   respondToSignal,
+  sendSignalPushTest,
+  subscribeSignalPush,
+  unsubscribeSignalPush,
   updateSignalViewer,
 } from "./signals"
+import { dispatchScheduledNotifications } from "./signals-notify"
 import {
   RepositoryUnavailableError,
   createDraft,
@@ -219,7 +232,7 @@ app.use(
   cors({
     origin: (origin) => allowedOrigins.has(origin),
     headers: ["Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"],
-    methods: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH"],
+    methods: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"],
     exposeHeaders: ["X-Request-Id"],
     maxAge: 86400,
   }),
@@ -1235,6 +1248,175 @@ app.patch(
     return Response.json(
       signalMeResponseSchema.parse({ viewer: await updateSignalViewer(identity.viewer, input) }),
     )
+  },
+)
+
+app.get(
+  "/v1/signals/push/config",
+  {
+    responses: {
+      200: signalPushConfigResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalPushConfig",
+      summary: "Public VAPID key and how many browsers this member registered",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalPushConfigResponseSchema.parse(await getSignalPushConfig(identity.viewer)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/push/subscribe",
+  {
+    body: subscribeSignalPushRequestSchema,
+    responses: {
+      200: signalPushSubscriptionResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "subscribeSignalPush",
+      summary: "Register this browser for Signals push notifications",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await subscribeSignalPush(identity.viewer, input)
+    return Response.json(signalPushSubscriptionResponseSchema.parse(result))
+  },
+)
+
+app.delete(
+  "/v1/signals/push/subscribe",
+  {
+    body: unsubscribeSignalPushRequestSchema,
+    responses: {
+      200: signalPushSubscriptionResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "unsubscribeSignalPush",
+      summary: "Forget this browser for Signals push notifications",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await unsubscribeSignalPush(identity.viewer, input.endpoint)
+    return Response.json(signalPushSubscriptionResponseSchema.parse(result))
+  },
+)
+
+app.post(
+  "/v1/signals/push/test",
+  {
+    responses: {
+      200: signalPushTestResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      429: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "sendSignalPushTest",
+      summary: "Send one test push to every browser this member registered",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    if (!consumePushTestLimit(identity.viewer.clerkUserId))
+      return errorResponse(req, 429, "rate_limited", "Too many test pushes. Try again in a minute.")
+    return Response.json(
+      signalPushTestResponseSchema.parse(await sendSignalPushTest(identity.viewer)),
+    )
+  },
+)
+
+/** `null` means the endpoint is not configured; `true` and `false` are the comparison result. */
+function cronAuthorized(request: Request): boolean | null {
+  const secret = process.env.CRON_SECRET?.trim()
+  if (!secret) return null
+  const header = (request.headers.get("authorization") ?? "").trim()
+  const match = /^bearer\s+(.+)$/i.exec(header)
+  if (!match) return false
+  const provided = Buffer.from(match[1], "utf8")
+  const expected = Buffer.from(secret, "utf8")
+  if (provided.length !== expected.length) return false
+  return timingSafeEqual(provided, expected)
+}
+
+app.post(
+  "/v1/signals/cron/dispatch",
+  {
+    responses: {
+      200: signalCronDispatchResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "dispatchSignalNotifications",
+      summary: "Send digests, rescues and deadline nudges for one hourly window",
+      tags: ["Signals"],
+      internal: true,
+    },
+  },
+  async ({ req }) => {
+    const authorized = cronAuthorized(req)
+    if (authorized === null)
+      return errorResponse(req, 503, "service_unavailable", "Cron dispatch is not configured.")
+    if (!authorized)
+      return errorResponse(req, 401, "unauthorized", "A valid CRON_SECRET is required.")
+    const values = new URL(req.url).searchParams.getAll("dryRun")
+    if (values.length > 1)
+      return errorResponse(req, 400, "validation_error", "Provide dryRun only once.")
+    const raw = values[0] ?? ""
+    const dryRun =
+      raw === "" || raw === "0" || raw === "false"
+        ? false
+        : raw === "1" || raw === "true"
+          ? true
+          : null
+    if (dryRun === null)
+      return errorResponse(req, 400, "validation_error", "dryRun must be 1, true, 0 or false.")
+    const result = await dispatchScheduledNotifications(getDb(), { dryRun, now: new Date() })
+    return Response.json(signalCronDispatchResponseSchema.parse(result))
   },
 )
 

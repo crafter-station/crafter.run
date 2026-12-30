@@ -14,6 +14,9 @@ import {
   CORE_SCOPES,
   MAX_CLOSED_INBOX_SIGNALS,
   MAX_OPEN_INBOX_SIGNALS,
+  MAX_PUSH_SUBSCRIPTIONS_PER_MEMBER,
+  PUSH_TEST_LIMIT,
+  consumePushTestLimit,
   SignalRequestError,
   allowedSignalScopes,
   buildInbox,
@@ -27,6 +30,7 @@ import {
   scopesForRow,
   toSignalViewer,
   updateSignalViewer,
+  verifiedPrimaryEmail,
   viewerSignalsQuery,
   type SignalClerkProfile,
   type SignalViewerDeps,
@@ -718,6 +722,13 @@ describe("inbox projection", () => {
       scopes: [...CORE_SCOPES],
       timezone: "America/Lima",
       phoneE164: null,
+      email: "tarmeno@crafterstation.com",
+      emailMode: "digest",
+      quietHoursEnabled: true,
+      quietStartHour: 22,
+      quietEndHour: 8,
+      hidePushPreview: false,
+      pushSubscriptionCount: 1,
       active: true,
       lastCursorSeq: 25,
     }
@@ -769,14 +780,24 @@ describe("viewer resolution", () => {
       ...overrides,
     }) as never
 
-  function deps(options: { membership?: unknown; profile?: SignalClerkProfile | null }) {
+  function deps(options: {
+    membership?: unknown
+    profile?: SignalClerkProfile | null
+    email?: string | null
+  }) {
     const saved: Array<Record<string, unknown>> = []
+    const savedEmails: string[] = []
     let profileLookups = 0
+    let emailLookups = 0
     const value: SignalViewerDeps = {
       loadMembership: async () => (options.membership ?? null) as never,
       loadProfile: async () => {
         profileLookups += 1
         return options.profile ?? null
+      },
+      loadEmail: async () => {
+        emailLookups += 1
+        return options.email ?? null
       },
       saveMembership: async (values) => {
         saved.push({ ...values })
@@ -787,10 +808,21 @@ describe("viewer resolution", () => {
           role: values.role,
           scopes: values.scopes,
           timezone: values.timezone ?? "America/Lima",
+          email: values.email ?? null,
         })
       },
+      saveEmail: async (_clerkUserId, email) => {
+        savedEmails.push(email)
+        return row({ email })
+      },
     }
-    return { deps: value, saved, lookups: () => profileLookups }
+    return {
+      deps: value,
+      saved,
+      savedEmails,
+      lookups: () => profileLookups,
+      emailLookups: () => emailLookups,
+    }
   }
 
   test("an existing active membership is used as is", async () => {
@@ -798,6 +830,48 @@ describe("viewer resolution", () => {
     const viewer = await resolveSignalViewer("u_railly", d)
     expect(viewer).toMatchObject({ handle: "railly", role: "core", lastCursorSeq: 4 })
     expect(lookups()).toBe(0)
+  })
+
+  test("enrolment stores the Clerk verified address", async () => {
+    const { deps: d, saved } = deps({
+      profile: {
+        handle: "liz",
+        displayName: "Liz Riveros",
+        role: "core",
+        scopes: [...CORE_SCOPES],
+        timezone: null,
+      },
+      email: "liz@crafterstation.com",
+    })
+    const viewer = await resolveSignalViewer("u_liz", d)
+    expect(saved[0]).toMatchObject({ email: "liz@crafterstation.com" })
+    expect(viewer?.email).toBe("liz@crafterstation.com")
+  })
+
+  test("a row without an address backfills it once and then stays quiet", async () => {
+    const {
+      deps: d,
+      savedEmails,
+      emailLookups,
+    } = deps({
+      membership: row({ clerkUserId: "u_backfill", email: null }),
+      email: "railly@crafterstation.com",
+    })
+    const viewer = await resolveSignalViewer("u_backfill", d)
+    expect(viewer?.email).toBe("railly@crafterstation.com")
+    expect(savedEmails).toEqual(["railly@crafterstation.com"])
+    await resolveSignalViewer("u_backfill", d)
+    expect(savedEmails).toEqual(["railly@crafterstation.com"])
+    expect(emailLookups()).toBe(1)
+  })
+
+  test("a failing Clerk lookup never blocks the request", async () => {
+    const { deps: d } = deps({ membership: row({ clerkUserId: "u_failing", email: null }) })
+    d.loadEmail = async () => {
+      throw new Error("clerk is down")
+    }
+    const viewer = await resolveSignalViewer("u_failing", d)
+    expect(viewer).toMatchObject({ handle: "railly", email: null })
   })
 
   test("a revoked membership blocks immediately, whatever Clerk says", async () => {
@@ -874,6 +948,43 @@ describe("viewer resolution", () => {
 
 describe("clerk profiles", () => {
   const github = (username: string) => [{ provider: "oauth_github", username }]
+
+  test("only a verified primary address counts", () => {
+    expect(
+      verifiedPrimaryEmail({
+        id: "user_1",
+        primaryEmailAddressId: "idn_2",
+        emailAddresses: [
+          { id: "idn_1", emailAddress: "old@crafter.run", verification: { status: "verified" } },
+          {
+            id: "idn_2",
+            emailAddress: "railly@crafterstation.com",
+            verification: { status: "verified" },
+          },
+          { id: "idn_3", emailAddress: "unverified@crafter.run", verification: { status: null } },
+        ],
+      }),
+    ).toBe("railly@crafterstation.com")
+    expect(
+      verifiedPrimaryEmail({
+        id: "user_2",
+        primaryEmailAddressId: "idn_missing",
+        emailAddresses: [],
+      }),
+    ).toBeNull()
+    expect(
+      verifiedPrimaryEmail({
+        id: "user_3",
+        emailAddresses: [
+          {
+            id: "idn_4",
+            emailAddress: "pending@crafter.run",
+            verification: { status: "unverified" },
+          },
+        ],
+      }),
+    ).toBeNull()
+  })
 
   test("a linked core github handle becomes core with every scope", () => {
     expect(
@@ -957,6 +1068,21 @@ describe("clerk profiles", () => {
   })
 })
 
+describe("push subscription guards", () => {
+  test("one member gets ten browsers at most", () => {
+    expect(MAX_PUSH_SUBSCRIPTIONS_PER_MEMBER).toBe(10)
+    expect(PUSH_TEST_LIMIT).toBe(5)
+  })
+
+  test("the test push button allows five sends per member per minute", () => {
+    const at = new Date("2026-12-30T15:00:00.000Z")
+    const attempts = Array.from({ length: 6 }, () => consumePushTestLimit("u_push_limit", at))
+    expect(attempts).toEqual([true, true, true, true, true, false])
+    expect(consumePushTestLimit("u_push_limit", new Date(at.getTime() + 60_000))).toBe(true)
+    expect(consumePushTestLimit("u_other_member", at)).toBe(true)
+  })
+})
+
 describe("signals store without a database", () => {
   const record: SignalViewerRecord = {
     clerkUserId: "u_railly",
@@ -966,6 +1092,13 @@ describe("signals store without a database", () => {
     scopes: [...CORE_SCOPES],
     timezone: "America/Bogota",
     phoneE164: "+51999999999",
+    email: "railly@crafterstation.com",
+    emailMode: "immediate",
+    quietHoursEnabled: true,
+    quietStartHour: 22,
+    quietEndHour: 8,
+    hidePushPreview: false,
+    pushSubscriptionCount: 0,
     active: true,
     lastCursorSeq: 2,
   }

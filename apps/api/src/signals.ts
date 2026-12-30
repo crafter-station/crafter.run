@@ -6,23 +6,37 @@ import {
   type CreateSignalRequest,
   type RespondSignalRequest,
   type SignalDetailResponse,
+  type SignalEmailMode,
   type SignalEvent,
   type SignalEventKind,
   type SignalInboxResponse,
   type SignalMember,
   type SignalParticipantEntry,
+  type SignalPushConfigResponse,
+  type SignalPushTestResponse,
   type SignalScope,
   type SignalStatus,
   type SignalSummary,
   type SignalViewer,
   type SignalVia,
+  type SubscribeSignalPushRequest,
   type TeamRole,
   type UpdateSignalMeRequest,
 } from "@crafter/contracts"
 import { createDatabase, type Database } from "@crafter/db"
-import { signalEvents, signals, teamMemberships } from "@crafter/db/schema"
+import { signalEvents, signalPushSubscriptions, signals, teamMemberships } from "@crafter/db/schema"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 
+import {
+  buildPushPayload,
+  getVapidConfig,
+  isValidTimezone,
+  loadNotifyMembers,
+  normalizeAllowedPushEndpoint,
+  notifyOnSignalCreated,
+  notifyOnSignalResponded,
+  sendWebPushToUser,
+} from "./signals-notify"
 import { RepositoryUnavailableError } from "./ships"
 import {
   MIN_OBJECT_DUE_MS,
@@ -124,6 +138,13 @@ export type SignalViewerRecord = {
   scopes: string[]
   timezone: string
   phoneE164: string | null
+  email: string | null
+  emailMode: SignalEmailMode
+  quietHoursEnabled: boolean
+  quietStartHour: number
+  quietEndHour: number
+  hidePushPreview: boolean
+  pushSubscriptionCount: number
   active: boolean
   lastCursorSeq: number
 }
@@ -167,6 +188,14 @@ function sharesScope(a: readonly string[], b: readonly string[]): boolean {
   return a.some((scope) => hasScope(b, scope)) || b.some((scope) => hasScope(a, scope))
 }
 
+function toEmailMode(value: string): SignalEmailMode {
+  return value === "immediate" || value === "off" ? value : "digest"
+}
+
+function toHour(value: number, fallback: number): number {
+  return Number.isInteger(value) && value >= 0 && value <= 23 ? value : fallback
+}
+
 function toViewerRecord(row: MembershipRow): SignalViewerRecord {
   return {
     clerkUserId: row.clerkUserId,
@@ -176,6 +205,13 @@ function toViewerRecord(row: MembershipRow): SignalViewerRecord {
     scopes: scopesForRow(row),
     timezone: row.timezone,
     phoneE164: row.phoneE164,
+    email: row.email ?? null,
+    emailMode: toEmailMode(row.emailMode),
+    quietHoursEnabled: row.quietHoursEnabled,
+    quietStartHour: toHour(row.quietStartHour, 22),
+    quietEndHour: toHour(row.quietEndHour, 8),
+    hidePushPreview: row.hidePushPreview,
+    pushSubscriptionCount: 0,
     active: row.active,
     lastCursorSeq: Number(row.lastCursorSeq),
   }
@@ -191,6 +227,13 @@ export function toSignalViewer(viewer: SignalViewerRecord): SignalViewer {
     hasPhone: viewer.phoneE164 !== null,
     active: viewer.active,
     phoneE164: viewer.phoneE164,
+    email: viewer.email,
+    emailMode: viewer.emailMode,
+    quietHoursEnabled: viewer.quietHoursEnabled,
+    quietStartHour: viewer.quietStartHour,
+    quietEndHour: viewer.quietEndHour,
+    hidePushPreview: viewer.hidePushPreview,
+    pushSubscriptionCount: viewer.pushSubscriptionCount,
     lastCursorSeq: viewer.lastCursorSeq,
   }
 }
@@ -209,8 +252,28 @@ export type ClerkUserLike = {
   username?: string | null
   fullName?: string | null
   firstName?: string | null
+  primaryEmailAddressId?: string | null
+  emailAddresses?: ReadonlyArray<{
+    id?: string | null
+    emailAddress?: string | null
+    verification?: { status?: string | null } | null
+  }> | null
   publicMetadata?: Record<string, unknown> | null
   externalAccounts?: ReadonlyArray<{ provider?: string | null; username?: string | null }> | null
+}
+
+/** Only a Clerk-verified address may receive Signals mail. */
+export function verifiedPrimaryEmail(user: ClerkUserLike): string | null {
+  const verified = (user.emailAddresses ?? []).filter(
+    (address) =>
+      address.verification?.status === "verified" &&
+      typeof address.emailAddress === "string" &&
+      address.emailAddress.includes("@"),
+  )
+  const primary =
+    verified.find((address) => address.id === user.primaryEmailAddressId) ?? verified[0]
+  const email = primary?.emailAddress?.trim()
+  return email && email.length > 0 ? email : null
 }
 
 export type SignalClerkProfile = {
@@ -291,7 +354,25 @@ export function profileFromClerkUser(user: ClerkUserLike): SignalClerkProfile | 
 export type SignalViewerDeps = {
   loadMembership: (clerkUserId: string) => Promise<MembershipRow | null>
   loadProfile: (clerkUserId: string) => Promise<SignalClerkProfile | null>
+  /** The Clerk-verified primary address, or null when Clerk is unavailable or has none. */
+  loadEmail?: (clerkUserId: string) => Promise<string | null>
   saveMembership: (values: typeof teamMemberships.$inferInsert) => Promise<MembershipRow | null>
+  saveEmail?: (clerkUserId: string, email: string) => Promise<MembershipRow | null>
+}
+
+type EmailLoader = NonNullable<SignalViewerDeps["loadEmail"]>
+
+function clerkUserEmail(): EmailLoader {
+  return async (clerkUserId) => {
+    const secretKey = process.env.CLERK_SECRET_KEY
+    if (!secretKey) return null
+    try {
+      const user = await createClerkClient({ secretKey }).users.getUser(clerkUserId)
+      return verifiedPrimaryEmail(user as unknown as ClerkUserLike)
+    } catch {
+      return null
+    }
+  }
 }
 
 function defaultViewerDeps(): SignalViewerDeps {
@@ -315,6 +396,7 @@ function defaultViewerDeps(): SignalViewerDeps {
         return null
       }
     },
+    loadEmail: clerkUserEmail(),
     async saveMembership(values) {
       const db = getDb()
       const insert = (handle: string) =>
@@ -342,6 +424,15 @@ function defaultViewerDeps(): SignalViewerDeps {
       const second = await insert(disambiguated)
       return second[0] ?? (await findByClerkId())
     },
+    async saveEmail(clerkUserId, email) {
+      const db = getDb()
+      const [row] = await db
+        .update(teamMemberships)
+        .set({ email, updatedAt: new Date().toISOString() })
+        .where(and(eq(teamMemberships.clerkUserId, clerkUserId), sql`"email" is null`))
+        .returning()
+      return row ?? null
+    },
   }
 }
 
@@ -354,9 +445,13 @@ export async function resolveSignalViewer(
   deps: SignalViewerDeps = defaultViewerDeps(),
 ): Promise<SignalViewerRecord | null> {
   const existing = await deps.loadMembership(clerkUserId)
-  if (existing) return existing.active ? toViewerRecord(existing) : null
+  if (existing) {
+    if (!existing.active) return null
+    return toViewerRecord(await backfillViewerEmail(clerkUserId, existing, deps))
+  }
   const profile = await deps.loadProfile(clerkUserId)
   if (!profile) return null
+  const email = await loadEmailSafely(clerkUserId, deps)
   const saved = await deps.saveMembership({
     clerkUserId,
     handle: profile.handle,
@@ -364,9 +459,46 @@ export async function resolveSignalViewer(
     role: profile.role,
     scopes: profile.scopes,
     timezone: profile.timezone ?? undefined,
+    email: email ?? undefined,
     active: true,
   })
   return saved?.active ? toViewerRecord(saved) : null
+}
+
+async function loadEmailSafely(
+  clerkUserId: string,
+  deps: SignalViewerDeps,
+): Promise<string | null> {
+  if (!deps.loadEmail) return null
+  try {
+    return await deps.loadEmail(clerkUserId)
+  } catch {
+    return null
+  }
+}
+
+/** A member still without a verified address is not asked again for a while. */
+const emailBackfillAttempts = new Map<string, number>()
+const EMAIL_BACKFILL_RETRY_MS = 6 * 60 * 60 * 1000
+
+/** Members provisioned before the email column existed pick it up on their next request. */
+async function backfillViewerEmail(
+  clerkUserId: string,
+  existing: MembershipRow,
+  deps: SignalViewerDeps,
+): Promise<MembershipRow> {
+  if (existing.email !== null) return existing
+  const last = emailBackfillAttempts.get(clerkUserId) ?? 0
+  if (Date.now() - last < EMAIL_BACKFILL_RETRY_MS) return existing
+  emailBackfillAttempts.set(clerkUserId, Date.now())
+  const email = await loadEmailSafely(clerkUserId, deps)
+  if (!email) return existing
+  try {
+    const updated = await deps.saveEmail?.(clerkUserId, email)
+    return updated ?? { ...existing, email }
+  } catch {
+    return { ...existing, email }
+  }
 }
 
 function toPolicySignal(row: SignalRow): PolicySignal {
@@ -491,6 +623,32 @@ export function allowedSignalScopes(viewer: Pick<SignalViewerRecord, "scopes">):
 
 export const MAX_OPEN_INBOX_SIGNALS = 200
 export const MAX_CLOSED_INBOX_SIGNALS = 100
+/** Notifications are awaited only this long, so a slow push service cannot stall the API. */
+export const NOTIFICATION_BUDGET_MS = 2500
+
+/**
+ * Vercel freezes a serverless function as soon as the response returns, so an unawaited
+ * notification is often lost. Wait for it inside a small budget, and never let it fail the request.
+ */
+async function notifySafely(task: () => Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      task().catch(() => {}),
+      new Promise<void>((resolve) => {
+        const handle = setTimeout(resolve, NOTIFICATION_BUDGET_MS) as unknown as {
+          unref?: () => void
+        }
+        handle.unref?.()
+        timer = handle as unknown as ReturnType<typeof setTimeout>
+      }),
+    ])
+  } catch {
+    // Notifications are best effort; the signal itself is already stored.
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+}
 const openSignalStatuses: readonly SignalStatus[] = ["open", "accepted"]
 const closedSignalStatuses: readonly SignalStatus[] = ["done", "declined", "cancelled"]
 
@@ -565,9 +723,11 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
   const db = getDb()
   const allowedScopes = allowedSignalScopes(viewer)
   const policy = policyViewer(viewer)
+  const pushSubscriptionCount = await countPushSubscriptions(db, viewer.clerkUserId)
+  const viewerView = toSignalViewer({ ...viewer, pushSubscriptionCount })
   if (allowedScopes.length === 0)
     return {
-      viewer: toSignalViewer(viewer),
+      viewer: viewerView,
       teToca: [],
       abiertos: [],
       esperando: [],
@@ -594,7 +754,7 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
   const now = new Date()
 
   return {
-    viewer: toSignalViewer(viewer),
+    viewer: viewerView,
     ...projectInbox(policy, loaded, memberRecord(members), webBaseUrl(), now),
     untrustedContent: true,
   }
@@ -856,7 +1016,18 @@ export async function createSignal(
 
   const [created] = await db.select().from(signals).where(eq(signals.id, id)).limit(1)
   if (!created) throw new Error("Signal was not stored")
-  return summarize(db, viewer, created)
+  const result = await summarize(db, viewer, created)
+  const signal = toPolicySignal(created)
+  // Only a fresh signal notifies: an idempotent replay must never send twice.
+  await notifySafely(async () => {
+    const membersById = await loadNotifyMembers(db, [
+      signal.authorId,
+      ...signal.audienceIds,
+      ...(signal.ownerId === null ? [] : [signal.ownerId]),
+    ])
+    await notifyOnSignalCreated(db, { signal, summary: result.signal, membersById, now })
+  })
+  return result
 }
 
 export async function respondToSignal(
@@ -943,7 +1114,7 @@ export async function respondToSignal(
   const event = nextEvents.find((candidate) => candidate.id === eventId)
   if (!event) throw new Error("Signal event was not stored")
   const members = await loadMembers(db, signalMemberIds([{ signal: next, events: nextEvents }]))
-  return {
+  const result = {
     signal: projectSignalSummary(
       policyViewer(viewer),
       next,
@@ -954,6 +1125,22 @@ export async function respondToSignal(
     ),
     event: toSignalEvent(event, members),
   }
+  await notifySafely(async () => {
+    const membersById = await loadNotifyMembers(db, [
+      next.authorId,
+      ...(next.ownerId === null ? [] : [next.ownerId]),
+      viewer.clerkUserId,
+    ])
+    await notifyOnSignalResponded(db, {
+      signal: next,
+      summary: result.signal,
+      event,
+      actor: { clerkUserId: viewer.clerkUserId, handle: viewer.handle },
+      membersById,
+      now,
+    })
+  })
+  return result
 }
 
 /**
@@ -980,6 +1167,14 @@ export async function markSignalSeen(
   return viewer.lastCursorSeq
 }
 
+export async function countPushSubscriptions(db: Database, clerkUserId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(signalPushSubscriptions)
+    .where(eq(signalPushSubscriptions.clerkUserId, clerkUserId))
+  return row?.total ?? 0
+}
+
 export async function updateSignalViewer(
   viewer: SignalViewerRecord,
   input: UpdateSignalMeRequest,
@@ -989,12 +1184,167 @@ export async function updateSignalViewer(
     updatedAt: new Date().toISOString(),
   }
   if (input.phoneE164 !== undefined) changes.phoneE164 = input.phoneE164
-  if (input.timezone !== undefined) changes.timezone = input.timezone
+  if (input.timezone !== undefined) {
+    if (!isValidTimezone(input.timezone))
+      throw new SignalRequestError(400, "invalid_timezone", "Unknown time zone.")
+    changes.timezone = input.timezone
+  }
+  if (input.emailMode !== undefined) changes.emailMode = input.emailMode
+  if (input.quietHoursEnabled !== undefined) changes.quietHoursEnabled = input.quietHoursEnabled
+  if (input.quietStartHour !== undefined) changes.quietStartHour = input.quietStartHour
+  if (input.quietEndHour !== undefined) changes.quietEndHour = input.quietEndHour
+  if (input.hidePushPreview !== undefined) changes.hidePushPreview = input.hidePushPreview
   const [row] = await db
     .update(teamMemberships)
     .set(changes)
     .where(eq(teamMemberships.clerkUserId, viewer.clerkUserId))
     .returning()
   if (!row) throw new SignalRequestError(404, "not_found", "Membership not found.")
-  return toSignalViewer(toViewerRecord(row))
+  const pushSubscriptionCount = await countPushSubscriptions(db, viewer.clerkUserId)
+  return toSignalViewer({ ...toViewerRecord(row), pushSubscriptionCount })
+}
+
+export async function getSignalPushConfig(
+  viewer: SignalViewerRecord,
+): Promise<SignalPushConfigResponse> {
+  const db = getDb()
+  const vapid = getVapidConfig()
+  return {
+    enabled: vapid.enabled,
+    vapidPublicKey: vapid.enabled ? vapid.publicKey : null,
+    subscriptionCount: await countPushSubscriptions(db, viewer.clerkUserId),
+  }
+}
+
+/**
+ * One browser endpoint belongs to one member, so subscribing from a shared browser rebinds the row
+ * instead of leaving a second member with a push they cannot revoke.
+ */
+/** One member gets ten browsers at most; the eleventh answers a quota error. */
+export const MAX_PUSH_SUBSCRIPTIONS_PER_MEMBER = 10
+/** Test pushes are cheap to spam, so five per member per minute. */
+export const PUSH_TEST_LIMIT = 5
+const PUSH_TEST_WINDOW_MS = 60_000
+const pushTestWindows = new Map<string, { startedAt: number; count: number }>()
+
+/**
+ * Fixed-window limiter for the test push button. `api_rate_limits` keys on `members.id`, and a
+ * Signals viewer is a Clerk id that may have no Crafter profile, so the window lives in process.
+ */
+export function consumePushTestLimit(clerkUserId: string, now: Date = new Date()): boolean {
+  if (pushTestWindows.size > 5_000) pushTestWindows.clear()
+  const at = now.getTime()
+  const window = pushTestWindows.get(clerkUserId)
+  if (!window || at - window.startedAt >= PUSH_TEST_WINDOW_MS) {
+    pushTestWindows.set(clerkUserId, { startedAt: at, count: 1 })
+    return true
+  }
+  if (window.count >= PUSH_TEST_LIMIT) return false
+  window.count += 1
+  return true
+}
+
+/**
+ * One browser endpoint belongs to one member: an endpoint already owned by someone else is a
+ * conflict, and only the owner may refresh its keys.
+ */
+export async function subscribeSignalPush(
+  viewer: SignalViewerRecord,
+  input: SubscribeSignalPushRequest,
+): Promise<{ ok: true; subscriptionCount: number }> {
+  const endpoint = normalizeAllowedPushEndpoint(input.endpoint)
+  if (endpoint === null)
+    throw new SignalRequestError(
+      400,
+      "validation_error",
+      "Only a known Web Push service endpoint is allowed.",
+    )
+  const db = getDb()
+  const [owned] = await db
+    .select({ id: signalPushSubscriptions.id })
+    .from(signalPushSubscriptions)
+    .where(
+      and(
+        eq(signalPushSubscriptions.clerkUserId, viewer.clerkUserId),
+        eq(signalPushSubscriptions.endpoint, endpoint),
+      ),
+    )
+    .limit(1)
+  if (!owned) {
+    const current = await countPushSubscriptions(db, viewer.clerkUserId)
+    if (current >= MAX_PUSH_SUBSCRIPTIONS_PER_MEMBER)
+      throw new SignalRequestError(
+        400,
+        "quota_exceeded",
+        `Maximum of ${MAX_PUSH_SUBSCRIPTIONS_PER_MEMBER} push devices reached.`,
+      )
+  }
+  const [saved] = await db
+    .insert(signalPushSubscriptions)
+    .values({
+      id: `pss_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+      clerkUserId: viewer.clerkUserId,
+      endpoint,
+      p256dh: input.keys.p256dh,
+      auth: input.keys.auth,
+      userAgent: input.userAgent ?? null,
+    })
+    .onConflictDoUpdate({
+      target: signalPushSubscriptions.endpoint,
+      set: {
+        p256dh: input.keys.p256dh,
+        auth: input.keys.auth,
+        userAgent: input.userAgent ?? null,
+        lastUsedAt: sql`now()`,
+      },
+      // A row that belongs to another account is never taken over.
+      setWhere: eq(signalPushSubscriptions.clerkUserId, viewer.clerkUserId),
+    })
+    .returning({ id: signalPushSubscriptions.id })
+  if (!saved)
+    throw new SignalRequestError(
+      409,
+      "conflict",
+      "This push endpoint is registered to another account.",
+    )
+  return { ok: true, subscriptionCount: await countPushSubscriptions(db, viewer.clerkUserId) }
+}
+
+export async function unsubscribeSignalPush(
+  viewer: SignalViewerRecord,
+  endpoint: string,
+): Promise<{ ok: true; subscriptionCount: number }> {
+  const db = getDb()
+  await db
+    .delete(signalPushSubscriptions)
+    .where(
+      and(
+        eq(signalPushSubscriptions.clerkUserId, viewer.clerkUserId),
+        eq(signalPushSubscriptions.endpoint, endpoint),
+      ),
+    )
+  return { ok: true, subscriptionCount: await countPushSubscriptions(db, viewer.clerkUserId) }
+}
+
+export async function sendSignalPushTest(
+  viewer: SignalViewerRecord,
+): Promise<SignalPushTestResponse> {
+  const db = getDb()
+  const outcome = await sendWebPushToUser(
+    db,
+    viewer.clerkUserId,
+    buildPushPayload({
+      signalId: "",
+      title: "Crafter Signals",
+      body: "Los avisos Push están activos en este dispositivo.",
+      tag: "signals-test",
+      hidePreview: false,
+    }),
+  )
+  return {
+    ok: true,
+    delivered: outcome.delivered,
+    removed: outcome.removed,
+    reason: outcome.reason,
+  }
 }
