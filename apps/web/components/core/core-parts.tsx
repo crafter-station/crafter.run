@@ -45,7 +45,13 @@ export function Attendees({
   )
 }
 
-export function CoreNav({ locale, active }: { locale: Locale; active: "meetings" | "inventory" }) {
+export function CoreNav({
+  locale,
+  active,
+}: {
+  locale: Locale
+  active: "meetings" | "inventory" | "signals"
+}) {
   const t = coreCopy[locale]
   return (
     <nav className="cm-tabs cm-core-nav" aria-label={t.core}>
@@ -60,6 +66,9 @@ export function CoreNav({ locale, active }: { locale: Locale; active: "meetings"
         aria-current={active === "inventory" ? "page" : undefined}
       >
         {t.inventory}
+      </Link>
+      <Link href={`/${locale}/signals`} aria-current={active === "signals" ? "page" : undefined}>
+        {t.signals}
       </Link>
       <a href="https://studio.crafter.run/crafter" target="_blank" rel="noopener noreferrer">
         {t.brandStudio} <span aria-hidden="true">↗</span>

@@ -1,0 +1,953 @@
+/* Signals: the private board where the team asks, confirms and closes.
+   Same paper and ink as the rest of the Core, mono only for data, the gold accent
+   reserved for what the eye has to act on. */
+
+.sig-page,
+.sig-drawer,
+.sig-settings {
+  --sig-line: hsl(var(--foreground) / 0.12);
+  --sig-soft: hsl(var(--foreground) / 0.64);
+  --sig-faint: hsl(var(--foreground) / 0.45);
+  --sig-mono: var(--font-mono);
+  --sig-sand: var(--page-art-yellow);
+  --sig-green: var(--page-art-green);
+  --sig-lilac: var(--page-art-lilac);
+  --sig-rust: #b4664a;
+  --sig-ok: #2f7a4b;
+  --sig-surface: hsl(var(--card));
+}
+.dark .sig-page,
+.dark .sig-drawer,
+.dark .sig-settings {
+  --sig-rust: #e0957a;
+  --sig-ok: #8fd8a8;
+  --sig-surface: hsl(var(--card));
+}
+
+/* The drawer and the dialog land in the top layer, outside the page shell, so they
+   carry the accent they use instead of inheriting it. */
+.sig-drawer,
+.sig-settings {
+  --page-accent: #675329;
+}
+.dark .sig-drawer,
+.dark .sig-settings {
+  --page-accent: #e4cf94;
+}
+
+.sig-page .station-label {
+  font-size: 14px;
+}
+
+/* Hero */
+.sig-hero {
+  padding-block: 54px 28px;
+}
+.sig-eyebrow {
+  color: var(--page-accent);
+}
+.sig-eyebrow span {
+  opacity: 0.55;
+  margin-inline: 0.35em;
+}
+.sig-hero h1 {
+  margin-top: 22px;
+  max-width: 860px;
+  font-size: clamp(38px, 5.4vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sig-lede {
+  margin-top: 24px;
+  max-width: 640px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--sig-soft);
+  text-wrap: pretty;
+}
+.sig-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 28px;
+}
+.sig-new {
+  gap: 10px;
+}
+.sig-new::before {
+  content: "+";
+  font: 600 18px/1 var(--sig-mono);
+}
+.sig-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--sig-soft);
+  transition:
+    color 160ms,
+    border-color 160ms,
+    background-color 160ms;
+}
+.sig-ghost:hover {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--foreground) / 0.3);
+}
+.sig-ghost:focus-visible,
+.sig-action:focus-visible,
+.sig-tab:focus-visible,
+.sig-note-toggle:focus-visible,
+.sig-wa:focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 3px;
+}
+.sig-toolbar-count {
+  margin-left: auto;
+  color: var(--sig-faint);
+}
+
+/* Delta: what happened while the member was away. */
+.sig-delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-block: 26px 0;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--page-accent) 34%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sig-sand) 28%, transparent);
+}
+.sig-delta p {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sig-delta ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.sig-delta li {
+  font: 14px/1.3 var(--sig-mono);
+  color: var(--sig-soft);
+  padding: 5px 9px 4px;
+  border-radius: 999px;
+  background: hsl(var(--background) / 0.6);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-delta button {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sig-soft);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.sig-delta button:hover {
+  color: hsl(var(--foreground));
+  background: hsl(var(--foreground) / 0.06);
+}
+
+/* Tabs */
+.sig-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 28px;
+  padding: 4px;
+  border-radius: 999px;
+  background: hsl(var(--foreground) / 0.05);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sig-tabs::-webkit-scrollbar {
+  display: none;
+}
+.sig-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sig-soft);
+  transition:
+    color 160ms,
+    background-color 160ms;
+}
+.sig-tab:hover {
+  color: hsl(var(--foreground));
+}
+.sig-tab[aria-selected="true"] {
+  color: hsl(var(--background));
+  background: hsl(var(--foreground));
+}
+.sig-tab-count {
+  min-width: 24px;
+  padding: 3px 7px 2px;
+  border-radius: 999px;
+  font: 500 14px/1.1 var(--sig-mono);
+  text-align: center;
+  background: hsl(var(--foreground) / 0.1);
+  color: inherit;
+}
+/* Waiting on you reads as the one urgent number; open work stays neutral. */
+.sig-tab[data-tab="teToca"] .sig-tab-count[data-active="true"] {
+  background: var(--page-accent);
+  color: hsl(var(--background));
+}
+.sig-tab[data-tab="abiertos"] .sig-tab-count {
+  background: hsl(var(--foreground) / 0.08);
+  color: var(--sig-faint);
+}
+.sig-tab[aria-selected="true"] .sig-tab-count {
+  background: hsl(var(--background) / 0.22);
+  color: hsl(var(--background));
+}
+.sig-tab-hint {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--sig-faint);
+}
+
+/* Feed */
+.sig-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px 96px;
+}
+.sig-feed-item {
+  min-width: 0;
+}
+.sig-empty {
+  grid-column: 1 / -1;
+  padding: 48px 4px 64px;
+  max-width: 520px;
+}
+.sig-feed > .sig-hint {
+  grid-column: 1 / -1;
+}
+.sig-empty h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.sig-empty p {
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--sig-soft);
+}
+
+/* Card */
+.sig-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--sig-line);
+  border-radius: 14px;
+  background: var(--sig-surface);
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.sig-card:hover {
+  border-color: hsl(var(--foreground) / 0.2);
+}
+.sig-card[data-needs="true"] {
+  border-color: color-mix(in srgb, var(--page-accent) 55%, var(--sig-line));
+  box-shadow: inset 3px 0 0 var(--page-accent);
+}
+.sig-card[data-open="true"] {
+  border-color: color-mix(in srgb, var(--page-accent) 40%, var(--sig-line));
+}
+.sig-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.sig-ask {
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 5px 8px 4px;
+  border-radius: 5px;
+  color: hsl(var(--background));
+  background: hsl(var(--foreground));
+}
+.sig-ask[data-ask="confirm"] {
+  background: color-mix(in srgb, var(--sig-green) 80%, transparent);
+  color: hsl(var(--foreground));
+}
+.sig-ask[data-ask="object"] {
+  background: color-mix(in srgb, var(--sig-sand) 85%, transparent);
+  color: hsl(var(--foreground));
+}
+.sig-route {
+  font-size: 15px;
+  color: var(--sig-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sig-route strong {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.sig-route span {
+  opacity: 0.6;
+  margin-inline: 0.3em;
+}
+.sig-scope {
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 8px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--sig-line);
+  color: var(--sig-faint);
+}
+.sig-due {
+  margin-left: auto;
+  font: 500 15px/1.3 var(--sig-mono);
+  color: var(--sig-soft);
+  text-align: right;
+  white-space: nowrap;
+}
+.sig-due[data-overdue="true"] {
+  color: var(--sig-rust);
+}
+.sig-title {
+  font-size: clamp(22px, 2vw, 26px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+.sig-body {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--sig-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sig-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font: 14px/1.3 var(--sig-mono);
+  color: var(--sig-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-source:hover {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--foreground) / 0.3);
+}
+
+/* Status line */
+.sig-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 16px;
+  color: var(--sig-soft);
+}
+.sig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 9px;
+  border-radius: 999px;
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.04em;
+  background: hsl(var(--foreground) / 0.07);
+  color: var(--sig-soft);
+}
+.sig-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sig-badge[data-kind="confirmed"] {
+  color: var(--sig-ok);
+  background: color-mix(in srgb, var(--sig-green) 45%, transparent);
+}
+.sig-badge[data-kind="objected"] {
+  color: var(--sig-rust);
+  background: color-mix(in srgb, var(--sig-rust) 16%, transparent);
+}
+.sig-badge[data-kind="expired"] {
+  color: var(--sig-rust);
+  background: color-mix(in srgb, var(--sig-rust) 12%, transparent);
+}
+.sig-badge[data-kind="quiet"] {
+  color: var(--sig-faint);
+}
+.sig-badge[data-kind="done"] {
+  color: hsl(var(--background));
+  background: hsl(var(--foreground));
+}
+.sig-state-note {
+  font-size: 15px;
+  color: var(--sig-faint);
+}
+
+/* Actions */
+.sig-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.sig-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  transition:
+    background-color 160ms,
+    border-color 160ms,
+    color 160ms,
+    opacity 160ms;
+}
+.sig-action:hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+.sig-action[data-variant="primary"] {
+  border-color: transparent;
+  background: var(--page-accent);
+  color: hsl(var(--background));
+  font-weight: 600;
+}
+.sig-action[data-variant="primary"]:hover {
+  background: color-mix(in srgb, var(--page-accent) 86%, hsl(var(--foreground)));
+}
+.sig-action[data-variant="quiet"] {
+  color: var(--sig-soft);
+}
+.sig-action[data-variant="danger"] {
+  color: var(--sig-rust);
+  border-color: color-mix(in srgb, var(--sig-rust) 45%, transparent);
+}
+.sig-action[data-variant="danger"]:hover {
+  background: color-mix(in srgb, var(--sig-rust) 10%, transparent);
+}
+.sig-action[aria-pressed="true"] {
+  border-color: hsl(var(--foreground));
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+.sig-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sig-caption {
+  flex-basis: 100%;
+  font-size: 15px;
+  color: var(--sig-faint);
+}
+.sig-note-toggle {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sig-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sig-note-toggle:hover {
+  color: hsl(var(--foreground));
+}
+.sig-note {
+  display: grid;
+  gap: 8px;
+  flex-basis: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  background: hsl(var(--foreground) / 0.04);
+}
+.sig-note label {
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sig-faint);
+}
+.sig-note textarea,
+.sig-assign select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--foreground) / 0.16);
+  border-radius: 8px;
+  background: hsl(var(--background));
+  font-size: 16px;
+  resize: vertical;
+}
+.sig-note textarea:focus-visible,
+.sig-assign select:focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 1px;
+}
+.sig-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sig-assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  align-items: center;
+}
+.sig-assign select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.sig-error {
+  font-size: 15px;
+  color: var(--sig-rust);
+}
+
+/* Footer row of a card: WhatsApp share and the detail toggle. */
+.sig-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sig-line);
+  margin-top: 2px;
+  padding-block-start: 12px;
+}
+.sig-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f7a4b;
+  border: 1px solid color-mix(in srgb, #1f7a4b 45%, transparent);
+  background: color-mix(in srgb, var(--sig-green) 30%, transparent);
+}
+.dark .sig-wa {
+  color: #9fe0b6;
+  border-color: color-mix(in srgb, #9fe0b6 35%, transparent);
+}
+.sig-wa:hover {
+  background: color-mix(in srgb, var(--sig-green) 55%, transparent);
+}
+.sig-detail-toggle {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sig-soft);
+}
+.sig-detail-toggle:hover {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Detail panel: participants and the event timeline. */
+.sig-detail {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sig-line);
+}
+.sig-detail h3 {
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sig-faint);
+}
+.sig-participants {
+  display: grid;
+  gap: 14px;
+}
+.sig-person-group {
+  display: grid;
+  gap: 8px;
+}
+.sig-participants ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font-size: 15px;
+}
+.sig-person-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-person a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 14px/1 var(--sig-mono);
+  color: #1f7a4b;
+  padding: 4px 6px;
+  border-radius: 999px;
+}
+.dark .sig-person a {
+  color: #9fe0b6;
+}
+.sig-person a:hover {
+  background: color-mix(in srgb, var(--sig-green) 40%, transparent);
+}
+.sig-person[data-status="confirmed"] {
+  border-color: color-mix(in srgb, var(--sig-ok) 40%, transparent);
+}
+.sig-person[data-status="objected"] {
+  border-color: color-mix(in srgb, var(--sig-rust) 40%, transparent);
+}
+.sig-person[data-status="pending"] {
+  color: var(--sig-soft);
+}
+.sig-timeline {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-timeline li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 15px;
+  color: var(--sig-soft);
+}
+.sig-timeline time {
+  font: 14px/1.4 var(--sig-mono);
+  color: var(--sig-faint);
+}
+.sig-timeline strong {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.sig-timeline em {
+  display: block;
+  font-style: normal;
+  color: var(--sig-soft);
+  overflow-wrap: anywhere;
+}
+.sig-detail-empty {
+  font-size: 15px;
+  color: var(--sig-faint);
+}
+.sig-detail-error {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.sig-detail-error p {
+  font-size: 15px;
+  color: var(--sig-soft);
+}
+
+/* Focused signal that arrived from a shared link. */
+.sig-focus {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* Composer and settings: both live in the top layer. */
+.sig-drawer {
+  width: 100%;
+  overflow-y: auto;
+}
+.sig-form {
+  display: grid;
+  gap: 20px;
+  padding-top: 6px;
+}
+.sig-form-title {
+  font: 500 28px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.sig-form-description {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--sig-soft);
+}
+.sig-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.sig-field > .station-label,
+.sig-field > legend {
+  font: 500 14px/1.3 var(--sig-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sig-faint);
+  padding: 0;
+}
+.sig-field input:not([type="radio"]):not([type="checkbox"]),
+.sig-field textarea,
+.sig-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid hsl(var(--foreground) / 0.16);
+  border-radius: 9px;
+  background: hsl(var(--background));
+  font-size: 16px;
+}
+.sig-field textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+.sig-field input:focus-visible,
+.sig-field textarea:focus-visible,
+.sig-field select:focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 1px;
+}
+.sig-field[data-invalid] input,
+.sig-field[data-invalid] textarea {
+  border-color: var(--sig-rust);
+}
+.sig-hint {
+  font-size: 15px;
+  color: var(--sig-faint);
+}
+.sig-intents {
+  display: grid;
+  gap: 8px;
+}
+.sig-intent {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--sig-line);
+  border-radius: 10px;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+.sig-intent strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sig-intent span {
+  font-size: 15px;
+  color: var(--sig-soft);
+}
+.sig-intent:hover {
+  border-color: hsl(var(--foreground) / 0.28);
+}
+.sig-intent[aria-pressed="true"] {
+  border-color: var(--page-accent);
+  background: color-mix(in srgb, var(--sig-sand) 26%, transparent);
+}
+.sig-intent:focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 2px;
+}
+.sig-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sig-preset {
+  padding: 8px 13px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font-size: 15px;
+  color: var(--sig-soft);
+  transition:
+    color 160ms,
+    border-color 160ms,
+    background-color 160ms;
+}
+.sig-preset:hover:not(:disabled) {
+  color: hsl(var(--foreground));
+}
+.sig-preset[aria-pressed="true"] {
+  background: hsl(var(--foreground));
+  border-color: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+.sig-preset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sig-preset:focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 2px;
+}
+.sig-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+.sig-form-actions .sig-action[data-variant="primary"] {
+  min-height: 46px;
+  padding-inline: 22px;
+}
+.sig-form-actions .sig-ghost {
+  min-height: 46px;
+}
+.sig-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sig-group {
+  padding: 8px 14px;
+  border: 1px solid var(--sig-line);
+  border-radius: 999px;
+  font-size: 15px;
+  color: var(--sig-soft);
+}
+.sig-group[aria-pressed="true"] {
+  border-color: var(--page-accent);
+  background: color-mix(in srgb, var(--sig-sand) 40%, transparent);
+  color: hsl(var(--foreground));
+}
+.sig-created {
+  display: grid;
+  gap: 14px;
+  padding-top: 8px;
+}
+.sig-created-title {
+  font: 500 26px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.sig-created p {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--sig-soft);
+}
+.sig-settings {
+  width: 100%;
+  overflow-y: auto;
+}
+
+/* Layout */
+@media (min-width: 900px) {
+  .sig-feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  .sig-card {
+    padding: 24px 24px 20px;
+  }
+  .sig-intents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .sig-feed {
+    max-width: 1080px;
+  }
+}
+@media (max-width: 560px) {
+  /* Four statuses become a 2x2 block instead of a scrolling strip. */
+  .sig-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-radius: 16px;
+  }
+  .sig-tab {
+    flex: 1 1 calc(50% - 4px);
+    border-radius: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .sig-hero {
+    padding-block: 36px 20px;
+  }
+  .sig-toolbar {
+    gap: 10px;
+  }
+  .sig-new,
+  .sig-ghost {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .sig-toolbar-count {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .sig-card {
+    padding: 18px 16px 16px;
+  }
+  .sig-title {
+    font-size: 22px;
+  }
+  .sig-due {
+    margin-left: 0;
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sig-page *,
+  .sig-page *::before,
+  .sig-drawer *,
+  .sig-settings * {
+    transition: none !important;
+  }
+}
