@@ -14,6 +14,14 @@ export class SignalsApiError extends Error {
   }
 }
 
+/** The session that made the request is over, so its answer must not reach the screen. */
+export class SignalsSessionError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "SignalsSessionError"
+  }
+}
+
 export async function requestSignals<T>(
   path: string,
   token: string,

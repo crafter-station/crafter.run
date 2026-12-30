@@ -1,6 +1,6 @@
 "use client"
 
-import { type FormEvent, useEffect, useRef, useState } from "react"
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 import type {
   CreateSignalRequest,
   CreateSignalResponse,
@@ -9,7 +9,9 @@ import type {
   SignalViewer,
 } from "@crafter/contracts"
 
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { ArrowUpRight, Check, Moon, Sun } from "lucide-react"
+
+import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
   signalGroups,
   type SignalGroup,
@@ -17,6 +19,7 @@ import {
   type SignalIntention,
   type SignalsCopy,
 } from "@/lib/signals-copy"
+import { deviceZone, isNight, shortMoment, zoneName, zoneTime } from "@/lib/signals-time"
 
 type DeadlinePreset = "today20" | "h24" | "h48" | "h72" | "custom"
 
@@ -90,9 +93,11 @@ export function NewSignalDrawer({
   locale,
   members,
   viewer,
+  now,
   defaultTarget,
   initialIntent,
   create,
+  copyLink,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -100,27 +105,40 @@ export function NewSignalDrawer({
   locale: string
   members: SignalMember[]
   viewer: SignalViewer
+  now: Date
   defaultTarget: string | null
   initialIntent: SignalIntention | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
+  copyLink: (id: string) => Promise<boolean>
 }) {
+  const known = members.find((member) => member.handle === defaultTarget)
+  const heading = defaultTarget
+    ? copy.composer.prefilledTo(known?.displayName ?? `@${defaultTarget}`)
+    : copy.composer.title
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sig-drawer sm:max-w-lg">
-        {/* Remounting on open is what clears the form; a background refresh must not. */}
-        <SignalComposer
-          key={open ? "open" : "closed"}
-          copy={copy}
-          locale={locale}
-          members={members}
-          viewer={viewer}
-          defaultTarget={defaultTarget}
-          initialIntent={initialIntent}
-          create={create}
-          onClose={() => onOpenChange(false)}
-        />
-      </SheetContent>
-    </Sheet>
+    <SignalSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={heading}
+      description={copy.composer.description}
+      closeLabel={copy.common.close}
+      initialFocus="[data-autofocus]"
+    >
+      {/* Remounting on open is what clears the form; a background refresh must not. */}
+      <SignalComposer
+        key={open ? "open" : "closed"}
+        copy={copy}
+        locale={locale}
+        members={members}
+        viewer={viewer}
+        now={now}
+        defaultTarget={defaultTarget}
+        initialIntent={initialIntent}
+        create={create}
+        copyLink={copyLink}
+        onClose={() => onOpenChange(false)}
+      />
+    </SignalSheet>
   )
 }
 
@@ -129,22 +147,27 @@ function SignalComposer({
   locale,
   members,
   viewer,
+  now,
   defaultTarget,
   initialIntent,
   create,
+  copyLink,
   onClose,
 }: {
   copy: SignalsCopy
   locale: string
   members: SignalMember[]
   viewer: SignalViewer
+  now: Date
   defaultTarget: string | null
   initialIntent: SignalIntention | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
+  copyLink: (id: string) => Promise<boolean>
   onClose: () => void
 }) {
+  const fieldId = useId()
   const [intent, setIntent] = useState<SignalIntention>(initialIntent ?? "ask")
-  const [target, setTarget] = useState(defaultTarget ?? members[0]?.handle ?? "")
+  const [target, setTarget] = useState(defaultTarget ?? "")
   const [group, setGroup] = useState<SignalGroup>(groupFromScope(viewer.scopes))
   const [userScope, setUserScope] = useState<SignalScope | null>(null)
   const [title, setTitle] = useState("")
@@ -166,7 +189,6 @@ function SignalComposer({
   )
   const chosen = signalIntentions.find((option) => option.id === intent) ?? signalIntentions[0]
   const needsDecisionWindow = chosen.ask === "object"
-  const targetMember = members.find((member) => member.handle === (defaultTarget ?? target))
   const selectedMember = members.find((member) => member.handle === target)
   const directScopes = chosen.toKind === "user" ? sharedScopes(viewer.scopes, selectedMember) : []
   const directScope =
@@ -177,9 +199,18 @@ function SignalComposer({
       : null
   // Only a known member with no shared scope blocks the send; an unknown handle is the server's call.
   const missingScope = chosen.toKind === "user" && Boolean(selectedMember) && !directScope
-  const heading = defaultTarget
-    ? copy.composer.prefilledTo(targetMember?.displayName ?? `@${defaultTarget}`)
-    : copy.composer.title
+  const people = [...members].sort(
+    (a, b) =>
+      Number(a.handle === viewer.handle) - Number(b.handle === viewer.handle) ||
+      a.displayName.localeCompare(b.displayName),
+  )
+  const due = presetDue(preset, custom)
+  // The recipient's clock matters only when it reads differently from the sender's.
+  const recipient = chosen.toKind === "user" ? selectedMember : undefined
+  const recipientDue =
+    due && recipient && zoneTime(due, recipient.timezone) !== zoneTime(due, deviceZone())
+      ? shortMoment(due, locale, recipient.timezone)
+      : null
 
   useEffect(() => {
     if (!needsDecisionWindow) return
@@ -251,210 +282,282 @@ function SignalComposer({
     }
   }
 
-  async function copyLink() {
-    if (!created) return
-    const url = `${window.location.origin}/${locale}/signals?signal=${created.signal.id}`
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
+  /** Cmd or Ctrl + Enter sends from any field, the way every fast composer does. */
+  function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return
+    event.preventDefault()
+    event.currentTarget.requestSubmit()
   }
 
-  return (
-    <>
-      <SheetTitle className="sig-form-title">{heading}</SheetTitle>
-      <SheetDescription className="sig-form-description">
-        {copy.composer.description}
-      </SheetDescription>
-
-      {created ? (
-        <div className="sig-created">
-          <p className="sig-created-title">{copy.composer.createdTitle}</p>
-          <p>{created.signal.title}</p>
-          <p className="sig-form-description">{copy.composer.createdBody}</p>
-          <div className="sig-form-actions">
-            {created.waUrl ? (
-              <a className="sig-wa" href={created.waUrl} target="_blank" rel="noopener noreferrer">
-                {copy.wa.send} <span aria-hidden="true">↗</span>
-              </a>
-            ) : null}
-            <button type="button" className="sig-action" onClick={copyLink}>
-              {copied ? copy.wa.copied : copy.wa.copyLink}
-            </button>
-            <button type="button" className="sig-ghost" onClick={onClose}>
-              {copy.composer.done}
-            </button>
+  if (created)
+    return (
+      <>
+        <div className="sig-sheet-body">
+          <div className="sig-created" role="status">
+            <span className="sig-created-mark" aria-hidden="true">
+              <Check size={22} strokeWidth={2.2} />
+            </span>
+            <p className="sig-created-title">{copy.composer.createdTitle}</p>
+            <p>{created.signal.title}</p>
+            {created.waUrl ? <p>{copy.composer.createdBody}</p> : null}
           </div>
         </div>
-      ) : (
-        <form className="sig-form" onSubmit={submit}>
+        <footer className="sig-sheet-foot">
+          {created.waUrl ? (
+            <a
+              className="sig-cta sig-cta-lg"
+              href={created.waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {copy.wa.send}
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          ) : null}
+          <button
+            type="button"
+            className="sig-button"
+            data-tone="quiet"
+            onClick={() => void copyLink(created.signal.id).then(setCopied)}
+          >
+            {copied ? copy.wa.copied : copy.wa.copyLink}
+          </button>
+          <button type="button" className="sig-button" data-tone="quiet" onClick={onClose}>
+            {copy.composer.done}
+          </button>
+        </footer>
+      </>
+    )
+
+  return (
+    <form className="sig-sheet-form" onSubmit={submit} onKeyDown={onKeyDown}>
+      <div className="sig-sheet-body">
+        <fieldset className="sig-field">
+          <legend className="sig-label">{copy.composer.intent}</legend>
+          <div className="sig-intents">
+            {signalIntentions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="sig-intent"
+                aria-pressed={intent === option.id}
+                onClick={() => setIntent(option.id)}
+              >
+                {copy.intentionLabels[option.id]}
+              </button>
+            ))}
+          </div>
+          <p className="sig-quiet">{copy.intentionHints[intent]}</p>
+        </fieldset>
+
+        {chosen.toKind === "user" ? (
+          <>
+            <div className="sig-field">
+              <label className="sig-label" htmlFor={`${fieldId}-to`}>
+                {copy.composer.target}
+              </label>
+              <select
+                id={`${fieldId}-to`}
+                className="sig-input"
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                aria-describedby={recipient ? `${fieldId}-clock` : undefined}
+                required
+              >
+                <option value="">{copy.composer.pickTarget}</option>
+                {defaultTarget && !members.some((member) => member.handle === defaultTarget) ? (
+                  <option value={defaultTarget}>@{defaultTarget}</option>
+                ) : null}
+                {people.map((member) => (
+                  <option key={member.handle} value={member.handle}>
+                    {member.displayName}
+                  </option>
+                ))}
+              </select>
+              {recipient ? (
+                <LocalClock
+                  id={`${fieldId}-clock`}
+                  zone={recipient.timezone}
+                  now={now}
+                  copy={copy}
+                />
+              ) : null}
+              {missingScope ? (
+                <p className="sig-error" role="status">
+                  {copy.composer.noSharedScope}
+                </p>
+              ) : null}
+            </div>
+            {directScopes.length > 1 ? (
+              <fieldset className="sig-field">
+                <legend className="sig-label">{copy.composer.scope}</legend>
+                <div className="sig-options">
+                  {directScopes.map((scope) => (
+                    <button
+                      key={scope}
+                      type="button"
+                      className="sig-option"
+                      aria-pressed={directScope === scope}
+                      onClick={() => setUserScope(scope)}
+                    >
+                      {copy.groupLabels[groupFromScopeValue(scope)]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+          </>
+        ) : (
           <fieldset className="sig-field">
-            <legend className="station-label">{copy.composer.intent}</legend>
-            <div className="sig-intents">
-              {signalIntentions.map((option) => (
+            <legend className="sig-label">{copy.composer.group}</legend>
+            <div className="sig-options">
+              {availableGroups.map((value) => (
                 <button
-                  key={option.id}
+                  key={value}
                   type="button"
-                  className="sig-intent"
-                  aria-pressed={intent === option.id}
-                  onClick={() => setIntent(option.id)}
+                  className="sig-option"
+                  aria-pressed={group === value}
+                  onClick={() => setGroup(value)}
                 >
-                  <strong>{copy.intentionLabels[option.id]}</strong>
-                  <span>{copy.intentionHints[option.id]}</span>
+                  {copy.groupLabels[value]}
                 </button>
               ))}
             </div>
           </fieldset>
+        )}
 
-          {chosen.toKind === "user" ? (
-            <>
-              <label className="sig-field">
-                <span className="station-label">{copy.composer.target}</span>
-                <select value={target} onChange={(event) => setTarget(event.target.value)} required>
-                  <option value="">{copy.composer.target}</option>
-                  {defaultTarget && !members.some((member) => member.handle === defaultTarget) ? (
-                    <option value={defaultTarget}>@{defaultTarget}</option>
+        <div className="sig-field">
+          <label className="sig-label" htmlFor={`${fieldId}-title`}>
+            {copy.composer.titleField}
+          </label>
+          <input
+            id={`${fieldId}-title`}
+            className="sig-input"
+            data-autofocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={copy.composer.titlePlaceholder}
+            maxLength={200}
+            autoComplete="off"
+            required
+          />
+        </div>
+
+        <fieldset className="sig-field">
+          <legend className="sig-label">{copy.composer.deadline}</legend>
+          <div className="sig-options">
+            {presets.map((value) => {
+              const disallowed = needsDecisionWindow && (value === "today20" || value === "h24")
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className="sig-option"
+                  aria-pressed={preset === value}
+                  disabled={disallowed}
+                  onClick={() => setPreset(value)}
+                >
+                  {copy.composer.presets[value]}
+                </button>
+              )
+            })}
+          </div>
+          {preset === "custom" ? (
+            <input
+              type="datetime-local"
+              className="sig-input"
+              value={custom}
+              min={localInputValue(
+                new Date(Date.now() + (needsDecisionWindow ? 48 * 3_600_000 : 0)),
+              )}
+              onChange={(event) => setCustom(event.target.value)}
+              aria-label={copy.composer.custom}
+            />
+          ) : null}
+          {due ? (
+            <p className="sig-quiet sig-num" role="status">
+              {copy.composer.dueForYou(shortMoment(due, locale, deviceZone()))}
+              {recipient && recipientDue ? (
+                <>
+                  {" · "}
+                  {copy.team.localTime(recipientDue, zoneName(recipient.timezone, copy.cities))}
+                  {isNight(due, recipient.timezone) ? (
+                    <Moon size={14} aria-label={copy.team.night} className="sig-inline-icon" />
                   ) : null}
-                  {members.map((member) => (
-                    <option key={member.handle} value={member.handle}>
-                      {member.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {missingScope ? (
-                <p className="sig-hint" role="status">
-                  {copy.composer.noSharedScope}
-                </p>
+                </>
               ) : null}
-              {directScopes.length > 1 ? (
-                <fieldset className="sig-field">
-                  <legend className="station-label">{copy.composer.scope}</legend>
-                  <div className="sig-groups">
-                    {directScopes.map((scope) => (
-                      <button
-                        key={scope}
-                        type="button"
-                        className="sig-group"
-                        aria-pressed={directScope === scope}
-                        onClick={() => setUserScope(scope)}
-                      >
-                        {copy.groupLabels[groupFromScopeValue(scope)]}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              ) : null}
-            </>
-          ) : (
-            <fieldset className="sig-field">
-              <legend className="station-label">{copy.composer.group}</legend>
-              <div className="sig-groups">
-                {availableGroups.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className="sig-group"
-                    aria-pressed={group === value}
-                    onClick={() => setGroup(value)}
-                  >
-                    {copy.groupLabels[value]}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          <label className="sig-field">
-            <span className="station-label">{copy.composer.titleField}</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder={copy.composer.titlePlaceholder}
-              maxLength={200}
-              required
-              autoFocus
-            />
-          </label>
-
-          <label className="sig-field">
-            <span className="station-label">{copy.composer.context}</span>
-            <textarea
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder={copy.composer.contextPlaceholder}
-              maxLength={4000}
-              rows={3}
-            />
-          </label>
-
-          <label className="sig-field">
-            <span className="station-label">{copy.composer.link}</span>
-            <input
-              type="url"
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              placeholder={copy.composer.linkPlaceholder}
-              maxLength={2048}
-            />
-          </label>
-
-          <fieldset className="sig-field">
-            <legend className="station-label">{copy.composer.deadline}</legend>
-            <div className="sig-presets">
-              {presets.map((value) => {
-                const disallowed = needsDecisionWindow && (value === "today20" || value === "h24")
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    className="sig-preset"
-                    aria-pressed={preset === value}
-                    disabled={disallowed}
-                    onClick={() => setPreset(value)}
-                  >
-                    {copy.composer.presets[value]}
-                  </button>
-                )
-              })}
-            </div>
-            {preset === "custom" ? (
-              <input
-                type="datetime-local"
-                value={custom}
-                min={localInputValue(
-                  new Date(Date.now() + (needsDecisionWindow ? 48 * 3_600_000 : 0)),
-                )}
-                onChange={(event) => setCustom(event.target.value)}
-                aria-label={copy.composer.custom}
-              />
-            ) : null}
-            {needsDecisionWindow ? <p className="sig-hint">{copy.composer.objectMin}</p> : null}
-          </fieldset>
-
-          {error ? (
-            <p className="sig-error" role="alert">
-              {error}
             </p>
           ) : null}
+          {needsDecisionWindow ? <p className="sig-quiet">{copy.composer.objectMin}</p> : null}
+        </fieldset>
 
-          <div className="sig-form-actions">
-            <button
-              type="submit"
-              className="sig-action"
-              data-variant="primary"
-              disabled={pending || missingScope}
-            >
-              {pending ? copy.composer.submitting : copy.composer.submit}
-            </button>
-            <button type="button" className="sig-ghost" onClick={onClose}>
-              {copy.composer.cancel}
-            </button>
-          </div>
-        </form>
-      )}
-    </>
+        <div className="sig-field">
+          <label className="sig-label" htmlFor={`${fieldId}-body`}>
+            {copy.composer.context}
+          </label>
+          <textarea
+            id={`${fieldId}-body`}
+            className="sig-input"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={copy.composer.contextPlaceholder}
+            maxLength={4000}
+            rows={3}
+          />
+        </div>
+
+        <div className="sig-field">
+          <label className="sig-label" htmlFor={`${fieldId}-link`}>
+            {copy.composer.link}
+          </label>
+          <input
+            id={`${fieldId}-link`}
+            className="sig-input"
+            type="url"
+            inputMode="url"
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            placeholder={copy.composer.linkPlaceholder}
+            maxLength={2048}
+          />
+        </div>
+      </div>
+
+      <footer className="sig-sheet-foot">
+        {error ? (
+          <p className="sig-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="sig-cta sig-cta-lg" disabled={pending || missingScope}>
+          {pending ? copy.composer.submitting : copy.composer.submit}
+        </button>
+        <button type="button" className="sig-button" data-tone="quiet" onClick={onClose}>
+          {copy.composer.cancel}
+        </button>
+      </footer>
+    </form>
+  )
+}
+
+/** Their hour before you set yours: a deadline at 3 AM is a mistake you can see coming. */
+function LocalClock({
+  id,
+  zone,
+  now,
+  copy,
+}: {
+  id: string
+  zone: string
+  now: Date
+  copy: SignalsCopy
+}) {
+  const night = isNight(now, zone)
+  return (
+    <p className="sig-local-clock sig-num" id={id} data-night={night || undefined}>
+      {night ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
+      {copy.team.localTime(zoneTime(now, zone), zoneName(zone, copy.cities))}
+      <span>· {night ? copy.team.night : copy.team.day}</span>
+    </p>
   )
 }
