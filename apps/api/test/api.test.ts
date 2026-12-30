@@ -13,18 +13,23 @@ import {
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
 
-import app from "../src/index"
+import app, { hasPgErrorCode, mapFailure } from "../src/index"
 import { moderateShip } from "../src/moderation"
+
+function request(pathOrUrl: string, init?: RequestInit) {
+  const url = pathOrUrl.startsWith("http") ? pathOrUrl : `http://localhost${pathOrUrl}`
+  return app.fetch(new Request(url, init))
+}
 
 describe("Crafter API", () => {
   test("reports health", async () => {
-    const response = await app.request("/health")
+    const response = await request("/health")
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ status: "ok" })
   })
 
   test("returns structured validation errors", async () => {
-    const response = await app.request("/v1/ship-drafts", {
+    const response = await request("/v1/ship-drafts", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: "{}",
@@ -34,20 +39,17 @@ describe("Crafter API", () => {
   })
 
   test("requires explicit publish confirmation", async () => {
-    const response = await app.request(
-      "/v1/ship-drafts/71fcfa4f-31c8-4660-bad9-0b73875a2580/publish",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ confirm: false }),
-      },
-    )
+    const response = await request("/v1/ship-drafts/71fcfa4f-31c8-4660-bad9-0b73875a2580/publish", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ confirm: false }),
+    })
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ error: { code: "validation_error" } })
   })
 
   test("validates Ship updates", async () => {
-    const response = await app.request("/v1/ships/example-ship/updates", {
+    const response = await request("/v1/ships/example-ship/updates", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: "", description: "no" }),
@@ -87,7 +89,7 @@ describe("Crafter API", () => {
   })
 
   test("validates published Ship edits before authentication", async () => {
-    const response = await app.request("/v1/ships/example-ship", {
+    const response = await request("/v1/ships/example-ship", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ expectedUpdatedAt: new Date().toISOString() }),
@@ -96,7 +98,7 @@ describe("Crafter API", () => {
   })
 
   test("validates Ship votes", async () => {
-    const response = await app.request("/v1/ships/example-ship/vote", {
+    const response = await request("/v1/ships/example-ship/vote", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ active: "yes" }),
@@ -106,7 +108,7 @@ describe("Crafter API", () => {
   })
 
   test("requires authentication to vote for a Ship", async () => {
-    const response = await app.request("/v1/ships/example-ship/vote", {
+    const response = await request("/v1/ships/example-ship/vote", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ active: true }),
@@ -116,9 +118,7 @@ describe("Crafter API", () => {
   })
 
   test("publishes protected resource metadata pointing at the authorization server", async () => {
-    const response = await app.request(
-      "http://api.crafter.run/.well-known/oauth-protected-resource",
-    )
+    const response = await request("http://api.crafter.run/.well-known/oauth-protected-resource")
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
       resource: "http://api.crafter.run",
@@ -128,7 +128,7 @@ describe("Crafter API", () => {
   })
 
   test("points a rejected request at the metadata it needs to authenticate", async () => {
-    const anonymous = await app.request("http://api.crafter.run/v1/ships/example-ship/vote", {
+    const anonymous = await request("http://api.crafter.run/v1/ships/example-ship/vote", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ active: true }),
@@ -140,7 +140,7 @@ describe("Crafter API", () => {
 
     // A token that was sent and rejected is a different failure from no token
     // at all, and RFC 6750 wants the distinction on the wire.
-    const rejected = await app.request("http://api.crafter.run/v1/ships/example-ship/vote", {
+    const rejected = await request("http://api.crafter.run/v1/ships/example-ship/vote", {
       method: "PUT",
       headers: { "content-type": "application/json", authorization: "Bearer not-a-real-token" },
       body: JSON.stringify({ active: true }),
@@ -150,7 +150,7 @@ describe("Crafter API", () => {
   })
 
   test("leaves successful responses without an authentication challenge", async () => {
-    const response = await app.request("http://api.crafter.run/health")
+    const response = await request("http://api.crafter.run/health")
     expect(response.status).toBe(200)
     expect(response.headers.get("WWW-Authenticate")).toBeNull()
   })
@@ -160,7 +160,7 @@ describe("Crafter API", () => {
     delete process.env.DATABASE_URL
     const consoleError = spyOn(console, "error").mockImplementation(() => {})
     try {
-      const response = await app.request("/v1/ships")
+      const response = await request("/v1/ships")
       expect(response.status).toBe(503)
       expect(await response.json()).toMatchObject({ error: { code: "service_unavailable" } })
     } finally {
@@ -171,7 +171,7 @@ describe("Crafter API", () => {
 
   test("rejects out-of-range ship paging before touching the database", async () => {
     for (const query of ["limit=0", "limit=101", "offset=-1", "limit=abc", "handle=A"]) {
-      const response = await app.request(`/v1/ships?${query}`)
+      const response = await request(`/v1/ships?${query}`)
       expect(response.status).toBe(400)
     }
   })
@@ -181,13 +181,146 @@ describe("Crafter API", () => {
     delete process.env.DATABASE_URL
     const consoleError = spyOn(console, "error").mockImplementation(() => {})
     try {
-      const response = await app.request("/v1/members")
+      const response = await request("/v1/members")
       expect(response.status).toBe(503)
       expect(await response.json()).toMatchObject({ error: { code: "service_unavailable" } })
     } finally {
       consoleError.mockRestore()
       if (previous) process.env.DATABASE_URL = previous
     }
+  })
+
+  test("serves an OpenAPI document covering the versioned routes", async () => {
+    const response = await request("/openapi.json")
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toContain("application/json")
+    const document = (await response.json()) as {
+      openapi: string
+      info: { title: string }
+      paths: Record<string, unknown>
+      components: { securitySchemes: Record<string, { type: string; scheme: string }> }
+    }
+    expect(document.openapi).toBe("3.1.0")
+    expect(document.info.title).toBe("Crafter API")
+    expect(document.paths).toHaveProperty("/v1/ships")
+    expect(document.paths).toHaveProperty("/v1/ships/{slug}")
+    expect(document.paths).toHaveProperty("/v1/me")
+    expect(document.components.securitySchemes.bearerAuth).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    })
+  })
+
+  test("allows the station origin and denies unrelated origins on preflight", async () => {
+    const allowed = await request("/v1/ships", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://crafter.run",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization",
+      },
+    })
+    expect(allowed.status).toBe(204)
+    expect(allowed.headers.get("access-control-allow-origin")).toBe("https://crafter.run")
+    expect(allowed.headers.get("access-control-allow-headers")).toContain("Idempotency-Key")
+
+    const denied = await request("/v1/ships", {
+      method: "OPTIONS",
+      headers: { origin: "https://evil.example", "access-control-request-method": "GET" },
+    })
+    expect(denied.status).toBe(204)
+    expect(denied.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  test("returns a request ID, echoes a safe one, and stamps security headers", async () => {
+    const generated = await request("/health")
+    expect(generated.headers.get("X-Request-Id")).toBeTruthy()
+    expect(generated.headers.get("cross-origin-resource-policy")).toBe("cross-origin")
+    expect(generated.headers.get("x-content-type-options")).toBe("nosniff")
+
+    const echoed = await request("/health", { headers: { "x-request-id": "abc-123" } })
+    expect(echoed.headers.get("X-Request-Id")).toBe("abc-123")
+  })
+
+  test("reports unknown routes with the shared error envelope", async () => {
+    const response = await request("/v1/nope")
+    expect(response.status).toBe(404)
+    const body = (await response.json()) as {
+      error: { code: string; message: string; requestId: string }
+    }
+    expect(body.error).toEqual({
+      code: "not_found",
+      message: "The requested resource does not exist.",
+      requestId: response.headers.get("X-Request-Id") as string,
+    })
+  })
+
+  test("keeps the protected resource metadata readable from any origin", async () => {
+    const response = await request("/.well-known/oauth-protected-resource")
+    expect(response.status).toBe(200)
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600")
+  })
+
+  test("keeps the wildcard for allowed and external origins on the metadata document", async () => {
+    for (const origin of ["https://crafter.run", "https://mcp-client.example"]) {
+      const response = await request("/.well-known/oauth-protected-resource", {
+        headers: { origin },
+      })
+      expect(response.status).toBe(200)
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
+      // A wildcard response must not be cached per origin.
+      expect(response.headers.get("vary")).toBeNull()
+      expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600")
+    }
+
+    const preflight = await request("/.well-known/oauth-protected-resource", {
+      method: "OPTIONS",
+      headers: { origin: "https://mcp-client.example", "access-control-request-method": "GET" },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*")
+    expect(preflight.headers.get("Access-Control-Allow-Methods")).toContain("GET")
+  })
+
+  test("rejects a JSON body over the 1 MiB route limit", async () => {
+    const response = await request("/v1/ship-drafts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        slug: "a".repeat(1024 * 1024),
+        name: "Too large",
+        tagline: "A body that should never reach the handler",
+        description: "A sufficiently detailed description.",
+      }),
+    })
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({ error: { code: "body_too_large" } })
+  })
+})
+
+describe("Failure mapping", () => {
+  test("treats a Drizzle-wrapped duplicate key as a conflict", () => {
+    expect(hasPgErrorCode({ code: "23505" }, "23505")).toBe(true)
+    expect(mapFailure({ code: "23505" })).toMatchObject({ status: 409, code: "conflict" })
+
+    const wrapped = Object.assign(new Error("insert failed", { cause: { code: "23505" } }), {
+      name: "DrizzleQueryError",
+    })
+    expect(mapFailure(wrapped)).toMatchObject({ status: 409, code: "conflict" })
+  })
+
+  test("treats a plain Drizzle failure as an unavailable repository", () => {
+    const failure = Object.assign(new Error("connection reset"), { name: "DrizzleQueryError" })
+    expect(hasPgErrorCode(failure, "23505")).toBe(false)
+    expect(mapFailure(failure)).toMatchObject({ status: 503, code: "service_unavailable" })
+  })
+
+  test("walks the cause chain safely and defaults to an internal error", () => {
+    const cyclic: { cause?: unknown } = {}
+    cyclic.cause = cyclic
+    expect(hasPgErrorCode(cyclic, "23505")).toBe(false)
+    expect(mapFailure(new Error("boom"))).toMatchObject({ status: 500, code: "internal_error" })
   })
 })
 

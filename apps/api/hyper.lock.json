@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "registryUrl": "https://hyperjs.ai",
+  "components": {
+    "core": {
+      "version": "1.7.6",
+      "installedAt": "2026-12-30T01:30:44.304Z",
+      "alias": "@hyper",
+      "files": [
+        {
+          "path": "src/hyper/core/adapters/bun.ts",
+          "sha256": "0cdcdf3ea6d56a253b063a55c43cd4ea91fd0110634907b9262972faa311e73a"
+        },
+        {
+          "path": "src/hyper/core/adapters/cloudflare.ts",
+          "sha256": "9f4fa32544fced63ce0643740eb503f964ce6287bec0a9eabb36c337851418be"
+        },
+        {
+          "path": "src/hyper/core/adapters/node-request.ts",
+          "sha256": "1af84ff80c3734204362f58dbb8e84650c761f4e64640c7e2540e667c17dfb48"
+        },
+        {
+          "path": "src/hyper/core/adapters/node.ts",
+          "sha256": "27d35f5c5fabceaddb2c6aed09f8aee511e49d618c9b437b3c5150f888ad5b62"
+        },
+        {
+          "path": "src/hyper/core/bun.ts",
+          "sha256": "80ef9371ac74292489fccbb0ea01a40fa0ed506861a146a845dce1b2aae41430"
+        },
+        {
+          "path": "src/hyper/core/cloudflare.ts",
+          "sha256": "d27a73cd564534c1db2006cdacf03a7c198b409f19940a1775346fc1e9040b4f"
+        },
+        {
+          "path": "src/hyper/core/http/accept.ts",
+          "sha256": "f533b7d3e2fe568decdb6edbdd7cf9f8bce7b27863539e6a1ed5e0a1c0c5fa76"
+        },
+        {
+          "path": "src/hyper/core/http/client-ip.ts",
+          "sha256": "a34310baebbf2c4ce5cacba44f34fda3b2051337329708f841601a74363bf4b7"
+        },
+        {
+          "path": "src/hyper/core/http/file.ts",
+          "sha256": "a923e7aaacc3e3176fe103343e89ea8279c1784099fc3fbd2c2136a227989ec5"
+        },
+        {
+          "path": "src/hyper/core/http/request-id.ts",
+          "sha256": "bd422028def724893ce36d799b709f93fceb35263eaeb69cf46318c6642cb223"
+        },
+        {
+          "path": "src/hyper/core/http/request.ts",
+          "sha256": "ea28e3eb480c8aa35d93a8ab1a68a6ada5c6b8df0990ae1203bca8ad7717bd13"
+        },
+        {
+          "path": "src/hyper/core/http/response.ts",
+          "sha256": "3e7c27f954a36de2c456a1fadc161086158a9a7c144e72831802e1823d633216"
+        },
+        {
+          "path": "src/hyper/core/http/url.ts",
+          "sha256": "0517507bda495137f5dcaafdac03962ecaaaccbe48883798f7076ef17ef26fff"
+        },
+        {
+          "path": "src/hyper/core/http/ws.ts",
+          "sha256": "7c302a5fbb3e7462fd02c1d902c0108503ad4694808f94a94d198278c63f2e22"
+        },
+        {
+          "path": "src/hyper/core/index.ts",
+          "sha256": "337059e2a12b2ffe592f3afce9e2426a91110589799798b45c70fa909e90dffb"
+        },
+        {
+          "path": "src/hyper/core/node.ts",
+          "sha256": "e72459ef6669bfca9657955f31abb2cd5f4a1875a07e04bed78155ce9c3c856d"
+        },
+        {
+          "path": "src/hyper/core/platform.ts",
+          "sha256": "ec02555def4caaa013a51bb33cdc4efadd285e75fe2db63b9ed67ef71f519e92"
+        },
+        {
+          "path": "src/hyper/core/platform/bun.ts",
+          "sha256": "8afd397f1add132a946a75857bc82d0e20ff4ce907a1cad47dc1a1166b4df784"
+        },
+        {
+          "path": "src/hyper/core/platform/cookies.ts",
+          "sha256": "f0751a1bad0be4698a94e32f81177b256896a5ba6a08434fc9ab749c49cecf49"
+        },
+        {
+          "path": "src/hyper/core/platform/node-response.ts",
+          "sha256": "5463e63b2e33294473c79522b6168c3f29a476b8f8c30c8441c5e87084595003"
+        },
+        {
+          "path": "src/hyper/core/platform/node.ts",
+          "sha256": "5cf198145bba3622e0b8b8db641fc041640df6724d3e2d9a10ab5d5f2f0569a8"
+        },
+        {
+          "path": "src/hyper/core/platform/request.ts",
+          "sha256": "d99dbfebc8dbc90c53fa798475233d59929d61554f9904760c7c02be288b9840"
+        },
+        {
+          "path": "src/hyper/core/platform/types.ts",
+          "sha256": "349ddce273881eaa6f543151c22666aadc15385c13a08e5200b025f44497fdbf"
+        },
+        {
+          "path": "src/hyper/core/platform/web.ts",
+          "sha256": "47d82e5998714fc8403ecfc2e64563e001a02d7fdfeeb7433df3b56e82fecdae"
+        },
+        {
+          "path": "src/hyper/core/routing/group-guard.ts",
+          "sha256": "42e205fdcfbc81e6feccf7c161a39cfa0a1d0b6c2e93225b93e2f02328aa6344"
+        },
+        {
+          "path": "src/hyper/core/routing/group.ts",
+          "sha256": "a796f0ab69a7190db1775d93f3f30fd98e7df09e32de38eb48fd9de0c0a10b38"
+        },
+        {
+          "path": "src/hyper/core/routing/hyper.ts",
+          "sha256": "16311dc0ab1f02eef7b061d5fdb3bba11fcb8d22c769afee02391739155f22b3"
+        },
+        {
+          "path": "src/hyper/core/routing/mount.ts",
+          "sha256": "4eda5d43da3b02b9d5890a5d59999a955c03c6ad5ce395407d3a54cd85395240"
+        },
+        {
+          "path": "src/hyper/core/routing/path-params.ts",
+          "sha256": "f4cb8e3c7a4082aca7aac328565e3fc95bda32cb123acca78f9743ee4441c119"
+        },
+        {
+          "path": "src/hyper/core/routing/paths.ts",
+          "sha256": "f0e95e5719abe9f3aafe79796ed835fb1c8aee30817b5f613174c24f19ebf453"
+        },
+        {
+          "path": "src/hyper/core/routing/resource.ts",
+          "sha256": "cff1cde32b246bfd963e7d0d5369ad51dcfef5301d25745f13a03e3452c4d4df"
+        },
+        {
+          "path": "src/hyper/core/routing/route-map.ts",
+          "sha256": "0fe85b65c9e73ba1aab95e16c78f05cec2d8f058c68b51a4a5e3e2559fcebb8e"
+        },
+        {
+          "path": "src/hyper/core/routing/route.ts",
+          "sha256": "02d2ab98255336918649f8bbdfda501c6d9c8ce223ea9e8beaa4501db3a1cf12"
+        },
+        {
+          "path": "src/hyper/core/routing/verbs.ts",
+          "sha256": "dd207401781d017e65262e121ed9fd6df2c416cb7abb1d238038025aead4b27b"
+        },
+        {
+          "path": "src/hyper/core/runtime/app.ts",
+          "sha256": "48c7b42f779bd412461cc4f18903a6dc8afcc7023b90ec7d949f07f0e4776375"
+        },
+        {
+          "path": "src/hyper/core/runtime/bun-routes.ts",
+          "sha256": "8831e5a441021abee43057d1bf5654a2ae9d6c781c739e262530e306b7c32c56"
+        },
+        {
+          "path": "src/hyper/core/runtime/context.ts",
+          "sha256": "ee2558a4706bbe298f0f0cb4a94689c829921ebc76af9158fe660c91174f6cf3"
+        },
+        {
+          "path": "src/hyper/core/runtime/dispatch.ts",
+          "sha256": "614a700c661da09661348339e168c64f62ef74d14c98f3df84c92e4893dcf516"
+        },
+        {
+          "path": "src/hyper/core/runtime/fetch-compiler.ts",
+          "sha256": "7b0aae459bb5334e1ae8b203ae56785a454d24744f28cd970f863341eae75ca9"
+        },
+        {
+          "path": "src/hyper/core/runtime/handler-shape.ts",
+          "sha256": "ad6eea0b2c23150fe2fc8dd1ea26b4728f710d5c3f0750e94ac59df82815c0fa"
+        },
+        {
+          "path": "src/hyper/core/runtime/middleware.ts",
+          "sha256": "9f0d99e1c31c6ca9aa395dd6f681092bf24c8a362b53d25e901beeebb06f1e17"
+        },
+        {
+          "path": "src/hyper/core/runtime/pages.ts",
+          "sha256": "1171c41ba88640cf2edb77d212ae337e26eefc42d251e01375eb07febff2a9c7"
+        },
+        {
+          "path": "src/hyper/core/runtime/plugins.ts",
+          "sha256": "5fbcb8f2cf0186a85e16004650f4d29a7fb57b89c789f15cbb5c7c44f32840c7"
+        },
+        {
+          "path": "src/hyper/core/runtime/request-extras.ts",
+          "sha256": "2337148a107d91dd80a8d7a9806f1a7a3f3a0b1dd4793fbcc39ec69a9d401dc7"
+        },
+        {
+          "path": "src/hyper/core/runtime/router.ts",
+          "sha256": "1c4e6a76b288bf7f70cab135e191e8cda3d06761ec91314a7ca557adbf731fb8"
+        },
+        {
+          "path": "src/hyper/core/runtime/server.ts",
+          "sha256": "8aa6dff524e87498b9dd91d5c025501e131f0e734dab5e26a3960c0078163935"
+        },
+        {
+          "path": "src/hyper/core/runtime/sub-app.ts",
+          "sha256": "8b39610002585b214f7ed8e2eab8887f4caec88caa7580daad71cb49b356b369"
+        },
+        {
+          "path": "src/hyper/core/schema/context.ts",
+          "sha256": "cde5edad861d99a5da27a064ac5e527c2377b35fdfd6303467c3e59472aac576"
+        },
+        {
+          "path": "src/hyper/core/schema/env.ts",
+          "sha256": "02f139c9ec176f8bba804a7110dd8421ece7c22211d137689cb5b357af18874d"
+        },
+        {
+          "path": "src/hyper/core/schema/response-validation.ts",
+          "sha256": "aebefd518db3687817d3514c773271ba108f97f567943aa03dc7f0fcf3610fbd"
+        },
+        {
+          "path": "src/hyper/core/schema/standard.ts",
+          "sha256": "ac161d4861ed7ed3ea14021d131c5fd82676867a6e158ac3f8dcf6dc7388f736"
+        },
+        {
+          "path": "src/hyper/core/security/client-error.ts",
+          "sha256": "d6904f9b17c3d3f71ad10d6f69c16e6f2875074c4b9709f6b4ab85fd2a464cf6"
+        },
+        {
+          "path": "src/hyper/core/security/defaults.ts",
+          "sha256": "27244d865c0652030e4736c4a7b88d796cafb897fd45f122221f55016c856f83"
+        },
+        {
+          "path": "src/hyper/core/security/error.ts",
+          "sha256": "27340dac09c9b239774fccf249a61a08eb0fefc4bc25c1bd8e4e85a0323a3590"
+        },
+        {
+          "path": "src/hyper/core/security/hash.ts",
+          "sha256": "c54ff5cfa440d81f52015c9f4cb7cd741a3fac4752ff63e5b06b7f9a42613b85"
+        },
+        {
+          "path": "src/hyper/core/security/problem.ts",
+          "sha256": "a35da801bfeaff40e73323ab08d493e6f1bb8e504b916602f414f6ded97b8a03"
+        },
+        {
+          "path": "src/hyper/core/security/timeout.ts",
+          "sha256": "02d7699af3c31f7a67363a5e49b777c2d277cc6a8935714febfd28c0409a9077"
+        },
+        {
+          "path": "src/hyper/core/tooling/example.ts",
+          "sha256": "1b8fbe1087daf2ba1a9d3c76d5cd061c899aa54a298816002ada79f44f6f3e05"
+        },
+        {
+          "path": "src/hyper/core/tooling/infer.ts",
+          "sha256": "914359169fec3f2468f737b03af8e584119b88af90864bf81282e6e33d347cc2"
+        },
+        {
+          "path": "src/hyper/core/tooling/inspect-rules.ts",
+          "sha256": "98b7ac62916b8f5da1fde39b479a793930be1ab3f1c6e6c26a0585656c464590"
+        },
+        {
+          "path": "src/hyper/core/tooling/inspect-signals.ts",
+          "sha256": "c84101ad034a4ee2851ea6e90b31bd9fc331cf0702995108ae2726cbb48bdae3"
+        },
+        {
+          "path": "src/hyper/core/tooling/inspect.ts",
+          "sha256": "60f62753fe8650734385dba04e92db938e563ab0ed383b8053711f10c09478f9"
+        },
+        {
+          "path": "src/hyper/core/tooling/invoke.ts",
+          "sha256": "1a919832466b2a9ea254e737c4bc3a7a6cfb32cec8a701d328436605ccf5540b"
+        },
+        {
+          "path": "src/hyper/core/tooling/projection.ts",
+          "sha256": "6d8f0666dbbad3ee7db2cf53c2161195001d04dda0626216dd1948f3db2096e3"
+        },
+        {
+          "path": "src/hyper/core/tooling/test.ts",
+          "sha256": "231b1ad767d015b84f4a074e946d7f6e7cca1da950fda81e7eeafe962e5ebf16"
+        },
+        {
+          "path": "src/hyper/core/types.ts",
+          "sha256": "4ed9d2560fb7495bbbf4d90b496efe5a0808f241ba29695bd07b0b3fc46e1f1d"
+        }
+      ]
+    },
+    "cors": {
+      "version": "1.2.1",
+      "installedAt": "2026-12-30T01:30:44.305Z",
+      "alias": "@hyper",
+      "files": [
+        {
+          "path": "src/hyper/cors/index.ts",
+          "sha256": "c7da682195647a263c3a411dd4f94dead678ed6cb677d3c0a8a4b50e062cc0cb"
+        }
+      ]
+    },
+    "openapi": {
+      "version": "1.3.1",
+      "installedAt": "2026-12-30T01:30:44.305Z",
+      "alias": "@hyper",
+      "files": [
+        {
+          "path": "src/hyper/openapi/converter.ts",
+          "sha256": "2ea813283e2d314cadb0f141e82a5f7445d5f881141da9c2bb46755fd5e15e48"
+        },
+        {
+          "path": "src/hyper/openapi/generate.ts",
+          "sha256": "4a08751ae7acad30b51f304591b8c3a3b9eebdc2aa7f1ca4cee15cde82158a72"
+        },
+        {
+          "path": "src/hyper/openapi/index.ts",
+          "sha256": "1a99ec4fde84bf74f9094811e6af20c1a31521df160bead8f78ec98f76040cc0"
+        },
+        {
+          "path": "src/hyper/openapi/plugin.ts",
+          "sha256": "046cf4e4cb907eec16b5830206e65f675612e6f95e79d180838969a2b8a7c897"
+        },
+        {
+          "path": "src/hyper/openapi/scalar.ts",
+          "sha256": "cfffd22ab37bc9b0d38e5e49fe06e258bd568983b078ccdc4294961081150612"
+        },
+        {
+          "path": "src/hyper/openapi/swagger.ts",
+          "sha256": "69abc71443b07267e81c3c0aa535d1921a535547c4ca2968280c529350b9096a"
+        }
+      ]
+    }
+  }
+}

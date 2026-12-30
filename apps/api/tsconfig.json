@@ -6,7 +6,11 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["bun"]
+    "allowImportingTsExtensions": true,
+    "types": ["bun"],
+    "paths": {
+      "@hyper/*": ["./src/hyper/*", "./src/hyper/*/index.ts"]
+    }
   },
-  "include": ["server.ts", "src/**/*.ts", "test/**/*.ts"]
+  "include": ["api/**/*.ts", "src/**/*.ts", "test/**/*.ts"]
 }
