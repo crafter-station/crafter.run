@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.9.1
+
+### Patch Changes
+
+- [#289](https://github.com/crafter-station/crafter.run/pull/289) [`358c419`](https://github.com/crafter-station/crafter.run/commit/358c41994565002c422a8cda9007d7e2d35d9f19) Thanks [@Railly](https://github.com/Railly)! - Add notification preference flags (`--email`, `--quiet-hours`, `--hide-preview`) to `crafter signals me`.
+
 ## 0.9.0
 
 ### Minor Changes
