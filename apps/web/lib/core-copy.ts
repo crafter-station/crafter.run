@@ -4,6 +4,7 @@ const es = {
   core: "Core",
   meetings: "Reuniones",
   inventory: "Inventario",
+  signals: "Señales",
   brandStudio: "Brand Studio",
   indexTitle: "Lo que hablamos como core.",
   indexDescription:
@@ -38,6 +39,7 @@ const en: typeof es = {
   core: "Core",
   meetings: "Meetings",
   inventory: "Inventory",
+  signals: "Signals",
   brandStudio: "Brand Studio",
   indexTitle: "What we talked about as the core.",
   indexDescription:
