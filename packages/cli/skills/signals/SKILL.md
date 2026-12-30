@@ -102,6 +102,29 @@ crafter signals inventory verify <slug> [--json]
 - `inventory verify <slug>` records that the user just checked the asset. Run it only after they confirm the asset works, then report the verification time and who recorded it.
 - `--kind` and `--status` filter the result. Keep `untrustedContent` and `safetyNote` when you relay the payload.
 
+## Launches (Signals + LaunchCard)
+
+Launches are the single source of truth for the Crafter Station Product Hunt calendar and `https://launchcard.crafter.run`:
+
+```bash
+crafter signals launches [--all] [--status <draft|published|paused|dropped>] [--json]
+crafter signals launches show <slug> [--json]
+crafter signals launches create --slug <slug> --name <name> [--date YYYY-MM-DD] [--tagline-es "..."] [--url "https://..."] [--dry-run] [--json]
+crafter signals launches edit <slug> [--date YYYY-MM-DD] [--tagline-es "..."] [--tagline-en "..."] [--url "https://..."] [--dry-run] [--json]
+crafter signals launches publish <slug> [--dry-run] [--json]
+crafter signals launches pause <slug> [--dry-run] [--json]
+crafter signals launches drop <slug> --reason "<why>" [--dry-run] [--json]
+crafter signals launches restore <slug> [--dry-run] [--json]
+crafter signals launches ship <slug> --ship <ship-slug> [--dry-run] [--json]
+crafter signals launches sync [--dry-run] [--json]
+crafter signals launches runs [--limit 10] [--json]
+```
+
+- `launches --json` lists upcoming launches (`--all` includes past and dropped). Crew only sees `published` launches without `notes`.
+- `publish` enforces the LaunchCard publish gate (`name`, `slug`, `targetDate`, `taglineEs`, and `websiteUrl` or both `teaserUrl` + `productHuntUrl`), locks the `slug` after first publish, publishes to `GET https://api.crafter.run/v1/launches/public`, and triggers the signed LaunchCard cache purge webhook.
+- `sync` pulls upcoming events from `https://luma.com/crafter` as drafts (never auto-publishing) and auto-links matching published Ships.
+- Every write command (`create`, `edit`, `publish`, `pause`, `drop`, `restore`, `ship`, `sync`) supports `--dry-run` for previewing arguments. The CLI executes writes directly without prompting, so as an agent you must show the exact command and get explicit user confirmation first.
+
 ## Profile And Roster
 
 - `crafter signals me --json` shows the viewer. `crafter signals me --phone +51... --tz America/Lima --json` updates the phone number and time zone that deadlines and WhatsApp links use.

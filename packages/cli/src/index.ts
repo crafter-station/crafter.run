@@ -7,8 +7,14 @@ import {
   listOwnedShipsResponseSchema,
   meResponseSchema,
   createShipUpdateRequestSchema,
+  createSignalLaunchRequestSchema,
   createSignalRequestSchema,
   createSignalResponseSchema,
+  dropSignalLaunchRequestSchema,
+  launchSyncResponseSchema,
+  launchSyncRunsListResponseSchema,
+  launchVersionActionRequestSchema,
+  linkSignalLaunchShipRequestSchema,
   privateMemberResponseSchema,
   publishShipRequestSchema,
   publishSignalMeetingRequestSchema,
@@ -23,11 +29,15 @@ import {
   signalDetailResponseSchema,
   signalInboxResponseSchema,
   signalInventoryListResponseSchema,
+  signalLaunchDetailResponseSchema,
+  signalLaunchListResponseSchema,
+  signalLaunchMutationResponseSchema,
   signalMeetingDetailResponseSchema,
   signalMeetingsListResponseSchema,
   signalMeResponseSchema,
   signalMembersResponseSchema,
   updatePublishedShipRequestSchema,
+  updateSignalLaunchRequestSchema,
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
@@ -78,6 +88,7 @@ Usage:
   crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
   crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
   crafter signals inventory [list | show <slug> | verify <slug>]
+  crafter signals launches [list | show <slug> | create | edit <slug> | publish|pause|drop|restore|ship <slug> | sync | runs]
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
   crafter feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--command <name>] [--dry-run] [--yes] [--json]
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
@@ -298,6 +309,75 @@ async function main(args: string[]): Promise<void> {
                 method: "POST",
               }),
             ),
+          launches: {
+            listLaunches: async (scope) =>
+              signalLaunchListResponseSchema.parse(
+                await api(`/v1/signals/launches?scope=${encodeURIComponent(scope)}`),
+              ),
+            getLaunch: async (slug) =>
+              signalLaunchDetailResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}`),
+              ),
+            createLaunch: async (input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api("/v1/signals/launches", {
+                  method: "POST",
+                  body: JSON.stringify(createSignalLaunchRequestSchema.parse(input)),
+                }),
+              ),
+            updateLaunch: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}`, {
+                  method: "PATCH",
+                  body: JSON.stringify(updateSignalLaunchRequestSchema.parse(input)),
+                }),
+              ),
+            publishLaunch: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}/publish`, {
+                  method: "POST",
+                  body: JSON.stringify(launchVersionActionRequestSchema.parse(input)),
+                }),
+              ),
+            pauseLaunch: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}/pause`, {
+                  method: "POST",
+                  body: JSON.stringify(launchVersionActionRequestSchema.parse(input)),
+                }),
+              ),
+            dropLaunch: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}/drop`, {
+                  method: "POST",
+                  body: JSON.stringify(dropSignalLaunchRequestSchema.parse(input)),
+                }),
+              ),
+            restoreLaunch: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}/restore`, {
+                  method: "POST",
+                  body: JSON.stringify(launchVersionActionRequestSchema.parse(input)),
+                }),
+              ),
+            linkLaunchShip: async (slug, input) =>
+              signalLaunchMutationResponseSchema.parse(
+                await api(`/v1/signals/launches/${encodeURIComponent(slug)}/ship`, {
+                  method: "POST",
+                  body: JSON.stringify(linkSignalLaunchShipRequestSchema.parse(input)),
+                }),
+              ),
+            syncLaunches: async (dryRun) =>
+              launchSyncResponseSchema.parse(
+                await api(`/v1/signals/launches/sync${dryRun ? "?dryRun=1" : ""}`, {
+                  method: "POST",
+                }),
+              ),
+            listLaunchSyncRuns: async (limit) =>
+              launchSyncRunsListResponseSchema.parse(
+                await api(`/v1/signals/launches/sync/runs?limit=${limit}`),
+              ),
+          },
           updateMe: async (input) =>
             signalMeResponseSchema.parse(
               await api("/v1/signals/me", {

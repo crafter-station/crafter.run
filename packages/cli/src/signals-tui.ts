@@ -5,6 +5,8 @@ import type {
   SignalAsk,
   SignalDetailResponse,
   SignalInboxResponse,
+  SignalLaunchListResponse,
+  SignalLaunchSummary,
   SignalMember,
   SignalMembersResponse,
   SignalScope,
@@ -27,6 +29,7 @@ import {
 import {
   formatWhen,
   parseDueInput,
+  sanitizeTerminalLine,
   scopeForDirect,
   scopeForTarget,
   signalsIdempotencyKey,
@@ -41,6 +44,7 @@ export interface SignalsTuiDeps {
   create: (input: SignalsCreateInput) => Promise<CreateSignalResponse>
   detail?: (id: string) => Promise<SignalDetailResponse>
   members?: () => Promise<SignalMembersResponse>
+  listLaunches?: () => Promise<SignalLaunchListResponse>
   now?: () => Date
 }
 
@@ -49,7 +53,7 @@ export interface SignalsTuiHost {
   quit: () => void
 }
 
-export type SignalsTuiView = "teToca" | "abiertos" | "esperando" | "delta"
+export type SignalsTuiView = "teToca" | "abiertos" | "esperando" | "delta" | "launches"
 type StatusKind = "info" | "success" | "error"
 
 const VIEWS: readonly { key: string; label: string; view: SignalsTuiView }[] = [
@@ -57,6 +61,7 @@ const VIEWS: readonly { key: string; label: string; view: SignalsTuiView }[] = [
   { key: "2", label: "Abiertos", view: "abiertos" },
   { key: "3", label: "Esperando", view: "esperando" },
   { key: "4", label: "Delta", view: "delta" },
+  { key: "5", label: "Lanzamientos", view: "launches" },
 ]
 
 const ACTION_LABELS: Record<SignalAction, string> = {
@@ -77,7 +82,7 @@ const COMPOSE_STEPS: readonly string[] = [
 ]
 
 const FOOTER =
-  "j/k move · 1-4 tabs · a ack · t take · d done · p pass · o object · c cancel · n new · w wa.me · r refresh · q quit"
+  "j/k move · 1-5 tabs · a ack · t take · d done · p pass · o object · c cancel · n new · w wa.me · r refresh · q quit"
 
 interface ComposeDraft {
   to: string
@@ -105,6 +110,7 @@ export interface SignalsTuiState {
   detailOpen: boolean
   prompt: Prompt | null
   inbox: SignalInboxResponse | null
+  launches: SignalLaunchSummary[]
 }
 
 export interface SignalsTuiApp {
@@ -132,6 +138,7 @@ export function createSignalsTuiApp(
     detailOpen: false,
     prompt: null,
     inbox: null,
+    launches: [],
   }
 
   const now = () => deps.now?.() ?? new Date()
@@ -175,7 +182,13 @@ export function createSignalsTuiApp(
   }
 
   function rowCount(): number {
-    return state.view === "delta" ? deltaItems().length : items().length
+    if (state.view === "delta") return deltaItems().length
+    if (state.view === "launches") return state.launches.length
+    return items().length
+  }
+
+  function selectedLaunch(): SignalLaunchSummary | null {
+    return state.view === "launches" ? (state.launches[state.index] ?? null) : null
   }
 
   function selectedSignal(): SignalSummary | null {
@@ -211,20 +224,48 @@ export function createSignalsTuiApp(
     host.redraw()
   }
 
+  let loadGen = 0
+
   async function load(mode: "initial" | "refresh" = "initial"): Promise<void> {
+    const gen = ++loadGen
     if (mode === "initial") state.loading = true
     try {
-      state.inbox = await deps.inbox()
+      const [inboxData, launchesSettled] = await Promise.all([
+        deps.inbox(),
+        deps.listLaunches
+          ? deps.listLaunches().then(
+              (ok) => ({ ok: true as const, data: ok }),
+              () => ({ ok: false as const }),
+            )
+          : Promise.resolve(null),
+      ])
+      if (gen !== loadGen) return
+      const viewerChanged =
+        state.inbox !== null && state.inbox.viewer.handle !== inboxData.viewer.handle
+      state.inbox = inboxData
+      if (launchesSettled === null) {
+        if (viewerChanged) state.launches = []
+      } else if (launchesSettled.ok) {
+        state.launches = launchesSettled.data.launches
+      } else {
+        // Clear cached launches when a refresh fails or access is revoked.
+        state.launches = []
+      }
       state.error = null
       clampIndex()
       ensureDetail(selectedSignal()?.id)
     } catch (error) {
+      if (gen !== loadGen) return
       const message = error instanceof Error ? error.message : String(error)
+      state.inbox = null
+      state.launches = []
       state.error = message
       setStatus(message, "error")
     } finally {
-      state.loading = false
-      host.redraw()
+      if (gen === loadGen) {
+        state.loading = false
+        host.redraw()
+      }
     }
   }
 
@@ -532,6 +573,7 @@ export function createSignalsTuiApp(
   }
 
   function countOf(view: SignalsTuiView): number {
+    if (view === "launches") return state.launches.length
     const inbox = state.inbox
     if (!inbox) return 0
     if (view === "teToca") return inbox.teToca.length
@@ -591,11 +633,69 @@ export function createSignalsTuiApp(
     }
   }
 
+  function drawLaunches(frame: Frame, rect: Rect): void {
+    const styles = frame.styles
+    const theme = frame.theme
+    if (state.launches.length === 0) {
+      text(frame, rect.x + 1, rect.y, "Sin lanzamientos cargados.", styles.style(theme.muted), rect)
+      return
+    }
+    const visible = Math.max(1, rect.rows)
+    const offset = Math.min(
+      Math.max(0, state.index - Math.floor(visible / 2)),
+      Math.max(0, state.launches.length - visible),
+    )
+    for (let row = 0; row < visible; row += 1) {
+      const idx = offset + row
+      const launch = state.launches[idx]
+      if (!launch) break
+      const y = rect.y + row
+      const active = idx === state.index
+      const rowStyle = active ? styles.style(theme.selected) : 0
+      if (active) paint(frame, { x: rect.x, y, columns: rect.columns, rows: 1 }, rowStyle)
+      const date = launch.dates.targetDate ?? "sin-fecha"
+      const label = `${active ? "›" : " "} ${date}  ${launch.stage.padEnd(10)}  ${sanitizeTerminalLine(launch.name)}`
+      text(frame, rect.x + 1, y, truncate(label, rect.columns - 2), rowStyle, rect)
+    }
+  }
+
+  function drawLaunchDetail(frame: Frame, rect: Rect, launch: SignalLaunchSummary): void {
+    const inside = drawBox(frame.cells, rect, {
+      title: ` ${sanitizeTerminalLine(launch.slug)} `,
+      style: frame.styles.style(frame.theme.border),
+      titleStyle: frame.styles.style({ ...frame.theme.heading, bold: true }),
+    })
+    const lines = [
+      sanitizeTerminalLine(launch.name),
+      `${launch.status} · ${launch.stage} · v${launch.version}`,
+      `date ${launch.dates.targetDate ?? "-"} · launchAt ${launch.dates.launchAt ?? "-"}`,
+      launch.links.eventUrl ? `luma ${sanitizeTerminalLine(launch.links.eventUrl)}` : "",
+      launch.links.websiteUrl ? `web ${sanitizeTerminalLine(launch.links.websiteUrl)}` : "",
+      launch.copy.taglineEs ? `es: ${sanitizeTerminalLine(launch.copy.taglineEs)}` : "",
+      launch.copy.taglineEn ? `en: ${sanitizeTerminalLine(launch.copy.taglineEn)}` : "",
+      launch.missingForPublish.length > 0
+        ? `missing: ${launch.missingForPublish.join(", ")}`
+        : "ready for LaunchCard",
+    ].filter(Boolean)
+    let y = inside.y
+    for (const line of lines) {
+      for (const part of wrap(line, Math.max(4, inside.columns - 1))) {
+        if (y >= inside.y + inside.rows) break
+        text(frame, inside.x, y, part, 0, inside)
+        y += 1
+      }
+    }
+  }
+
   function drawRows(frame: Frame, rect: Rect): void {
     const styles = frame.styles
     const theme = frame.theme
     if (state.view === "delta") {
       drawDelta(frame, rect)
+      return
+    }
+    if (state.view === "launches") {
+      drawLaunches(frame, rect)
       return
     }
     const list = items()
@@ -796,13 +896,16 @@ export function createSignalsTuiApp(
       }
       return
     }
+    if (state.view === "launches") {
+      const launch = selectedLaunch()
+      if (launch) drawLaunchDetail(frame, rect, launch)
+      return
+    }
     const signal = selectedSignal()
     if (signal) drawSignalDetail(frame, rect, signal)
   }
 
   function drawOverlay(frame: Frame, rect: Rect): void {
-    const signal = selectedSignal()
-    if (!signal) return
     const columns = Math.max(20, Math.min(rect.columns - 2, 88))
     const rows = Math.max(6, Math.min(rect.rows - 1, 20))
     const box = {
@@ -811,6 +914,15 @@ export function createSignalsTuiApp(
       columns,
       rows,
     }
+    if (state.view === "launches") {
+      const launch = selectedLaunch()
+      if (!launch) return
+      paint(frame, box)
+      drawLaunchDetail(frame, box, launch)
+      return
+    }
+    const signal = selectedSignal()
+    if (!signal) return
     paint(frame, box)
     drawSignalDetail(frame, box, signal)
   }
