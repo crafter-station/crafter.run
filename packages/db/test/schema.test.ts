@@ -7,6 +7,8 @@ import {
   members,
   rateLimits,
   signalEvents,
+  signalNotificationLog,
+  signalPushSubscriptions,
   signals,
   ships,
   shipUpdates,
@@ -84,10 +86,33 @@ test("Rate limits keep one fixed-window counter row per key", () => {
 test("Crafter Signals tables enforce scope, ask, status, and cascade constraints", () => {
   const memberConfig = getTableConfig(teamMemberships)
   expect(memberConfig.checks.map((c) => c.name)).toEqual(
-    expect.arrayContaining(["team_memberships_role_check", "team_memberships_crew_scope_check"]),
+    expect.arrayContaining([
+      "team_memberships_role_check",
+      "team_memberships_crew_scope_check",
+      "team_memberships_email_mode_check",
+      "team_memberships_quiet_hours_check",
+    ]),
   )
   expect(teamMemberships.clerkUserId.primary).toBe(true)
   expect(teamMemberships.active.hasDefault).toBe(true)
+  expect(teamMemberships.emailMode.hasDefault).toBe(true)
+  expect(teamMemberships.quietHoursEnabled.hasDefault).toBe(true)
+
+  const pushConfig = getTableConfig(signalPushSubscriptions)
+  expect(pushConfig.foreignKeys[0]?.onDelete).toBe("cascade")
+  expect(pushConfig.indexes.map((i) => i.config.name)).toContain(
+    "signal_push_subscriptions_endpoint_idx",
+  )
+
+  const logConfig = getTableConfig(signalNotificationLog)
+  expect(logConfig.foreignKeys.map((fk) => fk.onDelete)).toEqual(["cascade", "cascade"])
+  expect(logConfig.indexes.map((i) => i.config.name)).toContain("signal_notification_log_dedup_idx")
+  expect(logConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "signal_notification_log_kind_check",
+      "signal_notification_log_channel_check",
+    ]),
+  )
 
   const signalConfig = getTableConfig(signals)
   expect(signalConfig.checks.map((c) => c.name)).toEqual(

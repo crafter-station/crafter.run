@@ -30,6 +30,14 @@ export const SIGNAL_EVENT_KINDS = [
 ] as const
 export const TEAM_ROLES = ["core", "crew"] as const
 export const SIGNAL_PARTICIPANT_STATUSES = ["confirmed", "passed", "objected", "pending"] as const
+export const SIGNAL_EMAIL_MODES = ["digest", "immediate", "off"] as const
+export const SIGNAL_NOTIFICATION_KINDS = [
+  "direct_created",
+  "multicast_created",
+  "rescue_24h",
+  "deadline_6h",
+  "author_alert",
+] as const
 
 export const signalScopeSchema = z.enum(SIGNAL_SCOPES)
 export const signalAskSchema = z.enum(SIGNAL_ASKS)
@@ -42,6 +50,8 @@ export const signalActionSchema = z.enum(SIGNAL_ACTIONS)
 export const signalEventKindSchema = z.enum(SIGNAL_EVENT_KINDS)
 export const teamRoleSchema = z.enum(TEAM_ROLES)
 export const signalParticipantStatusSchema = z.enum(SIGNAL_PARTICIPANT_STATUSES)
+export const signalEmailModeSchema = z.enum(SIGNAL_EMAIL_MODES)
+export const signalNotificationKindSchema = z.enum(SIGNAL_NOTIFICATION_KINDS)
 
 export const signalIdSchema = z
   .string()
@@ -87,6 +97,13 @@ export const signalMemberSchema = z.object({
 
 export const signalViewerSchema = signalMemberSchema.extend({
   phoneE164: phoneE164Schema.nullable(),
+  email: z.string().email().nullable().default(null),
+  emailMode: signalEmailModeSchema.default("digest"),
+  quietHoursEnabled: z.boolean().default(true),
+  quietStartHour: z.number().int().min(0).max(23).default(22),
+  quietEndHour: z.number().int().min(0).max(23).default(8),
+  hidePushPreview: z.boolean().default(false),
+  pushSubscriptionCount: z.number().int().nonnegative().default(0),
   lastCursorSeq: z.number().int().nonnegative(),
 })
 
@@ -237,11 +254,58 @@ export const updateSignalMeRequestSchema = z
   .object({
     phoneE164: phoneE164Schema.nullable().optional(),
     timezone: signalTimezoneSchema.optional(),
+    emailMode: signalEmailModeSchema.optional(),
+    quietHoursEnabled: z.boolean().optional(),
+    quietStartHour: z.number().int().min(0).max(23).optional(),
+    quietEndHour: z.number().int().min(0).max(23).optional(),
+    hidePushPreview: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, "At least one field is required")
 
 export const signalMeResponseSchema = z.object({
   viewer: signalViewerSchema,
+})
+
+export const signalPushConfigResponseSchema = z.object({
+  enabled: z.boolean(),
+  vapidPublicKey: z.string().nullable(),
+  subscriptionCount: z.number().int().nonnegative(),
+})
+
+export const subscribeSignalPushRequestSchema = z.object({
+  endpoint: z.string().trim().url().max(2048),
+  keys: z.object({
+    p256dh: z.string().trim().min(16).max(512),
+    auth: z.string().trim().min(8).max(256),
+  }),
+  userAgent: z.string().trim().max(256).optional(),
+})
+
+export const unsubscribeSignalPushRequestSchema = z.object({
+  endpoint: z.string().trim().url().max(2048),
+})
+
+export const signalPushSubscriptionResponseSchema = z.object({
+  ok: z.literal(true),
+  subscriptionCount: z.number().int().nonnegative(),
+})
+
+export const signalPushTestResponseSchema = z.object({
+  ok: z.literal(true),
+  delivered: z.number().int().nonnegative(),
+  removed: z.number().int().nonnegative(),
+  reason: z.string().nullable(),
+})
+
+export const signalCronDispatchResponseSchema = z.object({
+  ok: z.literal(true),
+  dryRun: z.boolean(),
+  digestsSent: z.number().int().nonnegative(),
+  rescuesSent: z.number().int().nonnegative(),
+  deadlineNudgesSent: z.number().int().nonnegative(),
+  authorAlertsSent: z.number().int().nonnegative(),
+  pushDelivered: z.number().int().nonnegative(),
+  pushRemoved: z.number().int().nonnegative(),
 })
 
 export type SignalScope = z.infer<typeof signalScopeSchema>
@@ -255,6 +319,8 @@ export type SignalAction = z.infer<typeof signalActionSchema>
 export type SignalEventKind = z.infer<typeof signalEventKindSchema>
 export type TeamRole = z.infer<typeof teamRoleSchema>
 export type SignalParticipantStatus = z.infer<typeof signalParticipantStatusSchema>
+export type SignalEmailMode = z.infer<typeof signalEmailModeSchema>
+export type SignalNotificationKind = z.infer<typeof signalNotificationKindSchema>
 export type SignalMember = z.infer<typeof signalMemberSchema>
 export type SignalViewer = z.infer<typeof signalViewerSchema>
 export type SignalSummary = z.infer<typeof signalSummarySchema>
@@ -272,3 +338,9 @@ export type SeenSignalRequest = z.infer<typeof seenSignalRequestSchema>
 export type SeenSignalResponse = z.infer<typeof seenSignalResponseSchema>
 export type UpdateSignalMeRequest = z.infer<typeof updateSignalMeRequestSchema>
 export type SignalMeResponse = z.infer<typeof signalMeResponseSchema>
+export type SignalPushConfigResponse = z.infer<typeof signalPushConfigResponseSchema>
+export type SubscribeSignalPushRequest = z.infer<typeof subscribeSignalPushRequestSchema>
+export type UnsubscribeSignalPushRequest = z.infer<typeof unsubscribeSignalPushRequestSchema>
+export type SignalPushSubscriptionResponse = z.infer<typeof signalPushSubscriptionResponseSchema>
+export type SignalPushTestResponse = z.infer<typeof signalPushTestResponseSchema>
+export type SignalCronDispatchResponse = z.infer<typeof signalCronDispatchResponseSchema>

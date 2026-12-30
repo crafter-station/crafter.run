@@ -253,6 +253,13 @@
       "when": 1798596600000,
       "tag": "0035_crafter_signals",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798600200000,
+      "tag": "0036_signals_notifications",
+      "breakpoints": true
     }
   ]
 }
