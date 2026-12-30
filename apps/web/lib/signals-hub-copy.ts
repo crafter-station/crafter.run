@@ -1,12 +1,14 @@
 import type { Locale } from "@/lib/i18n"
 import type { AssetFieldError } from "@/lib/signals-inventory"
+import { launchesCopy } from "@/lib/signals-launches-copy"
 
-/** Copy for the agent setup, Meetings and Inventory. `signals-copy.ts` mounts it as `hub`. */
+/** Copy for the agent setup, Launches, Meetings and Inventory. `signals-copy.ts` mounts it as `hub`. */
 const es = {
   sections: "Secciones",
   search: "Buscar",
   darkTheme: "Tema oscuro",
   closed: "Cerrada",
+  launches: launchesCopy.es,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -152,6 +154,7 @@ const en: HubCopy = {
   search: "Search",
   darkTheme: "Dark theme",
   closed: "Closed",
+  launches: launchesCopy.en,
   agent: {
     connect: "Connect agent",
     short: "Agent",
@@ -290,6 +293,7 @@ const pt: HubCopy = {
   search: "Buscar",
   darkTheme: "Tema escuro",
   closed: "Fechado",
+  launches: launchesCopy.pt,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -429,6 +433,7 @@ const zh: HubCopy = {
   search: "搜索",
   darkTheme: "深色主题",
   closed: "已关闭",
+  launches: launchesCopy.zh,
   agent: {
     connect: "连接智能体",
     short: "智能体",
@@ -564,6 +569,7 @@ const ja: HubCopy = {
   search: "検索",
   darkTheme: "ダークテーマ",
   closed: "完了",
+  launches: launchesCopy.ja,
   agent: {
     connect: "エージェント接続",
     short: "接続",

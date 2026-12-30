@@ -8,6 +8,7 @@ import type {
   SignalAsset,
   SignalDetailResponse,
   SignalInboxResponse,
+  SignalLaunchSummary,
   SignalMeResponse,
   SignalMeetingSummary,
   SignalMember,
@@ -52,6 +53,7 @@ import {
 } from "@/components/signals/signals-chrome"
 import { SignalsEmpty } from "@/components/signals/signals-empty"
 import { SignalsInventory } from "@/components/signals/signals-inventory"
+import { SignalsLaunches } from "@/components/signals/signals-launches"
 import { SignalsMeetings } from "@/components/signals/signals-meetings"
 import { SignalsLoading, SignalsScreen } from "@/components/signals/signals-screen"
 import { SIDE_SHEET_QUERY, SPLIT_QUERY, useMediaQuery } from "@/components/signals/use-media-query"
@@ -79,6 +81,7 @@ import {
   type HubSection,
   hubSections,
   hubTargetFromUrl,
+  launchUrl,
   meetingUrl,
   readSignalsRoute,
   signalsHref,
@@ -118,6 +121,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const [view, setView] = useState<ViewState>("loading")
   /** Where the address bar says we are. A section this viewer cannot open falls back below. */
   const [wantedSection, setWantedSection] = useState<HubSection>(route.section)
+  const [launchSlug, setLaunchSlug] = useState(route.launch)
   const [meetingSlug, setMeetingSlug] = useState(route.meeting)
   const [assetSlug, setAssetSlug] = useState(route.asset)
   const [onboardingOpen, setOnboardingOpen] = useState(false)
@@ -181,6 +185,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const lastLoad = useRef(0)
   const searchField = useRef<HTMLInputElement>(null)
   const inspector = useRef<HTMLElement>(null)
+  const launchesRef = useRef<SectionHandle>(null)
   const meetingsRef = useRef<SectionHandle>(null)
   const inventoryRef = useRef<SectionHandle>(null)
   const revealing = useRef<string | null>(null)
@@ -406,21 +411,22 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setWelcomeHidden(isOnboardingDone())
   }, [])
 
-  /** Refreshing or sharing the address opens the same meeting or asset again. */
+  /** Refreshing or sharing the address opens the same launch, meeting or asset again. */
   useEffect(() => {
     if (view !== "ready") return
     const shown = new URLSearchParams(window.location.search)
-    const onHub = ["section", "meeting", "asset"].some((key) => shown.has(key))
+    const onHub = ["section", "launch", "meeting", "asset"].some((key) => shown.has(key))
     if (section === "signals" && !onHub) return
     const next = signalsHref(locale, {
       section,
       signal: section === "signals" ? focusParam : null,
+      launch: launchSlug,
       meeting: meetingSlug,
       asset: assetSlug,
     })
     if (`${window.location.pathname}${window.location.search}` !== next)
       window.history.replaceState(null, "", next)
-  }, [assetSlug, focusParam, locale, meetingSlug, section, view])
+  }, [assetSlug, focusParam, launchSlug, locale, meetingSlug, section, view])
 
   useEffect(() => {
     if (view !== "ready") return
@@ -710,8 +716,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         headers: { "Idempotency-Key": idempotencyKey },
         body: JSON.stringify(input),
       })
-      // The meeting it came from lists it from now on.
+      // The meeting or launch it came from lists it from now on.
       if (section === "meetings") void meetingsRef.current?.refresh()
+      if (section === "launches") void launchesRef.current?.refresh()
       await load({ silent: true, fresh: true })
       return response
     },
@@ -830,11 +837,13 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setRefreshing(true)
     const [fresh, sectionOk] = await Promise.all([
       load({ silent: true }),
-      (section === "meetings"
-        ? meetingsRef
-        : section === "inventory"
-          ? inventoryRef
-          : null
+      (section === "launches"
+        ? launchesRef
+        : section === "meetings"
+          ? meetingsRef
+          : section === "inventory"
+            ? inventoryRef
+            : null
       )?.current?.refresh() ?? true,
     ])
     if (gen !== sessionGenRef.current) return
@@ -917,6 +926,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setFocusError(null)
     // On a phone an open meeting is a sheet, and choosing the section asks for its list.
     if (!split) {
+      setLaunchSlug(null)
       setMeetingSlug(null)
       setAssetSlug(null)
     }
@@ -927,7 +937,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setSheetOpen(false)
     setNote(null)
     setWantedSection(target.section)
-    if (target.section === "meetings") setMeetingSlug(target.slug)
+    if (target.section === "launches") setLaunchSlug(target.slug)
+    else if (target.section === "meetings") setMeetingSlug(target.slug)
     else setAssetSlug(target.slug)
   }
 
@@ -947,11 +958,13 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
     if (view !== "ready" || composerOpen || settingsOpen || onboardingOpen) return
     const place =
-      section === "meetings"
-        ? meetingsRef.current
-        : section === "inventory"
-          ? inventoryRef.current
-          : null
+      section === "launches"
+        ? launchesRef.current
+        : section === "meetings"
+          ? meetingsRef.current
+          : section === "inventory"
+            ? inventoryRef.current
+            : null
     if (place ? place.busy() : sheetOpen && !split) return
     const target = event.target as HTMLElement | null
     if (
@@ -1062,6 +1075,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         route={{
           section: wantedSection,
           signal: focusParam,
+          launch: launchSlug,
           meeting: meetingSlug,
           asset: assetSlug,
         }}
@@ -1110,6 +1124,14 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     if (ok) toaster.success(agent.terminalToast)
     else toaster.error(agent.copyFailed)
     return ok
+  }
+
+  function signalFromLaunch(launch: SignalLaunchSummary) {
+    openComposer(null, "confirm", {
+      title: copy.hub.launches.signalTitle(launch.name),
+      link: launchUrl(locale, launch.slug),
+      coreOnly: launch.status !== "published",
+    })
   }
 
   function signalFromMeeting(meeting: SignalMeetingSummary) {
@@ -1335,6 +1357,23 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         onCompose={() => openComposer(null, null)}
       />
 
+      <SignalsLaunches
+        key={`launches:${viewerRoleKey}`}
+        ref={launchesRef}
+        active={section === "launches"}
+        split={split}
+        slug={launchSlug}
+        onSlug={setLaunchSlug}
+        copy={copy}
+        locale={locale}
+        viewer={viewer}
+        members={members}
+        call={call}
+        notify={toaster}
+        onCompose={signalFromLaunch}
+        onOpenSignal={(id) => void revealSignal(id)}
+        rail={sectionRail}
+      />
       {sections.includes("meetings") ? (
         // The key is what forgets: other access is another section, with no list, note or draft.
         <SignalsMeetings

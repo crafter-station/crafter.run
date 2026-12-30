@@ -56,6 +56,7 @@ const es = {
     },
   } satisfies Record<SignalTab, { title: string; body: string }>,
   nav: {
+    launches: "Lanzamientos",
     meetings: "Reuniones",
     inventory: "Inventario",
   },
@@ -424,6 +425,7 @@ const en: typeof es = {
     },
   },
   nav: {
+    launches: "Launches",
     meetings: "Meetings",
     inventory: "Inventory",
   },
@@ -770,6 +772,7 @@ const pt: typeof es = {
     },
   },
   nav: {
+    launches: "Lançamentos",
     meetings: "Reuniões",
     inventory: "Inventário",
   },
@@ -1117,6 +1120,7 @@ const zh: typeof es = {
     },
   },
   nav: {
+    launches: "发布",
     meetings: "会议",
     inventory: "资产",
   },
@@ -1461,6 +1465,7 @@ const ja: typeof es = {
     },
   },
   nav: {
+    launches: "ローンチ",
     meetings: "ミーティング",
     inventory: "備品",
   },

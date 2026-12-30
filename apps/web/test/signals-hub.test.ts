@@ -15,10 +15,18 @@ import {
   safeHttpUrl,
   slugify,
 } from "../lib/signals-inventory"
+import {
+  draftFromLaunch,
+  launchDraftErrors,
+  launchDraftToCreate,
+  launchSlugify,
+  safeRasterImageUrl,
+} from "../lib/signals-launches"
 import { agentPrompt, TERMINAL_COMMAND } from "../lib/signals-onboarding"
 import {
   assetUrl,
   hubTargetFromUrl,
+  launchUrl,
   meetingUrl,
   readSignalsRoute,
   signalsHref,
@@ -97,6 +105,7 @@ describe("signals routes", () => {
     expect(read("section=meetings&meeting=core-2026-12-23")).toEqual({
       section: "meetings",
       signal: null,
+      launch: null,
       meeting: "core-2026-12-23",
       asset: null,
     })
@@ -220,10 +229,75 @@ describe("inventory form", () => {
 test("hub copy is translated, not borrowed", () => {
   for (const locale of locales) {
     if (locale === "es") continue
-    const { agent, meetings, inventory } = signalsCopy[locale].hub
+    const { agent, launches, meetings, inventory } = signalsCopy[locale].hub
     expect(agent.copyHero, locale).not.toBe(signalsCopy.es.hub.agent.copyHero)
+    expect(launches.promise, locale).not.toBe(signalsCopy.es.hub.launches.promise)
+    expect(launches.save, locale).not.toBe(signalsCopy.es.hub.launches.save)
+    expect(launches.conflict, locale).not.toBe(signalsCopy.es.hub.launches.conflict)
+    expect(launches.errors.slug, locale).not.toBe(signalsCopy.es.hub.launches.errors.slug)
+    expect(launches.dropPlaceholder, locale).not.toBe(signalsCopy.es.hub.launches.dropPlaceholder)
+    if (locale !== "en") {
+      expect(launches.conflict, locale).not.toBe(signalsCopy.en.hub.launches.conflict)
+      expect(launches.errors.slug, locale).not.toBe(signalsCopy.en.hub.launches.errors.slug)
+      expect(launches.dropPlaceholder, locale).not.toBe(signalsCopy.en.hub.launches.dropPlaceholder)
+    }
     expect(meetings.privacy, locale).not.toBe(signalsCopy.es.hub.meetings.privacy)
     expect(inventory.promise, locale).not.toBe(signalsCopy.es.hub.inventory.promise)
     expect(agent.welcome(false), locale).not.toBe(agent.welcome(true))
   }
+})
+
+describe("launches routes and form", () => {
+  test("round trips launch section links and hubTargetFromUrl", () => {
+    const href = signalsHref("es", { section: "launches", launch: "petdex" })
+    expect(href).toBe("/es/signals?section=launches&launch=petdex")
+    expect(read("section=launches&launch=petdex")).toEqual({
+      section: "launches",
+      signal: null,
+      launch: "petdex",
+      meeting: null,
+      asset: null,
+    })
+    expect(hubTargetFromUrl(launchUrl("es", "petdex"), "https://crafter.run")).toEqual({
+      section: "launches",
+      slug: "petdex",
+    })
+  })
+
+  test("validates launch form drafts and raster image URLs", () => {
+    expect(launchSlugify("  GPT Chain (2027) ")).toBe("gpt-chain-2027")
+    expect(safeRasterImageUrl("https://images.lumacdn.com/a.png")).toBe(
+      "https://images.lumacdn.com/a.png",
+    )
+    expect(safeRasterImageUrl("https://evil.example/a.svg")).toBeNull()
+    expect(safeRasterImageUrl("http://images.lumacdn.com/a.png")).toBeNull()
+
+    const bad = {
+      ...draftFromLaunch(null),
+      name: "Petdex",
+      slug: "petdex",
+      websiteUrl: "http://insecure.example",
+      productHuntUrl: "https://not-ph.example/posts/petdex",
+      eventUrl: "https://evil.example/hack0",
+      accentColor: "yellow",
+    }
+    const errors = launchDraftErrors(bad)
+    expect(errors.websiteUrl).toBe("httpsUrl")
+    expect(errors.productHuntUrl).toBe("phUrl")
+    expect(errors.eventUrl).toBe("lumaUrl")
+    expect(errors.accentColor).toBe("accent")
+
+    const valid = {
+      ...draftFromLaunch(null),
+      name: "Petdex",
+      slug: "petdex",
+      targetDate: "2027-01-03",
+      taglineEs: "Mascotas animadas",
+      websiteUrl: "https://petdex.dev",
+      eventUrl: "https://luma.com/hack0-4h9x",
+      accentColor: "#ffe259",
+    }
+    expect(launchDraftErrors(valid)).toEqual({})
+    expect(launchDraftToCreate(valid).slug).toBe("petdex")
+  })
 })
