@@ -48,6 +48,7 @@ describe("signals boundary", () => {
       join(webRoot, "app", "[lang]", "signals"),
       join(webRoot, "components", "signals"),
       join(webRoot, "app", "api", "cron", "signals-reminders"),
+      join(webRoot, "app", "api", "signals", "feedback"),
     ]
     const files = dirs
       .flatMap(walk)
