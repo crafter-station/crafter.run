@@ -4,16 +4,24 @@ import {
   apiErrorResponseSchema,
   createShipDraftRequestSchema,
   createShipUpdateRequestSchema,
+  createSignalLaunchRequestSchema,
   createSignalRequestSchema,
   createSignalResponseSchema,
+  dropSignalLaunchRequestSchema,
   handleAvailabilityResponseSchema,
   handleSchema,
+  launchSlugSchema,
+  launchSyncResponseSchema,
+  launchSyncRunsListResponseSchema,
+  launchVersionActionRequestSchema,
+  linkSignalLaunchShipRequestSchema,
   listMembersResponseSchema,
   listOwnedShipsResponseSchema,
   listShipVotesResponseSchema,
   listShipsResponseSchema,
   meResponseSchema,
   memberResponseSchema,
+  publicLaunchesFeedResponseSchema,
   publishShipRequestSchema,
   publishSignalMeetingRequestSchema,
   publishSignalMeetingResponseSchema,
@@ -34,6 +42,9 @@ import {
   signalIdSchema,
   signalInboxResponseSchema,
   signalInventoryListResponseSchema,
+  signalLaunchDetailResponseSchema,
+  signalLaunchListResponseSchema,
+  signalLaunchMutationResponseSchema,
   signalMeetingDetailResponseSchema,
   signalMeetingSlugSchema,
   signalMeetingsListResponseSchema,
@@ -46,6 +57,7 @@ import {
   unsubscribeSignalPushRequestSchema,
   updateShipDraftRequestSchema,
   updatePublishedShipRequestSchema,
+  updateSignalLaunchRequestSchema,
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
   upsertSignalAssetRequestSchema,
@@ -78,6 +90,7 @@ import {
   getDb,
   getSignalDetail,
   getSignalPushConfig,
+  getSignalViewerProfile,
   listSignalMembers,
   markSignalSeen,
   resolveSignalViewer,
@@ -88,8 +101,24 @@ import {
   updateSignalViewer,
 } from "./signals"
 import {
+  consumeManualLaunchSyncLimit,
+  createSignalLaunch,
+  dropSignalLaunch,
+  getSignalLaunch,
+  linkSignalLaunchShip,
+  listLaunchSyncRuns,
+  listPublicLaunches,
+  listSignalLaunches,
+  pauseSignalLaunch,
+  publishSignalLaunch,
+  restoreSignalLaunch,
+  syncSignalLaunches,
+  updateSignalLaunch,
+} from "./launches"
+import {
   createSignalAsset,
   getSignalMeeting,
+  isCoreSignalViewer,
   listSignalAssets,
   listSignalMeetings,
   publishSignalMeeting,
@@ -152,7 +181,10 @@ function requestPathname(req: Request): string {
 const localOrigins = ["http://localhost:3000", "http://127.0.0.1:3000"]
 const allowedOrigins = new Set([
   ...localOrigins,
-  ...(process.env.WEB_ORIGINS ?? "https://crafter.run,https://www.crafter.run")
+  ...(
+    process.env.WEB_ORIGINS ??
+    "https://crafter.run,https://www.crafter.run,https://launchcard.crafter.run"
+  )
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
@@ -169,6 +201,8 @@ const allowedOrigins = new Set([
  */
 const oauthIssuer = process.env.CLERK_OAUTH_ISSUER ?? "https://clerk.crafter.run"
 const resourceMetadataPath = "/.well-known/oauth-protected-resource"
+const publicLaunchesPath = "/v1/launches/public"
+const wildcardPublicPaths = new Set([resourceMetadataPath, publicLaunchesPath])
 
 function resourceIdentifier(request: Request) {
   return new URL(request.url).origin
@@ -196,14 +230,14 @@ const apiPlugin: HyperPlugin = {
   },
 }
 
-// The metadata document is public and fetchers are usually CLIs, so it is readable from any origin.
+// Public discovery and feed documents are readable from any origin.
 const metadataPreflightPlugin: HyperPlugin = {
   name: "@crafter/api/metadata-preflight",
   request: {
     // Registered before `cors()`, which would otherwise deny these origins a preflight.
     preRoute({ req }) {
       if (req.method !== "OPTIONS") return
-      if (new URL(req.url).pathname !== resourceMetadataPath) return
+      if (!wildcardPublicPaths.has(new URL(req.url).pathname)) return
       return new Response(null, {
         status: 204,
         headers: {
@@ -220,13 +254,22 @@ const metadataPreflightPlugin: HyperPlugin = {
 const metadataResponsePlugin: HyperPlugin = {
   name: "@crafter/api/metadata-response",
   request: {
-    // Registered after `cors()`, so the final word for this path keeps the wildcard.
+    // Registered after `cors()`, so the final word for these paths keeps the wildcard.
     onResponse({ req, res }) {
-      if (new URL(req.url).pathname !== resourceMetadataPath) return
+      const pathname = new URL(req.url).pathname
+      if (!wildcardPublicPaths.has(pathname)) return
       const headers = res.headers
       headers.set("Access-Control-Allow-Origin", "*")
       if (headers.get("vary")?.trim().toLowerCase() === "origin") headers.delete("vary")
-      if (res.status === 200) headers.set("Cache-Control", "public, max-age=3600")
+      if (res.status === 200) {
+        if (pathname === resourceMetadataPath) {
+          headers.set("Cache-Control", "public, max-age=3600")
+        } else if (pathname === publicLaunchesPath) {
+          // Keep the API edge uncached so LaunchCard purge webhooks never read stale data.
+          headers.set("Cache-Control", "public, max-age=30, s-maxage=0")
+          headers.set("CDN-Cache-Control", "no-store")
+        }
+      }
     },
   },
 }
@@ -1479,6 +1522,34 @@ app.get(
   },
 )
 
+app.get(
+  "/v1/signals/me",
+  {
+    responses: {
+      200: signalMeResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalMe",
+      summary: "Current Signals roster membership, role, scopes and preferences",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalMeResponseSchema.parse({ viewer: await getSignalViewerProfile(identity.viewer) }),
+    )
+  },
+)
+
 app.patch(
   "/v1/signals/me",
   {
@@ -1802,6 +1873,479 @@ app.post(
   },
 )
 
+const signalLaunchParams = z.object({ slug: launchSlugSchema })
+
+function parseBooleanFlag(searchParams: URLSearchParams, name: string): boolean | null {
+  const values = searchParams.getAll(name)
+  if (values.length === 0) return false
+  if (values.length > 1) return null
+  const raw = values[0] ?? ""
+  if (raw === "" || raw === "0" || raw === "false") return false
+  if (raw === "1" || raw === "true") return true
+  return null
+}
+
+app.get(
+  "/v1/launches/public",
+  {
+    responses: {
+      200: publicLaunchesFeedResponseSchema,
+      400: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listPublicLaunches",
+      summary: "Published Crafter Station launches for LaunchCard and public embeds",
+      tags: ["Launches"],
+    },
+  },
+  async ({ req }) => {
+    const includeEnded = parseBooleanFlag(new URL(req.url).searchParams, "includeEnded")
+    if (includeEnded === null) {
+      return errorResponse(
+        req,
+        400,
+        "validation_error",
+        "includeEnded must be 1, true, 0 or false.",
+      )
+    }
+    // Never inspect Authorization here so the public feed can never vary on caller identity.
+    const feed = await listPublicLaunches({ includeEnded })
+    return Response.json(publicLaunchesFeedResponseSchema.parse(feed), {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=30, s-maxage=0",
+        "CDN-Cache-Control": "no-store",
+      },
+    })
+  },
+)
+
+app.get(
+  "/v1/signals/launches",
+  {
+    responses: {
+      200: signalLaunchListResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listSignalLaunches",
+      summary: "Upcoming or all Crafter Station launches visible to this member",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const scopeParam = new URL(req.url).searchParams.get("scope") ?? "upcoming"
+    if (scopeParam !== "upcoming" && scopeParam !== "all") {
+      return errorResponse(req, 400, "validation_error", "scope must be upcoming or all.")
+    }
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchListResponseSchema.parse(await listSignalLaunches(identity.viewer, scopeParam)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches",
+  {
+    body: createSignalLaunchRequestSchema,
+    responses: {
+      201: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "createSignalLaunch",
+      summary: "Create a new product launch draft",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(await createSignalLaunch(identity.viewer, input)),
+      { status: 201 },
+    )
+  },
+)
+
+app.get(
+  "/v1/signals/launches/sync/runs",
+  {
+    responses: {
+      200: launchSyncRunsListResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "listLaunchSyncRuns",
+      summary: "Recent launch sync runs from Luma and LaunchCard",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const rawLimit = new URL(req.url).searchParams.get("limit")
+    const limit = rawLimit === null ? 10 : Number(rawLimit)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      return errorResponse(req, 400, "validation_error", "limit must be an integer from 1 to 50.")
+    }
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      launchSyncRunsListResponseSchema.parse(await listLaunchSyncRuns(identity.viewer, limit)),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/sync",
+  {
+    responses: {
+      200: launchSyncResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      429: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "syncSignalLaunches",
+      summary: "Trigger a manual Luma launch sync and milestone check",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const params = new URL(req.url).searchParams
+    const dryRun = parseBooleanFlag(params, "dryRun")
+    if (dryRun === null) {
+      return errorResponse(req, 400, "validation_error", "dryRun must be 1, true, 0 or false.")
+    }
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    if (!isCoreSignalViewer(identity.viewer))
+      return errorResponse(req, 403, "forbidden", "Only Core members can sync launches.")
+    if (!dryRun && !(await consumeManualLaunchSyncLimit(identity.viewer))) {
+      return errorResponse(
+        req,
+        429,
+        "rate_limited",
+        "Launch sync can run once per minute. Try again shortly.",
+      )
+    }
+    const result = await syncSignalLaunches({
+      trigger: "manual",
+      actorId: identity.viewer.clerkUserId,
+      dryRun,
+    })
+    return Response.json(launchSyncResponseSchema.parse(result))
+  },
+)
+
+app.post(
+  "/v1/signals/launches/cron/sync",
+  {
+    responses: {
+      200: launchSyncResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "cronSyncSignalLaunches",
+      summary: "Hourly sync of Luma launches and milestone signals",
+      tags: ["Launches"],
+      internal: true,
+    },
+  },
+  async ({ req }) => {
+    const authorized = cronAuthorized(req)
+    if (authorized === null)
+      return errorResponse(req, 503, "service_unavailable", "Cron sync is not configured.")
+    if (!authorized)
+      return errorResponse(req, 401, "unauthorized", "A valid CRON_SECRET is required.")
+    const dryRun = parseBooleanFlag(new URL(req.url).searchParams, "dryRun")
+    if (dryRun === null)
+      return errorResponse(req, 400, "validation_error", "dryRun must be 1, true, 0 or false.")
+    const result = await syncSignalLaunches({
+      trigger: "cron",
+      actorId: null,
+      dryRun,
+    })
+    return Response.json(launchSyncResponseSchema.parse(result))
+  },
+)
+
+app.get(
+  "/v1/signals/launches/:slug",
+  {
+    params: signalLaunchParams,
+    responses: {
+      200: signalLaunchDetailResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalLaunch",
+      summary: "One launch with its history and related signals",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchDetailResponseSchema.parse(await getSignalLaunch(identity.viewer, params.slug)),
+    )
+  },
+)
+
+app.patch(
+  "/v1/signals/launches/:slug",
+  {
+    params: signalLaunchParams,
+    body: updateSignalLaunchRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      422: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "updateSignalLaunch",
+      summary: "Update launch copy, media, schedule or owner",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await updateSignalLaunch(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/:slug/publish",
+  {
+    params: signalLaunchParams,
+    body: launchVersionActionRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      422: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "publishSignalLaunch",
+      summary: "Publish a launch to the public LaunchCard feed",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await publishSignalLaunch(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/:slug/pause",
+  {
+    params: signalLaunchParams,
+    body: launchVersionActionRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "pauseSignalLaunch",
+      summary: "Pause a published launch and remove it from the public feed",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await pauseSignalLaunch(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/:slug/drop",
+  {
+    params: signalLaunchParams,
+    body: dropSignalLaunchRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "dropSignalLaunch",
+      summary: "Drop a launch with a recorded reason",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await dropSignalLaunch(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/:slug/restore",
+  {
+    params: signalLaunchParams,
+    body: launchVersionActionRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "restoreSignalLaunch",
+      summary: "Restore a dropped launch back to draft",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await restoreSignalLaunch(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/launches/:slug/ship",
+  {
+    params: signalLaunchParams,
+    body: linkSignalLaunchShipRequestSchema,
+    responses: {
+      200: signalLaunchMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "linkSignalLaunchShip",
+      summary: "Link or unlink a published Ship for a launch",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchMutationResponseSchema.parse(
+        await linkSignalLaunchShip(identity.viewer, params.slug, input),
+      ),
+    )
+  },
+)
+
 app.get(
   resourceMetadataPath,
   {
@@ -1855,6 +2399,7 @@ const openapi = openapiHandlers(app.build(), {
     { name: "Ship drafts", description: "Draft creation and publishing." },
     { name: "Members", description: "Crafter profiles and the current member." },
     { name: "Signals", description: "Private coordination signals for the Core and Crew." },
+    { name: "Launches", description: "Product launches for Signals and LaunchCard." },
     { name: "Meta", description: "Health and discovery." },
   ],
 })

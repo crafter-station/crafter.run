@@ -24,7 +24,13 @@ import {
   type UpdateSignalMeRequest,
 } from "@crafter/contracts"
 import { createDatabase, type Database } from "@crafter/db"
-import { signalEvents, signalPushSubscriptions, signals, teamMemberships } from "@crafter/db/schema"
+import {
+  launchSignals,
+  signalEvents,
+  signalPushSubscriptions,
+  signals,
+  teamMemberships,
+} from "@crafter/db/schema"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 
 import {
@@ -119,7 +125,7 @@ export const SIGNAL_GROUPS: Readonly<Record<string, SignalScope>> = {
 
 export class SignalRequestError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409,
+    readonly status: 400 | 403 | 404 | 409 | 422,
     readonly code: string,
     message: string,
   ) {
@@ -561,14 +567,25 @@ async function loadSignalEvents(db: Database, signalIds: readonly string[]) {
 
 export type MemberInfo = PolicyMember & { scopes: string[] }
 
+const SYSTEM_MEMBERS: Readonly<Record<string, MemberInfo>> = {
+  "system:launches": {
+    handle: "lanzamientos",
+    displayName: "Lanzamientos",
+    phoneE164: null,
+    active: false,
+    scopes: ["core"],
+  },
+}
+
 async function loadMembers(db: Database, ids: readonly string[]): Promise<Map<string, MemberInfo>> {
   const unique = [...new Set(ids)].filter(Boolean)
   if (unique.length === 0) return new Map()
-  const rows = await db
-    .select()
-    .from(teamMemberships)
-    .where(inArray(teamMemberships.clerkUserId, unique))
-  return new Map<string, MemberInfo>(
+  const dbIds = unique.filter((id) => !(id in SYSTEM_MEMBERS))
+  const rows =
+    dbIds.length === 0
+      ? []
+      : await db.select().from(teamMemberships).where(inArray(teamMemberships.clerkUserId, dbIds))
+  const map = new Map<string, MemberInfo>(
     rows.map((row) => [
       row.clerkUserId,
       {
@@ -580,6 +597,11 @@ async function loadMembers(db: Database, ids: readonly string[]): Promise<Map<st
       },
     ]),
   )
+  for (const id of unique) {
+    const sys = SYSTEM_MEMBERS[id]
+    if (sys) map.set(id, sys)
+  }
+  return map
 }
 
 function memberRecord(map: ReadonlyMap<string, MemberInfo>): Record<string, PolicyMember> {
@@ -1377,4 +1399,160 @@ export async function sendSignalPushTest(
     removed: outcome.removed,
     reason: outcome.reason,
   }
+}
+
+export async function getSignalViewerProfile(viewer: SignalViewerRecord): Promise<SignalViewer> {
+  const db = getDb()
+  const pushSubscriptionCount = await countPushSubscriptions(db, viewer.clerkUserId)
+  return toSignalViewer({ ...viewer, pushSubscriptionCount })
+}
+
+export type LaunchSystemSignalInput = {
+  launchId: string
+  milestone: "launch_day" | "ship" | "drift"
+  discriminator: string
+  toKind: "user" | "group"
+  toTarget: string
+  ask: "do" | "confirm"
+  title: string
+  body: string
+  sourceUrl: string
+  dueAt: string
+}
+
+const launchSystemViewer: SignalViewerRecord = {
+  clerkUserId: "system:launches",
+  handle: "lanzamientos",
+  displayName: "Lanzamientos",
+  role: "core",
+  scopes: ["core"],
+  phoneE164: null,
+  timezone: "America/Lima",
+  email: null,
+  emailMode: "off",
+  quietHoursEnabled: true,
+  quietStartHour: 22,
+  quietEndHour: 8,
+  hidePushPreview: false,
+  pushSubscriptionCount: 0,
+  active: true,
+  lastCursorSeq: 0,
+}
+
+/**
+ * Emits a deduplicated system signal linked to a launch milestone in one atomic batch.
+ * Returns null if the milestone was already emitted.
+ */
+export async function createLaunchSystemSignal(
+  db: Database,
+  input: LaunchSystemSignalInput,
+  now: Date = new Date(),
+): Promise<{ id: string } | null> {
+  const dueAt = new Date(input.dueAt)
+  if (Number.isNaN(dueAt.getTime()) || dueAt.getTime() <= now.getTime()) return null
+  const idempotencyKey = `launch:${input.launchId}:${input.milestone}:${input.discriminator}`
+  const request: CreateSignalRequest = {
+    toKind: input.toKind,
+    toTarget: input.toTarget,
+    scope: "core",
+    ask: input.ask,
+    title: input.title,
+    body: input.body,
+    sourceUrl: input.sourceUrl,
+    dueAt: dueAt.toISOString(),
+    via: "web",
+  }
+  const audience = await resolveAudience(db, launchSystemViewer, request)
+  const id = signalId()
+  try {
+    await db.batch([
+      db.insert(signals).values({
+        id,
+        authorId: launchSystemViewer.clerkUserId,
+        scope: "core",
+        audienceIds: audience.audienceIds,
+        toKind: input.toKind,
+        toTarget: audience.toTarget,
+        ask: input.ask,
+        title: input.title,
+        body: input.body,
+        sourceUrl: input.sourceUrl,
+        dueAt: dueAt.toISOString(),
+        ownerId: audience.ownerId,
+        status: "open",
+        idempotencyKey,
+      }),
+      db.insert(signalEvents).values({
+        signalId: id,
+        actorId: launchSystemViewer.clerkUserId,
+        kind: "created",
+        via: "system",
+        metadata: {
+          ask: input.ask,
+          toKind: input.toKind,
+          toTarget: audience.toTarget,
+          launchId: input.launchId,
+          milestone: input.milestone,
+        },
+      }),
+      db.insert(launchSignals).values({
+        launchId: input.launchId,
+        milestone: input.milestone,
+        discriminator: input.discriminator,
+        signalId: id,
+      }),
+    ])
+  } catch (error) {
+    if (pgCode(error) === "23505") return null
+    throw error
+  }
+
+  const [created] = await db.select().from(signals).where(eq(signals.id, id)).limit(1)
+  if (!created) return { id }
+  const result = await summarize(db, launchSystemViewer, created)
+  const signal = toPolicySignal(created)
+  await notifySafely(async () => {
+    const membersById = await loadNotifyMembers(db, [
+      ...signal.audienceIds,
+      ...(signal.ownerId === null ? [] : [signal.ownerId]),
+    ])
+    await notifyOnSignalCreated(db, { signal, summary: result.signal, membersById, now })
+  })
+  return { id }
+}
+
+/**
+ * Automatically closes a signal created by `system:launches`. Refuses any human-authored signal.
+ */
+export async function resolveSystemLaunchSignal(
+  db: Database,
+  signalIdValue: string,
+  resolution: "done" | "cancel",
+  note: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const [row] = await db.select().from(signals).where(eq(signals.id, signalIdValue)).limit(1)
+  if (!row) return false
+  if (row.authorId !== launchSystemViewer.clerkUserId) {
+    throw new SignalRequestError(403, "forbidden", "System can only resolve its own signals.")
+  }
+  if (row.status === "done" || row.status === "declined" || row.status === "cancelled") {
+    return false
+  }
+  const status: SignalStatus = resolution === "done" ? "done" : "cancelled"
+  const written = await db.execute<{ id: string }>(
+    respondStatement({
+      id: row.id,
+      expectedVersion: row.version,
+      status,
+      patch: { status, resolutionNote: note },
+      actorId: launchSystemViewer.clerkUserId,
+      kind: resolution,
+      via: "system",
+      note,
+      metadata: { automatic: true },
+      updatedAt: now.toISOString(),
+    }),
+  )
+  return Boolean(written.rows[0]?.id)
 }

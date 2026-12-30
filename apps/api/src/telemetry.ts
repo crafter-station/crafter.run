@@ -16,6 +16,10 @@ type RouteFamily = readonly [pattern: RegExp, replacement: string]
 const routeFamilies: readonly RouteFamily[] = [
   [/^\/v1\/signals\/meetings\/([^/]+)\/?$/, "/v1/signals/meetings/:slug"],
   [/^\/v1\/signals\/inventory\/([^/]+)(\/verify)?\/?$/, "/v1/signals/inventory/:slug$2"],
+  [
+    /^\/v1\/signals\/launches\/(?!(?:sync|cron)(?:\/|$))([^/]+)(\/publish|\/pause|\/drop|\/restore|\/ship)?\/?$/,
+    "/v1/signals/launches/:slug$2",
+  ],
   [/^\/v1\/ships\/([^/]+)(\/vote|\/updates)?\/?$/, "/v1/ships/:slug$2"],
   [/^\/v1\/ship-drafts\/([^/]+)(\/publish)?\/?$/, "/v1/ship-drafts/:id$2"],
   [/^\/v1\/members\/([^/]+)(\/ships)?\/?$/, "/v1/members/:handle$2"],
@@ -24,6 +28,7 @@ const routeFamilies: readonly RouteFamily[] = [
 
 const dynamicSegmentPatterns: readonly RegExp[] = [
   /sig_[a-z0-9]{6,24}/gi,
+  /lch_[a-z0-9]{6,24}/gi,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
 ]
 

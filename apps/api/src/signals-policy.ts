@@ -286,6 +286,24 @@ export function viewerLastSeenSeq(
   return seq
 }
 
+const SYSTEM_SIGNAL_MEMBERS: Readonly<Record<string, PolicyMember>> = {
+  "system:launches": {
+    handle: "lanzamientos",
+    displayName: "Lanzamientos",
+    phoneE164: null,
+    active: false,
+    scopes: ["core"],
+  },
+}
+
+export function resolvePolicyMember(
+  membersByClerkId: Readonly<Record<string, PolicyMember>>,
+  clerkUserId: string | null,
+): PolicyMember | undefined {
+  if (clerkUserId === null) return undefined
+  return membersByClerkId[clerkUserId] ?? SYSTEM_SIGNAL_MEMBERS[clerkUserId]
+}
+
 export function projectSignalSummary(
   viewer: PolicyViewer,
   signal: PolicySignal,
@@ -294,8 +312,12 @@ export function projectSignalSummary(
   webBaseUrl: string,
   now: Date,
 ): SignalSummary {
-  const author = membersByClerkId[signal.authorId]
-  const owner = signal.ownerId === null ? undefined : membersByClerkId[signal.ownerId]
+  const author = resolvePolicyMember(membersByClerkId, signal.authorId)
+  const owner = resolvePolicyMember(membersByClerkId, signal.ownerId)
+  const directRecipient =
+    signal.toKind === "user" && signal.audienceIds.length === 1
+      ? resolvePolicyMember(membersByClerkId, signal.audienceIds[0] ?? null)
+      : undefined
   const effectiveStatus = computeEffectiveStatus(signal, events, now)
   const id = viewer.clerkUserId
   return {
@@ -328,7 +350,9 @@ export function projectSignalSummary(
       needsAction: needsViewerAction(viewer, signal, events, effectiveStatus),
     },
     waUrl: buildWaUrl(
-      waPhone(owner, signal.scope) ?? waPhone(author, signal.scope),
+      waPhone(owner, signal.scope) ??
+        waPhone(directRecipient, signal.scope) ??
+        waPhone(author, signal.scope),
       signal.title,
       signalWebUrl(webBaseUrl, signal.id),
     ),
