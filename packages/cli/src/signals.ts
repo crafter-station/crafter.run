@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import {
   SIGNAL_ACTIONS,
   SIGNAL_ASKS,
+  SIGNAL_EMAIL_MODES,
   SIGNAL_SCOPES,
   signalHandleSchema,
   signalIdSchema,
@@ -11,6 +12,7 @@ import {
   type SignalAction,
   type SignalAsk,
   type SignalDetailResponse,
+  type SignalEmailMode,
   type SignalInboxResponse,
   type SignalMeResponse,
   type SignalMembersResponse,
@@ -40,13 +42,19 @@ Usage:
   crafter signals cancel <id> [--note <text>] [--json]
   crafter signals assign <id> --to <handle> [--note <text>] [--json]
   crafter signals members [--json]
-  crafter signals me [--phone <+E164>] [--tz <zone>] [--json]
+  crafter signals me [--json]
+  crafter signals me [--phone <+E164>] [--tz <zone>] [--email <digest|immediate|off>] [--quiet-hours <on|off>] [--quiet-start <0-23>] [--quiet-end <0-23>] [--hide-preview <on|off>]
 
 Options:
   --json             Machine-readable output for scripts and agents
   --plain            Never open the interactive TUI
   --version <n>      Reuse a known signal version instead of fetching it
   --no-seen          show: read the signal without marking it seen
+  --email <mode>     me: digest, immediate or off
+  --quiet-hours <v>  me: on or off for quiet hours
+  --quiet-start <h>  me: quiet window start hour, 0 to 23
+  --quiet-end <h>    me: quiet window end hour, 0 to 23
+  --hide-preview <v> me: on hides push text, off shows it
 
 The interactive TUI opens only on a terminal without --json or --plain, and
 needs Node 24 or newer. Every other path prints deterministic text or JSON.
@@ -437,10 +445,50 @@ function parseScope(raw: string | undefined): SignalScope | undefined {
   return value as SignalScope
 }
 
+function parseEmailMode(raw: string | undefined): SignalEmailMode {
+  if (!raw) throw new SignalsUsageError("--email needs digest, immediate or off")
+  const value = raw.trim().toLowerCase()
+  if (!(SIGNAL_EMAIL_MODES as readonly string[]).includes(value)) {
+    throw new SignalsUsageError(`Invalid --email "${raw}": use digest, immediate or off`)
+  }
+  return value as SignalEmailMode
+}
+
+function parseOnOff(raw: string, flag: string): boolean {
+  const value = raw.trim().toLowerCase()
+  if (value === "on") return true
+  if (value === "off") return false
+  throw new SignalsUsageError(`Invalid ${flag} "${raw}": use on or off`)
+}
+
+function parseHour(raw: string, flag: string): number {
+  const value = raw.trim()
+  const hour = /^\d{1,2}$/.test(value) ? Number(value) : Number.NaN
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new SignalsUsageError(`Invalid ${flag} "${raw}": use an hour from 0 to 23`)
+  }
+  return hour
+}
+
+function hourLabel(hour: number): string {
+  return `${String(hour).padStart(2, "0")}:00`
+}
+
+function describeNotifications(viewer: SignalInboxResponse["viewer"]): string {
+  const email = viewer.email ? ` (${sanitizeTerminalLine(viewer.email)})` : ""
+  const push = `${viewer.pushSubscriptionCount} ${viewer.pushSubscriptionCount === 1 ? "device" : "devices"}`
+  const quiet = viewer.quietHoursEnabled
+    ? `${hourLabel(viewer.quietStartHour)}-${hourLabel(viewer.quietEndHour)}`
+    : "off"
+  const preview = viewer.hidePushPreview ? "hidden" : "shown"
+  return `email ${viewer.emailMode}${email} · push ${push} · quiet ${quiet} · preview ${preview}`
+}
+
 function formatViewer(viewer: SignalInboxResponse["viewer"]): string {
   return [
     `@${sanitizeTerminalLine(viewer.handle)} (${sanitizeTerminalLine(viewer.displayName)}) · ${viewer.role} · ${sanitizeTerminalLine(viewer.timezone)}`,
     `phone ${sanitizeTerminalLine(viewer.phoneE164 ?? "sin teléfono")} · cursor #${viewer.lastCursorSeq} · ${viewer.active ? "activo" : "inactivo"} · scopes ${viewer.scopes.map((scope) => sanitizeTerminalLine(scope)).join(",")}`,
+    describeNotifications(viewer),
   ].join("\n")
 }
 
@@ -645,21 +693,47 @@ export async function runSignals(
     return 0
   }
   if (sub === "me") {
-    const flags = parseFlags(rest, ["--phone", "--tz"], ["--json"])
+    const flags = parseFlags(
+      rest,
+      [
+        "--phone",
+        "--tz",
+        "--email",
+        "--quiet-hours",
+        "--quiet-start",
+        "--quiet-end",
+        "--hide-preview",
+      ],
+      ["--json"],
+    )
     if (flags.positionals.length > 0) {
       throw new SignalsUsageError(`Unexpected argument: ${flags.positionals[0]}`)
     }
+    const request: UpdateSignalMeRequest = {}
     const phone = flags.values.get("--phone")
     const timezone = flags.values.get("--tz")
-    if (!phone && !timezone) {
+    const email = flags.values.get("--email")
+    const quietHours = flags.values.get("--quiet-hours")
+    const quietStart = flags.values.get("--quiet-start")
+    const quietEnd = flags.values.get("--quiet-end")
+    const hidePreview = flags.values.get("--hide-preview")
+    if (phone) request.phoneE164 = phone
+    if (timezone) request.timezone = timezone
+    if (email !== undefined) request.emailMode = parseEmailMode(email)
+    if (quietHours !== undefined) {
+      request.quietHoursEnabled = parseOnOff(quietHours, "--quiet-hours")
+    }
+    if (quietStart !== undefined) request.quietStartHour = parseHour(quietStart, "--quiet-start")
+    if (quietEnd !== undefined) request.quietEndHour = parseHour(quietEnd, "--quiet-end")
+    if (hidePreview !== undefined) {
+      request.hidePushPreview = parseOnOff(hidePreview, "--hide-preview")
+    }
+    if (Object.keys(request).length === 0) {
       const data = await deps.inbox()
       if (flags.bools.has("--json")) return printJson(io, { viewer: data.viewer })
       io.out(formatViewer(data.viewer))
       return 0
     }
-    const request: UpdateSignalMeRequest = {}
-    if (phone) request.phoneE164 = phone
-    if (timezone) request.timezone = timezone
     const response = await deps.updateMe(request)
     if (flags.bools.has("--json")) return printJson(io, response)
     io.out(formatViewer(response.viewer))
