@@ -7,6 +7,8 @@ import {
 } from "@crafter/contracts"
 import { sql } from "drizzle-orm"
 import {
+  bigint,
+  bigserial,
   boolean,
   check,
   customType,
@@ -875,5 +877,113 @@ export const hotReloadPrints = pgTable(
     }).onDelete("cascade"),
     check("hot_reload_prints_front_check", sql`octet_length(${table.front}) between 1 and 2097152`),
     check("hot_reload_prints_back_check", sql`octet_length(${table.back}) between 1 and 2097152`),
+  ],
+)
+
+/** Private Core and Crew roster for Crafter Signals. Never exposed publicly. */
+export const teamMemberships = pgTable(
+  "team_memberships",
+  {
+    clerkUserId: text("clerk_user_id").primaryKey(),
+    handle: text("handle").notNull(),
+    displayName: text("display_name").notNull(),
+    role: text("role").notNull(),
+    scopes: jsonb("scopes").$type<string[]>().default([]).notNull(),
+    phoneE164: text("phone_e164"),
+    timezone: text("timezone").default("America/Lima").notNull(),
+    active: boolean("active").default(true).notNull(),
+    lastCursorSeq: bigint("last_cursor_seq", { mode: "number" }).default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("team_memberships_handle_idx").on(table.handle),
+    check("team_memberships_role_check", sql`${table.role} in ('core', 'crew')`),
+    check("team_memberships_scopes_check", sql`jsonb_typeof(${table.scopes}) = 'array'`),
+    check(
+      "team_memberships_crew_scope_check",
+      sql`${table.role} = 'core' or not (${table.scopes} @> '["core"]'::jsonb)`,
+    ),
+  ],
+)
+
+/** Append-only coordination signals for Crafter Core and Crew. Authorized strictly in apps/api. */
+export const signals = pgTable(
+  "signals",
+  {
+    id: text("id").primaryKey(),
+    authorId: text("author_id").notNull(),
+    scope: text("scope").notNull(),
+    audienceIds: jsonb("audience_ids").$type<string[]>().notNull(),
+    toKind: text("to_kind").notNull(),
+    toTarget: text("to_target").notNull(),
+    ask: text("ask").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    sourceUrl: text("source_url"),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "string" }).notNull(),
+    ownerId: text("owner_id"),
+    leaseUntil: timestamp("lease_until", { withTimezone: true, mode: "string" }),
+    status: text("status").default("open").notNull(),
+    resolutionNote: text("resolution_note"),
+    version: integer("version").default(1).notNull(),
+    idempotencyKey: text("idempotency_key"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("signals_scope_status_due_idx").on(table.scope, table.status, table.dueAt),
+    index("signals_author_idx").on(table.authorId, table.updatedAt),
+    uniqueIndex("signals_author_idempotency_idx")
+      .on(table.authorId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null`),
+    check("signals_scope_check", sql`${table.scope} in ('core', 'crew:hack0', 'crew:research')`),
+    check("signals_to_kind_check", sql`${table.toKind} in ('user', 'group')`),
+    check("signals_ask_check", sql`${table.ask} in ('do', 'confirm', 'object')`),
+    check(
+      "signals_status_check",
+      sql`${table.status} in ('open', 'accepted', 'done', 'declined', 'cancelled')`,
+    ),
+    check("signals_audience_check", sql`jsonb_typeof(${table.audienceIds}) = 'array'`),
+  ],
+)
+
+/** Append-only log of signal transitions and receipts. */
+export const signalEvents = pgTable(
+  "signal_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    seq: bigserial("seq", { mode: "number" }).notNull(),
+    signalId: text("signal_id")
+      .notNull()
+      .references(() => signals.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").notNull(),
+    kind: text("kind").notNull(),
+    via: text("via").default("web").notNull(),
+    note: text("note"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("signal_events_seq_idx").on(table.seq),
+    index("signal_events_signal_seq_idx").on(table.signalId, table.seq),
+    uniqueIndex("signal_events_seen_unique_idx")
+      .on(table.signalId, table.actorId)
+      .where(sql`${table.kind} = 'seen'`),
+    check(
+      "signal_events_kind_check",
+      sql`${table.kind} in ('created', 'seen', 'ack', 'pass', 'take', 'done', 'object', 'cancel', 'assign', 'expired')`,
+    ),
+    check("signal_events_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp')`),
   ],
 )

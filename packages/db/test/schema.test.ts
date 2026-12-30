@@ -6,9 +6,12 @@ import {
   hotReloadTourVotes,
   members,
   rateLimits,
+  signalEvents,
+  signals,
   ships,
   shipUpdates,
   shipVotes,
+  teamMemberships,
 } from "../src/schema"
 
 test("both prints belong to one existing badge and carry a size limit", () => {
@@ -76,4 +79,33 @@ test("Rate limits keep one fixed-window counter row per key", () => {
   expect(rateLimits.count.notNull).toBe(true)
   expect(rateLimits.resetAt.getSQLType()).toBe("timestamp with time zone")
   expect(rateLimits.resetAt.notNull).toBe(true)
+})
+
+test("Crafter Signals tables enforce scope, ask, status, and cascade constraints", () => {
+  const memberConfig = getTableConfig(teamMemberships)
+  expect(memberConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining(["team_memberships_role_check", "team_memberships_crew_scope_check"]),
+  )
+  expect(teamMemberships.clerkUserId.primary).toBe(true)
+  expect(teamMemberships.active.hasDefault).toBe(true)
+
+  const signalConfig = getTableConfig(signals)
+  expect(signalConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "signals_scope_check",
+      "signals_to_kind_check",
+      "signals_ask_check",
+      "signals_status_check",
+      "signals_audience_check",
+    ]),
+  )
+  expect(signals.dueAt.notNull).toBe(true)
+  expect(signals.version.hasDefault).toBe(true)
+
+  const eventConfig = getTableConfig(signalEvents)
+  expect(eventConfig.foreignKeys[0]?.onDelete).toBe("cascade")
+  expect(eventConfig.indexes.map((i) => i.config.name)).toContain("signal_events_seen_unique_idx")
+  expect(eventConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining(["signal_events_kind_check", "signal_events_via_check"]),
+  )
 })
