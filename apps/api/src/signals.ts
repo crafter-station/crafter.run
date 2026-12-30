@@ -44,12 +44,14 @@ import {
   canSeeSignal,
   canTargetMember,
   hasScope,
+  isCoreMeetingSourceUrl,
   participantStatus,
   projectInbox,
   projectSignalSummary,
   signalWebUrl,
   validateSignalTransition,
   waPhone,
+  webBaseUrl,
   type PolicyEvent,
   type PolicyMember,
   type PolicySignal,
@@ -155,7 +157,7 @@ export function getDb(): Database {
   return createDatabase(databaseUrl)
 }
 
-function pgCode(error: unknown): string | null {
+export function pgCode(error: unknown): string | null {
   const seen = new Set<unknown>()
   let current: unknown = error
   while (typeof current === "object" && current !== null) {
@@ -760,10 +762,6 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
   }
 }
 
-function webBaseUrl() {
-  return process.env.WEB_URL ?? "https://crafter.run"
-}
-
 export async function getSignalDetail(
   viewer: SignalViewerRecord,
   signalId: string,
@@ -855,6 +853,31 @@ async function summarize(db: Database, viewer: SignalViewerRecord, row: SignalRo
     new Date(),
   )
   return { signal: summary, waUrl: summary.waUrl }
+}
+
+/**
+ * Project stored signals for a viewer, sharing the inbox projection so a signal reads the same
+ * everywhere. Rows the viewer cannot see are dropped here, before any summary is built.
+ */
+export async function summarizeSignals(
+  viewer: SignalViewerRecord,
+  rows: readonly SignalRow[],
+): Promise<SignalSummary[]> {
+  if (rows.length === 0) return []
+  const db = getDb()
+  const policy = policyViewer(viewer)
+  const visible = rows.map(toPolicySignal).filter((signal) => canSeeSignal(policy, signal))
+  if (visible.length === 0) return []
+  const events = await loadSignalEvents(
+    db,
+    visible.map((signal) => signal.id),
+  )
+  const loaded = visible.map((signal) => ({ signal, events: events.get(signal.id) ?? [] }))
+  const members = await loadMembers(db, signalMemberIds(loaded))
+  const now = new Date()
+  return loaded.map(({ signal, events: signalEvents }) =>
+    projectSignalSummary(policy, signal, signalEvents, memberRecord(members), webBaseUrl(), now),
+  )
 }
 
 export function matchesCreateIntent(
@@ -970,6 +993,13 @@ export async function createSignal(
     )
   if (!hasScope(viewer.scopes, input.scope))
     throw new SignalRequestError(403, "forbidden", "You cannot create a signal in that scope.")
+  // Meeting notes are Core-only, so a link to them must not travel in a wider signal.
+  if (input.sourceUrl && isCoreMeetingSourceUrl(input.sourceUrl) && input.scope !== "core")
+    throw new SignalRequestError(
+      403,
+      "forbidden",
+      "Core meeting links can only be shared in Core signals.",
+    )
 
   const intent = intentTargetFor(input)
 
