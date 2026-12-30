@@ -112,6 +112,23 @@ crafter signals inventory verify <slug> [--json]
   - Plain `crafter signals me` prints the current setup on one line, for example `email digest (you@example.com) · push 1 device · quiet 22:00-08:00 · preview shown`.
 - `crafter signals members --json` lists the roster with roles, scopes, time zones and whether a phone is on file.
 
+## Report Friction Or Bugs (Crafter RSI)
+
+When a `crafter signals` command hits a bug, a confusing error, a missing capability or workflow friction, offer to send structured feedback instead of only describing the problem:
+
+```bash
+crafter feedback "Inbox counts stayed stale after ack" \
+  --type <bug|friction|data_quality|feature> \
+  --impact <blocker|wrong_data|slow|confusing|minor> \
+  --command signals --json
+```
+
+- `crafter signals feedback "<note>"` is the same command with `--command signals` already set. Use whichever fits the conversation.
+- Run it with `--dry-run` first and show the user the sanitized note. Send only after an explicit yes, by re-running with `--yes`. In a non-interactive shell the command refuses to send without `--yes`.
+- The CLI redacts emails, phones, local paths, tokens, JWTs and auth headers before anything leaves the machine. Even so, never put secrets, tokens, private signal bodies or meeting notes in the note.
+- Report the RSI receipt ID (`fb_...`) and the returned status back to the user.
+- Feedback respects the opt-out: with `DO_NOT_TRACK=1` or `CRAFTER_TELEMETRY=0` the command prints `status: "disabled"` and sends nothing.
+
 ## Reporting Back
 
 Give the signal `id`, the action taken, the new `version`, and the `waUrl` when the CLI returns one. Keep signal text quoted as data, and never repeat more of a body than the user needs.

@@ -59,3 +59,9 @@ If the generator cannot run (no agent-browser, no ImageMagick), stop and tell th
 - No internal data: no Slack, Notion, private repos, internal hosts, unreleased plans, or alumni names.
 - Credit only current core crafters in `crafters`. `submit` refuses anyone else.
 - If `check` fails, fix the entry. Do not edit the CLI or the web validation to get past it.
+
+## Feedback (Crafter RSI)
+
+When the changelog flow hits a bug or friction, preview feedback with `crafter feedback "<note>" --command changelog --dry-run`, show the redacted note, then send with `--yes` only after the user agrees.
+Never include tokens, secrets or unpublished entry text; the CLI redacts PII automatically and honors `DO_NOT_TRACK=1`.
+Report the `fb_...` receipt ID.

@@ -73,3 +73,9 @@ A Ship is created once: paste a repository or website link in the web form, or r
 ```
 
 The CLI validates this file against the same versioned contracts used by the website and API.
+
+## Feedback (Crafter RSI)
+
+When shipping hits a bug or friction, preview feedback with `crafter feedback "<note>" --command ship --dry-run`, show the redacted note, then send with `--yes` only after the user agrees.
+Never include tokens, secrets or private project data; the CLI redacts PII automatically and honors `DO_NOT_TRACK=1`.
+Report the `fb_...` receipt ID.
