@@ -32,12 +32,15 @@ import {
   signalLaunchDetailResponseSchema,
   signalLaunchListResponseSchema,
   signalLaunchMutationResponseSchema,
+  signalLaunchSettingsMutationResponseSchema,
+  signalLaunchSettingsResponseSchema,
   signalMeetingDetailResponseSchema,
   signalMeetingsListResponseSchema,
   signalMeResponseSchema,
   signalMembersResponseSchema,
   updatePublishedShipRequestSchema,
   updateSignalLaunchRequestSchema,
+  updateSignalLaunchSettingsRequestSchema,
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
@@ -88,7 +91,7 @@ Usage:
   crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
   crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
   crafter signals inventory [list | show <slug> | verify <slug>]
-  crafter signals launches [list | show <slug> | create | edit <slug> | publish|pause|drop|restore|ship <slug> | sync | runs]
+  crafter signals launches [list | show <slug> | create | edit <slug> | publish|pause|drop|restore|ship <slug> | settings | sync | runs]
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
   crafter feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--command <name>] [--dry-run] [--yes] [--json]
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
@@ -376,6 +379,15 @@ async function main(args: string[]): Promise<void> {
             listLaunchSyncRuns: async (limit) =>
               launchSyncRunsListResponseSchema.parse(
                 await api(`/v1/signals/launches/sync/runs?limit=${limit}`),
+              ),
+            getLaunchSettings: async () =>
+              signalLaunchSettingsResponseSchema.parse(await api("/v1/signals/launches/settings")),
+            updateLaunchSettings: async (input) =>
+              signalLaunchSettingsMutationResponseSchema.parse(
+                await api("/v1/signals/launches/settings", {
+                  method: "PATCH",
+                  body: JSON.stringify(updateSignalLaunchSettingsRequestSchema.parse(input)),
+                }),
               ),
           },
           updateMe: async (input) =>
