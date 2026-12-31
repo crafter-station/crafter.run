@@ -1,11 +1,12 @@
 "use client"
 
 import { type FormEvent, type ReactNode, useId, useState } from "react"
-import type {
-  CreateSignalLaunchRequest,
-  SignalLaunchSummary,
-  SignalMember,
-  UpdateSignalLaunchRequest,
+import {
+  LAUNCH_DEFAULT_TEASER_DAYS,
+  type CreateSignalLaunchRequest,
+  type SignalLaunchSummary,
+  type SignalMember,
+  type UpdateSignalLaunchRequest,
 } from "@crafter/contracts"
 import { Upload } from "lucide-react"
 
@@ -20,10 +21,12 @@ import {
   launchDraftToCreate,
   launchDraftToUpdate,
   launchSlugify,
+  mergeLaunchDraftOnConflict,
 } from "@/lib/signals-launches"
 
 export function LaunchForm({
   launch,
+  defaultTeaserDays = LAUNCH_DEFAULT_TEASER_DAYS,
   copy,
   members,
   call,
@@ -34,6 +37,7 @@ export function LaunchForm({
   onDone,
 }: {
   launch: SignalLaunchSummary | null
+  defaultTeaserDays?: number
   copy: SignalsCopy
   members: SignalMember[]
   call: SignalsCall
@@ -46,6 +50,7 @@ export function LaunchForm({
   const t = copy.hub.launches
   const id = useId()
   const [draft, setDraft] = useState<LaunchDraft>(() => draftFromLaunch(launch))
+  const [baseline, setBaseline] = useState<LaunchDraft>(() => draftFromLaunch(launch))
   const [baseVersion, setBaseVersion] = useState<number>(launch?.version ?? 1)
   const [slugLocked, setSlugLocked] = useState<boolean>(Boolean(launch?.flags.slugLocked))
   const [slugTouched, setSlugTouched] = useState(Boolean(launch))
@@ -101,7 +106,7 @@ export function LaunchForm({
     setFailure(null)
     try {
       if (launch) {
-        await onUpdate(launch.slug, launchDraftToUpdate(draft, baseVersion, slugLocked))
+        await onUpdate(launch.slug, launchDraftToUpdate(draft, baseVersion, slugLocked, baseline))
       } else {
         await onCreate(launchDraftToCreate(draft))
       }
@@ -112,6 +117,9 @@ export function LaunchForm({
         if (launch && cause.code === "version_conflict" && onConflict) {
           const latest = await onConflict(launch.slug).catch(() => null)
           if (latest) {
+            const merged = mergeLaunchDraftOnConflict(draft, baseline, latest)
+            setDraft(merged.draft)
+            setBaseline(merged.baseline)
             setBaseVersion(latest.version)
             setSlugLocked(latest.flags.slugLocked)
           }
@@ -380,38 +388,57 @@ export function LaunchForm({
               onChange={(event) => set("repoUrl", event.target.value)}
             />
           </Field>
-          <div className="sig-form-grid">
-            <Field
-              label={t.accentColor}
-              htmlFor={`${id}-accentColor`}
-              error={errorFor("accentColor") && t.errors[errorFor("accentColor")!]}
-            >
-              <input
-                id={`${id}-accentColor`}
-                className="sig-input sig-mono"
-                type="text"
-                placeholder="#ffe259"
-                maxLength={7}
-                value={draft.accentColor}
-                onChange={(event) => set("accentColor", event.target.value)}
-              />
-            </Field>
-            <Field
-              label={t.priority}
-              htmlFor={`${id}-priority`}
-              error={errorFor("priority") && t.errors[errorFor("priority")!]}
-            >
-              <input
-                id={`${id}-priority`}
-                className="sig-input sig-num"
-                type="number"
-                min={0}
-                max={100}
-                value={draft.priority}
-                onChange={(event) => set("priority", event.target.value)}
-              />
-            </Field>
-          </div>
+          <Field
+            label={t.accentColor}
+            htmlFor={`${id}-accentColor`}
+            error={errorFor("accentColor") && t.errors[errorFor("accentColor")!]}
+          >
+            <input
+              id={`${id}-accentColor`}
+              className="sig-input sig-mono"
+              type="text"
+              placeholder="#ffe259"
+              maxLength={7}
+              value={draft.accentColor}
+              onChange={(event) => set("accentColor", event.target.value)}
+            />
+          </Field>
+        </div>
+
+        <div className="sig-form-grid">
+          <Field
+            label={t.teaserDays}
+            htmlFor={`${id}-teaserDays`}
+            hint={t.teaserDaysHint}
+            error={errorFor("teaserDays") && t.errors[errorFor("teaserDays")!]}
+          >
+            <input
+              id={`${id}-teaserDays`}
+              className="sig-input sig-num"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder={t.teaserDaysPlaceholder(defaultTeaserDays)}
+              value={draft.teaserDays}
+              onChange={(event) => set("teaserDays", event.target.value)}
+            />
+          </Field>
+          <Field
+            label={t.priority}
+            htmlFor={`${id}-priority`}
+            error={errorFor("priority") && t.errors[errorFor("priority")!]}
+          >
+            <input
+              id={`${id}-priority`}
+              className="sig-input sig-num"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={draft.priority}
+              onChange={(event) => set("priority", event.target.value)}
+            />
+          </Field>
         </div>
 
         <Field label={t.notes} htmlFor={`${id}-notes`}>

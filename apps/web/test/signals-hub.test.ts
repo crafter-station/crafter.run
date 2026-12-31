@@ -17,9 +17,13 @@ import {
 } from "../lib/signals-inventory"
 import {
   draftFromLaunch,
+  effectiveLaunchTeaserDays,
   launchDraftErrors,
   launchDraftToCreate,
+  launchDraftToUpdate,
   launchSlugify,
+  mergeLaunchDraftOnConflict,
+  parseTeaserDaysInput,
   safeRasterImageUrl,
 } from "../lib/signals-launches"
 import { agentPrompt, TERMINAL_COMMAND } from "../lib/signals-onboarding"
@@ -235,10 +239,18 @@ test("hub copy is translated, not borrowed", () => {
     expect(launches.save, locale).not.toBe(signalsCopy.es.hub.launches.save)
     expect(launches.conflict, locale).not.toBe(signalsCopy.es.hub.launches.conflict)
     expect(launches.errors.slug, locale).not.toBe(signalsCopy.es.hub.launches.errors.slug)
+    expect(launches.errors.teaserDays, locale).not.toBe(
+      signalsCopy.es.hub.launches.errors.teaserDays,
+    )
+    expect(launches.settingsTitle, locale).not.toBe(signalsCopy.es.hub.launches.settingsTitle)
     expect(launches.dropPlaceholder, locale).not.toBe(signalsCopy.es.hub.launches.dropPlaceholder)
     if (locale !== "en") {
       expect(launches.conflict, locale).not.toBe(signalsCopy.en.hub.launches.conflict)
       expect(launches.errors.slug, locale).not.toBe(signalsCopy.en.hub.launches.errors.slug)
+      expect(launches.errors.teaserDays, locale).not.toBe(
+        signalsCopy.en.hub.launches.errors.teaserDays,
+      )
+      expect(launches.settingsTitle, locale).not.toBe(signalsCopy.en.hub.launches.settingsTitle)
       expect(launches.dropPlaceholder, locale).not.toBe(signalsCopy.en.hub.launches.dropPlaceholder)
     }
     expect(meetings.privacy, locale).not.toBe(signalsCopy.es.hub.meetings.privacy)
@@ -275,17 +287,27 @@ describe("launches routes and form", () => {
     const bad = {
       ...draftFromLaunch(null),
       name: "Petdex",
-      slug: "petdex",
+      slug: "settings",
       websiteUrl: "http://insecure.example",
       productHuntUrl: "https://not-ph.example/posts/petdex",
       eventUrl: "https://evil.example/hack0",
       accentColor: "yellow",
+      teaserDays: "61",
     }
     const errors = launchDraftErrors(bad)
+    expect(errors.slug).toBe("slug")
     expect(errors.websiteUrl).toBe("httpsUrl")
     expect(errors.productHuntUrl).toBe("phUrl")
     expect(errors.eventUrl).toBe("lumaUrl")
     expect(errors.accentColor).toBe("accent")
+    expect(errors.teaserDays).toBe("teaserDays")
+
+    expect(parseTeaserDaysInput("0")).toBe(0)
+    expect(parseTeaserDaysInput("5")).toBe(5)
+    expect(parseTeaserDaysInput("60")).toBe(60)
+    for (const invalid of ["", "-1", "61", "100", "3.5", "1e1", "abc"]) {
+      expect(parseTeaserDaysInput(invalid), invalid).toBeNull()
+    }
 
     const valid = {
       ...draftFromLaunch(null),
@@ -296,8 +318,84 @@ describe("launches routes and form", () => {
       websiteUrl: "https://petdex.dev",
       eventUrl: "https://luma.com/hack0-4h9x",
       accentColor: "#ffe259",
+      teaserDays: "",
     }
     expect(launchDraftErrors(valid)).toEqual({})
     expect(launchDraftToCreate(valid).slug).toBe("petdex")
+    expect(launchDraftToCreate(valid).teaserDays).toBeNull()
+    expect(launchDraftToUpdate({ ...valid, teaserDays: "7" }, 2, true).teaserDays).toBe(7)
+
+    // Dirty-field PATCH and conflict merge preserve another editor's teaserDays override.
+    const dirtyPatch = launchDraftToUpdate({ ...valid, name: "Petdex 2" }, 2, true, valid)
+    expect(dirtyPatch).toEqual({ expectedVersion: 2, name: "Petdex 2", via: "web" })
+    expect("teaserDays" in dirtyPatch).toBe(false)
+
+    const merged = mergeLaunchDraftOnConflict(
+      { ...valid, name: "Petdex 2", teaserDays: "05" },
+      { ...valid, teaserDays: "5" },
+      {
+        id: "lch_abc123def456",
+        slug: "petdex",
+        name: "Petdex",
+        status: "published",
+        stage: "teaser",
+        phase: "teaser",
+        origin: "manual",
+        owner: null,
+        makerName: null,
+        priority: 0,
+        dates: {
+          targetDate: "2027-01-03",
+          launchAt: "2027-01-03T08:01:00.000Z",
+          teaserAt: "2026-12-27T08:01:00.000Z",
+          liveUntil: "2027-01-04T08:01:00.000Z",
+          recapUntil: "2027-01-05T08:01:00.000Z",
+          eventAt: null,
+          teaserDays: 7,
+          recapHours: null,
+        },
+        media: { logoUrl: null, coverUrl: null, accentColor: "#ffe259" },
+        copy: {
+          taglineEs: "Mascotas animadas",
+          taglineEn: null,
+          descriptionEs: null,
+          descriptionEn: null,
+        },
+        links: {
+          websiteUrl: "https://petdex.dev",
+          teaserUrl: null,
+          productHuntUrl: null,
+          repoUrl: null,
+          eventUrl: "https://luma.com/hack0-4h9x",
+          lumaEventId: null,
+          ship: null,
+        },
+        flags: { drift: false, noOwner: true, slugLocked: true },
+        missingForPublish: [],
+        notes: null,
+        publishedAt: "2026-12-30T10:00:00.000Z",
+        publishedBy: "railly",
+        droppedAt: null,
+        dropReason: null,
+        version: 3,
+        createdAt: "2026-12-30T10:00:00.000Z",
+        updatedAt: "2026-12-31T01:00:00.000Z",
+      },
+    )
+    expect(merged.draft.name).toBe("Petdex 2")
+    expect(merged.draft.teaserDays).toBe("7")
+    const retryPatch = launchDraftToUpdate(merged.draft, 3, true, merged.baseline)
+    expect(retryPatch).toEqual({ expectedVersion: 3, name: "Petdex 2", via: "web" })
+
+    expect(
+      effectiveLaunchTeaserDays(
+        {
+          launchAt: "2027-01-03T08:01:00.000Z",
+          teaserAt: "2026-12-31T08:01:00.000Z",
+          teaserDays: null,
+        },
+        5,
+      ),
+    ).toBe(3)
   })
 })

@@ -1,26 +1,32 @@
 "use client"
 
 import {
+  type FormEvent,
   type ReactNode,
   type Ref,
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from "react"
-import type {
-  CreateSignalLaunchRequest,
-  LaunchStatus,
-  LaunchSyncResponse,
-  SignalLaunchDetailResponse,
-  SignalLaunchListResponse,
-  SignalLaunchMutationResponse,
-  SignalLaunchSummary,
-  SignalMember,
-  SignalViewer,
-  UpdateSignalLaunchRequest,
+import {
+  LAUNCH_DEFAULT_TEASER_DAYS,
+  type CreateSignalLaunchRequest,
+  type LaunchSettings,
+  type LaunchStatus,
+  type LaunchSyncResponse,
+  type SignalLaunchDetailResponse,
+  type SignalLaunchListResponse,
+  type SignalLaunchMutationResponse,
+  type SignalLaunchSettingsMutationResponse,
+  type SignalLaunchSettingsResponse,
+  type SignalLaunchSummary,
+  type SignalMember,
+  type SignalViewer,
+  type UpdateSignalLaunchRequest,
 } from "@crafter/contracts"
 import {
   AlertTriangle,
@@ -32,6 +38,7 @@ import {
   RefreshCw,
   Rocket,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react"
 
@@ -52,8 +59,10 @@ import {
 } from "@/components/signals/use-section-resource"
 import type { SignalsCopy } from "@/lib/signals-copy"
 import {
+  effectiveLaunchTeaserDays,
   formatInZone,
   launchTimelinePhases,
+  parseTeaserDaysInput,
   safeHttpsUrl,
   safeRasterImageUrl,
 } from "@/lib/signals-launches"
@@ -108,6 +117,7 @@ export function SignalsLaunches({
     open: false,
     launch: null,
   })
+  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const search = useRef<SectionSearchHandle>(null)
@@ -127,8 +137,11 @@ export function SignalsLaunches({
   }, [active, reloadList, scope])
 
   const launches = list.data?.launches
+  const launchSettings = list.data?.settings ?? null
+  const defaultTeaserDays = launchSettings?.defaultTeaserDays ?? LAUNCH_DEFAULT_TEASER_DAYS
   const canEdit = Boolean(list.data?.canEdit) && viewer.role === "core"
   const formOpen = form.open && canEdit
+  const settingsOpen = settingsSheetOpen && canEdit
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -229,12 +242,13 @@ export function SignalsLaunches({
       focusSearch: () => search.current?.focus(),
       escape: () => {
         if (formOpen) setForm({ open: false, launch: null })
+        else if (settingsOpen) setSettingsSheetOpen(false)
         else if (query) setQuery("")
         else if (!split && slug) onSlug(null)
       },
-      busy: () => formOpen || (!split && Boolean(slug)),
+      busy: () => formOpen || settingsOpen || (!split && Boolean(slug)),
     }),
-    [choose, formOpen, items, list, loadDetail, onSlug, openSlug, query, slug, split],
+    [choose, formOpen, items, list, loadDetail, onSlug, openSlug, query, settingsOpen, slug, split],
   )
 
   function patchList(updated: SignalLaunchSummary) {
@@ -331,6 +345,27 @@ export function SignalsLaunches({
     }
   }
 
+  async function handleSaveSettings(nextDays: number, expectedVersion: number) {
+    const res = await call<SignalLaunchSettingsMutationResponse>("/v1/signals/launches/settings", {
+      method: "PATCH",
+      body: JSON.stringify({
+        expectedVersion,
+        defaultTeaserDays: nextDays,
+        via: "web",
+      }),
+    })
+    list.mutate((data) => ({ ...data, settings: res.settings }))
+    notify.success(t.toasts.settingsSaved)
+    await Promise.all([list.reload(), openSlug ? loadDetail(openSlug) : Promise.resolve(null)])
+  }
+
+  async function handleSettingsConflict(): Promise<LaunchSettings | null> {
+    const res = await call<SignalLaunchSettingsResponse>("/v1/signals/launches/settings")
+    list.mutate((data) => ({ ...data, settings: res.settings }))
+    void Promise.all([list.reload(), openSlug ? loadDetail(openSlug) : Promise.resolve(null)])
+    return res.settings
+  }
+
   const publishedCount = (launches ?? []).filter((item) => item.status === "published").length
   const visibleFilters = canEdit ? statusFilters : (["all", "published"] as const)
 
@@ -340,6 +375,7 @@ export function SignalsLaunches({
         key={target.id}
         launch={target}
         detail={details[target.slug] ?? null}
+        defaultTeaserDays={defaultTeaserDays}
         copy={copy}
         locale={locale}
         canEdit={canEdit}
@@ -368,6 +404,18 @@ export function SignalsLaunches({
                 <Rocket size={15} aria-hidden="true" />
                 {t.publishedCount(publishedCount)}
               </span>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="sig-fact sig-fact-button sig-num"
+                  onClick={() => setSettingsSheetOpen(true)}
+                >
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  {t.settingsChip(defaultTeaserDays)}
+                </button>
+              ) : (
+                <span className="sig-fact sig-num">{t.settingsChip(defaultTeaserDays)}</span>
+              )}
               <button
                 type="button"
                 className="sig-fact sig-fact-button"
@@ -529,7 +577,7 @@ export function SignalsLaunches({
       ) : null}
 
       <SignalSheet
-        open={active && !split && slug !== null && !formOpen}
+        open={active && !split && slug !== null && !formOpen && !settingsOpen}
         onOpenChange={(open) => {
           if (!open) onSlug(null)
         }}
@@ -553,6 +601,7 @@ export function SignalsLaunches({
           <LaunchForm
             key={`${form.open}-${form.launch?.id ?? "new"}`}
             launch={form.launch}
+            defaultTeaserDays={defaultTeaserDays}
             copy={copy}
             members={members}
             call={call}
@@ -564,6 +613,27 @@ export function SignalsLaunches({
           />
         ) : null}
       </SignalSheet>
+
+      <SignalSheet
+        open={active && settingsOpen}
+        onOpenChange={(open) => {
+          if (!open) setSettingsSheetOpen(false)
+        }}
+        title={t.settingsTitle}
+        description={t.settingsDescription}
+        closeLabel={copy.common.close}
+        initialFocus="[data-autofocus]"
+      >
+        {settingsOpen ? (
+          <LaunchSettingsForm
+            settings={launchSettings}
+            copy={copy}
+            onSave={handleSaveSettings}
+            onConflict={handleSettingsConflict}
+            onDone={() => setSettingsSheetOpen(false)}
+          />
+        ) : null}
+      </SignalSheet>
     </>
   )
 }
@@ -571,6 +641,7 @@ export function SignalsLaunches({
 function LaunchDetail({
   launch,
   detail,
+  defaultTeaserDays,
   copy,
   locale,
   canEdit,
@@ -586,6 +657,7 @@ function LaunchDetail({
 }: {
   launch: SignalLaunchSummary
   detail: SignalLaunchDetailResponse | null
+  defaultTeaserDays: number
   copy: SignalsCopy
   locale: string
   canEdit: boolean
@@ -705,6 +777,18 @@ function LaunchDetail({
                 {formatInZone(launch.dates.launchAt, locale, "America/Lima") ?? t.noDate}
               </dd>
             </div>
+            {launch.dates.teaserAt ? (
+              <div>
+                <dt>{t.teaserFrom}</dt>
+                <dd className="sig-num">
+                  {formatInZone(launch.dates.teaserAt, locale, "America/Lima")} ·{" "}
+                  {t.teaserDaysBadge(
+                    effectiveLaunchTeaserDays(launch.dates, defaultTeaserDays),
+                    launch.dates.teaserDays !== null,
+                  )}
+                </dd>
+              </div>
+            ) : null}
             {launch.dates.eventAt ? (
               <div>
                 <dt>{t.meetTime}</dt>
@@ -949,5 +1033,108 @@ function LaunchDetail({
         ) : null}
       </footer>
     </div>
+  )
+}
+
+function LaunchSettingsForm({
+  settings,
+  copy,
+  onSave,
+  onConflict,
+  onDone,
+}: {
+  settings: LaunchSettings | null
+  copy: SignalsCopy
+  onSave: (defaultTeaserDays: number, expectedVersion: number) => Promise<void>
+  onConflict: () => Promise<LaunchSettings | null>
+  onDone: () => void
+}) {
+  const t = copy.hub.launches
+  const id = useId()
+  const [value, setValue] = useState(
+    String(settings?.defaultTeaserDays ?? LAUNCH_DEFAULT_TEASER_DAYS),
+  )
+  const [baseVersion, setBaseVersion] = useState(settings?.version ?? 1)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const parsed = parseTeaserDaysInput(value)
+    if (parsed === null) {
+      setValidationError(t.errors.teaserDays)
+      document.getElementById(`${id}-teaser-days`)?.focus()
+      return
+    }
+    setPending(true)
+    setValidationError(null)
+    setFailure(null)
+    try {
+      await onSave(parsed, baseVersion)
+      onDone()
+    } catch (cause) {
+      if (cause instanceof SignalsSessionError) return
+      if (cause instanceof SignalsApiError && cause.status === 409) {
+        const fresh = await onConflict().catch(() => null)
+        if (fresh) {
+          setBaseVersion(fresh.version)
+          setValue(String(fresh.defaultTeaserDays))
+        }
+        setFailure(t.settingsConflict)
+      } else {
+        setFailure(cause instanceof SignalsApiError ? cause.message : t.saveFailed)
+      }
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form className="sig-sheet-form" onSubmit={submit} noValidate>
+      <div className="sig-sheet-body">
+        <div className="sig-field">
+          <label htmlFor={`${id}-teaser-days`}>{t.settingsLabel}</label>
+          <input
+            id={`${id}-teaser-days`}
+            className="sig-input sig-num"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            data-autofocus=""
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+              setValidationError(null)
+              setFailure(null)
+            }}
+          />
+          {validationError ? (
+            <p className="sig-error" role="alert">
+              {validationError}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <footer className="sig-sheet-foot">
+        {failure ? (
+          <p className="sig-error" role="alert">
+            {failure}
+          </p>
+        ) : null}
+        <button type="submit" className="sig-cta sig-cta-lg" disabled={pending}>
+          {pending ? t.saving : t.save}
+        </button>
+        <button
+          type="button"
+          className="sig-button"
+          data-tone="quiet"
+          onClick={onDone}
+          disabled={pending}
+        >
+          {t.cancel}
+        </button>
+      </footer>
+    </form>
   )
 }
