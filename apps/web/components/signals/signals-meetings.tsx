@@ -529,7 +529,8 @@ function RelatedSignals({
       <ul>
         {sorted.map((signal) => {
           const live = isActiveSignal(signal)
-          const late = live && new Date(signal.dueAt).getTime() < now.getTime()
+          const late =
+            live && signal.dueAt !== null && new Date(signal.dueAt).getTime() < now.getTime()
           return (
             <li key={signal.id}>
               <button

@@ -4,6 +4,7 @@ import type { MouseEvent } from "react"
 import type { SignalMember, SignalSummary } from "@crafter/contracts"
 
 import {
+  isActiveSignal,
   type SignalNoteKind,
   type SignalRespond,
   signalAccent,
@@ -62,7 +63,10 @@ export function SignalCard({
   const status = signalStatus(signal, copy)
   const answer = viewerAnswer(signal, copy)
   const buttons = signalButtons(signal, copy)
-  const unread = !signal.viewerState.seen && signal.viewerState.needsAction
+  const unread =
+    !signal.viewerState.seen &&
+    (signal.viewerState.needsAction ||
+      (signal.ask === "update" && !signal.viewerState.isAuthor && isActiveSignal(signal)))
   const hasFoot = Boolean(status) || Boolean(answer) || buttons.length > 0
 
   return (
@@ -85,9 +89,9 @@ export function SignalCard({
         </span>
         <time
           className="sig-due"
-          dateTime={signal.dueAt}
+          dateTime={signal.dueAt ?? signal.createdAt}
           data-tone={deadline.tone}
-          title={`${deadline.tone === "late" ? copy.deadline.was : copy.deadline.due}: ${deadline.exact}`}
+          title={`${signal.dueAt === null ? copy.deadline.published : deadline.tone === "late" ? copy.deadline.was : copy.deadline.due}: ${deadline.exact}`}
         >
           {deadline.label}
         </time>

@@ -107,10 +107,11 @@ export function SignalDetail({
     return ok
   }
 
-  const people = [...(detail?.participants ?? [])].sort(
-    (a, b) =>
-      participantOrder.indexOf(a.status) - participantOrder.indexOf(b.status) ||
-      a.displayName.localeCompare(b.displayName),
+  const people = [...(detail?.participants ?? [])].sort((a, b) =>
+    signal.ask === "update"
+      ? Number(b.seen) - Number(a.seen) || a.displayName.localeCompare(b.displayName)
+      : participantOrder.indexOf(a.status) - participantOrder.indexOf(b.status) ||
+        a.displayName.localeCompare(b.displayName),
   )
   const timeline = [...(detail?.events ?? [])].sort((a, b) => b.seq - a.seq)
 
@@ -134,8 +135,15 @@ export function SignalDetail({
 
           <p className="sig-detail-facts">
             <span className="sig-num" data-tone={deadline.tone}>
-              {late ? copy.deadline.was : copy.deadline.due} {deadline.exact}
-              {deadline.tone === "closed" ? null : <span> · {deadline.label}</span>}
+              {signal.dueAt === null
+                ? copy.deadline.published
+                : late
+                  ? copy.deadline.was
+                  : copy.deadline.due}{" "}
+              {deadline.exact}
+              {deadline.tone === "closed" || signal.dueAt === null ? null : (
+                <span> · {deadline.label}</span>
+              )}
             </span>
             {status && signal.ask !== "confirm" ? <span>{status}</span> : null}
             {answer ? (
@@ -268,7 +276,9 @@ export function SignalDetail({
               <span className="sig-num">
                 {signal.ask === "confirm"
                   ? `${signal.counts.confirmed}/${Math.max(signal.counts.total, signal.counts.confirmed)}`
-                  : null}
+                  : signal.ask === "update"
+                    ? `${(detail?.signal ?? signal).counts.seen}/${Math.max((detail?.signal ?? signal).counts.total, (detail?.signal ?? signal).counts.seen)}`
+                    : null}
               </span>
               {detail ? (
                 <span className="sig-block-aside sig-num">
@@ -299,7 +309,13 @@ export function SignalDetail({
                     key={person.handle}
                     className="sig-person"
                     data-status={
-                      ownerProgress(signal, person.handle, copy) ? "confirmed" : person.status
+                      signal.ask === "update"
+                        ? person.seen
+                          ? "confirmed"
+                          : "pending"
+                        : ownerProgress(signal, person.handle, copy)
+                          ? "confirmed"
+                          : person.status
                     }
                   >
                     <span className="sig-person-dot" aria-hidden="true" />
@@ -308,7 +324,12 @@ export function SignalDetail({
                       {person.note ? <em>{person.note}</em> : null}
                     </span>
                     <span className="sig-person-state">
-                      {ownerProgress(signal, person.handle, copy) ?? copy.detail[person.status]}
+                      {signal.ask === "update"
+                        ? person.seen
+                          ? copy.detail.seen
+                          : copy.detail.unseen
+                        : (ownerProgress(signal, person.handle, copy) ??
+                          copy.detail[person.status])}
                     </span>
                     <span
                       className="sig-person-seen"
@@ -320,7 +341,8 @@ export function SignalDetail({
                         {person.seen ? copy.detail.seen : copy.detail.unseen}
                       </span>
                     </span>
-                    {person.status === "pending" &&
+                    {signal.ask !== "update" &&
+                    person.status === "pending" &&
                     person.waUrl &&
                     person.handle !== viewerHandle &&
                     signal.status !== "done" ? (
