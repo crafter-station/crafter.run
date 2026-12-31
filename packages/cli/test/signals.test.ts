@@ -1740,7 +1740,7 @@ describe("update signals CLI and TUI", () => {
       columns: 100,
       rows: 24,
     })
-    host.redraw = () => screen.settle()
+    host.redraw = () => screen.frame.redraw()
     await app.load()
     screen.press("6")
     screen.settle()
@@ -1753,6 +1753,15 @@ describe("update signals CLI and TUI", () => {
     expect(responded).toHaveLength(0)
     expect(app.state.status).toBe("Updates do not take responses")
 
+    screen.press("enter")
+    await settle()
+    screen.settle()
+    expect(seenIds).toEqual(["sig_upd001"])
+    expect(screen.screen().join("\n")).toContain("4/8 vieron")
+    expect(screen.screen().join("\n")).not.toContain("● Production domain is live")
+
+    // Reopening does not emit a duplicate /seen call.
+    screen.press("enter")
     screen.press("enter")
     await settle()
     expect(seenIds).toEqual(["sig_upd001"])

@@ -401,12 +401,12 @@ export function projectInbox(
     const effectiveStatus = summary.effectiveStatus
     const id = viewer.clerkUserId
     if (!isParticipant(viewer, signal)) continue
-    if (isTerminalStatus(effectiveStatus)) {
-      cerradas.push(summary)
+    if (signal.ask === "update") {
+      if (!isTerminalStatus(effectiveStatus)) updates.push(summary)
       continue
     }
-    if (signal.ask === "update") {
-      updates.push(summary)
+    if (isTerminalStatus(effectiveStatus)) {
+      cerradas.push(summary)
       continue
     }
     const openAnycast =

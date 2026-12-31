@@ -324,13 +324,14 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           if (signal.aborted) return inFlightLoadRef.current
           lastLoad.current = Date.now()
           const accessChanged = noteAccess(inboxData.viewer)
-          setInbox(inboxData)
+          const reconciled = applyConfirmedSeen(inboxData, seenConfirmedRef.current)
+          setInbox(reconciled)
           if (membersData) setMembers(membersData.members)
           else if (accessChanged) setMembers([])
           setNow(new Date())
           setView("ready")
           setNotice(null)
-          return inboxData
+          return reconciled
         } catch (cause) {
           if (cause instanceof SignalsSessionError) return null
           // Replaced by a newer load: whoever waited for this one gets that answer instead.
@@ -483,24 +484,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         setDetails((current) => {
           const entry = current[id]
           if (!entry || entry.signal.viewerState.seen) return current
-          return {
-            ...current,
-            [id]: {
-              ...entry,
-              signal: {
-                ...entry.signal,
-                counts: entry.signal.viewerState.isInAudience
-                  ? { ...entry.signal.counts, seen: entry.signal.counts.seen + 1 }
-                  : entry.signal.counts,
-                viewerState: { ...entry.signal.viewerState, seen: true },
-              },
-              participants: handle
-                ? entry.participants.map((person) =>
-                    person.handle === handle ? { ...person, seen: true } : person,
-                  )
-                : entry.participants,
-            },
-          }
+          return { ...current, [id]: withDetailSeen(entry, handle) }
         })
       } catch {
         // Still unread on the server, so the next time it is opened tries again.
@@ -516,7 +500,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       const gen = sessionGenRef.current
       setDetailLoading(id)
       try {
-        const data = await call<SignalDetailResponse>(`/v1/signals/${encodeURIComponent(id)}`)
+        const raw = await call<SignalDetailResponse>(`/v1/signals/${encodeURIComponent(id)}`)
+        const data = seenConfirmedRef.current.has(id)
+          ? withDetailSeen(raw, viewerHandleRef.current)
+          : raw
         setDetails((current) => ({ ...current, [id]: data }))
         setDetailErrors((current) => {
           if (!(id in current)) return current
@@ -1568,6 +1555,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
               <div
                 className="sig-feed"
                 id="sig-panel"
+                tabIndex={-1}
                 // The desktop tabs are not rendered on a phone, so they cannot name the list there.
                 {...(phone
                   ? { role: "region", "aria-label": copy.tabLabels[tab] }
@@ -1586,16 +1574,30 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                       <button
                         type="button"
                         className="sig-updates-all"
-                        onClick={() => changeTab("updates")}
+                        onClick={() => {
+                          changeTab("updates")
+                          window.requestAnimationFrame(() => {
+                            const target = phone
+                              ? document.getElementById("sig-panel")
+                              : document.getElementById("sig-tab-updates")
+                            target?.focus({ preventScroll: true })
+                          })
+                        }}
                       >
                         {copy.updatesStrip.viewAll}
                       </button>
                     </header>
                     <ul className="sig-updates-list">
-                      {unreadUpdates.slice(0, 3).map((signal) => {
+                      {unreadUpdates.slice(0, 3).map((signal, index, visibleStrip) => {
                         const when = signalDeadline(signal, locale, copy, now)
+                        const nextId =
+                          visibleStrip[index + 1]?.id ?? visibleStrip[index - 1]?.id ?? null
                         return (
-                          <li key={signal.id} className="sig-updates-item">
+                          <li
+                            key={signal.id}
+                            className="sig-updates-item"
+                            data-update-strip={signal.id}
+                          >
                             <button
                               type="button"
                               className="sig-updates-open"
@@ -1615,7 +1617,19 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                               className="sig-icon-button sig-updates-read"
                               aria-label={`${copy.updatesStrip.markRead}: ${signal.title}`}
                               title={copy.updatesStrip.markRead}
-                              onClick={() => void markSeen(signal.id)}
+                              onClick={() => {
+                                void markSeen(signal.id)
+                                window.requestAnimationFrame(() => {
+                                  const nextEl = nextId
+                                    ? document.querySelector<HTMLElement>(
+                                        `[data-update-strip="${nextId}"] .sig-updates-open`,
+                                      )
+                                    : phone
+                                      ? document.getElementById("sig-panel")
+                                      : document.getElementById("sig-tab-teToca")
+                                  nextEl?.focus({ preventScroll: true })
+                                })
+                              }}
                             >
                               <Check size={16} aria-hidden="true" />
                             </button>
@@ -1872,6 +1886,35 @@ function isOnboardingDone() {
 
 function findTab(buckets: Record<SignalTab, SignalSummary[]>, id: string) {
   return signalTabs.find((key) => buckets[key].some((signal) => signal.id === id))
+}
+
+function withDetailSeen(detail: SignalDetailResponse, handle: string): SignalDetailResponse {
+  if (detail.signal.viewerState.seen) return detail
+  return {
+    ...detail,
+    signal: {
+      ...detail.signal,
+      counts: detail.signal.viewerState.isInAudience
+        ? { ...detail.signal.counts, seen: detail.signal.counts.seen + 1 }
+        : detail.signal.counts,
+      viewerState: { ...detail.signal.viewerState, seen: true },
+    },
+    participants: handle
+      ? detail.participants.map((person) =>
+          person.handle === handle ? { ...person, seen: true } : person,
+        )
+      : detail.participants,
+  }
+}
+
+function applyConfirmedSeen(
+  inbox: SignalInboxResponse,
+  confirmed: ReadonlySet<string>,
+): SignalInboxResponse {
+  if (confirmed.size === 0) return inbox
+  let next = inbox
+  for (const id of confirmed) next = withSeen(next, id)
+  return next
 }
 
 function withSeen(inbox: SignalInboxResponse, id: string): SignalInboxResponse {

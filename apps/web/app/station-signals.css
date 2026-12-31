@@ -1461,7 +1461,13 @@
   background: var(--sig-gold);
   color: var(--sig-on-gold);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
-  transition: scale 120ms;
+  transition:
+    opacity 120ms,
+    scale 120ms;
+}
+.sig-fab[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
 }
 .sig-fab:active {
   scale: 0.96;
@@ -1998,6 +2004,12 @@ textarea.sig-input {
   }
   .sig-row .sig-progress {
     width: 46px;
+  }
+  .sig-updates-copy strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
   /* The tab bar already says where you are; an empty list needs one headline, not two. */
   .sig-workspace[data-layout="single"] .sig-toolbar {

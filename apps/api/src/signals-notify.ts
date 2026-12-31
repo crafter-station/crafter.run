@@ -15,7 +15,7 @@ import {
   signals,
   teamMemberships,
 } from "@crafter/db/schema"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, eq, gte, inArray, ne, or, sql } from "drizzle-orm"
 import { sendNotification, setVapidDetails, WebPushError } from "web-push"
 
 import {
@@ -1242,6 +1242,77 @@ export function selectDigestUpdates(
 }
 
 /**
+ * Selects digest-eligible updates directly from visible loaded signals so the 50-item UI cap on
+ * `projectInbox` can never hide an unread update behind 50 newer read or emailed ones.
+ */
+export function selectDigestUpdatesFromLoaded(
+  viewer: PolicyViewer,
+  visible: readonly { signal: PolicySignal; events: readonly PolicyEvent[] }[],
+  membersByClerkId: Readonly<Record<string, PolicyMember>>,
+  webOrigin: string,
+  emailedUpdateKeys: ReadonlySet<string>,
+  now: Date,
+): SignalSummary[] {
+  const eligible: SignalSummary[] = []
+  const cutoff = now.getTime() - UPDATE_DIGEST_WINDOW_MS
+  for (const { signal, events } of visible) {
+    if (signal.ask !== "update" || signal.status !== "open") continue
+    if (signal.authorId === viewer.clerkUserId) continue
+    if (new Date(signal.createdAt).getTime() < cutoff) continue
+    if (emailedUpdateKeys.has(`${signal.id}|${viewer.clerkUserId}`)) continue
+    if (events.some((event) => event.actorId === viewer.clerkUserId && event.kind === "seen"))
+      continue
+    eligible.push(projectSignalSummary(viewer, signal, events, membersByClerkId, webOrigin, now))
+  }
+  return eligible.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Releases every claimed update-digest slot without letting one failure skip the rest. */
+export async function releaseUpdateDigestBatch(
+  tracker: Tracker,
+  recipientId: string,
+  summaries: readonly Pick<SignalSummary, "id">[],
+): Promise<void> {
+  await Promise.allSettled(
+    summaries.map((summary) =>
+      tracker.release({
+        signalId: summary.id,
+        recipientId,
+        kind: "update_digest",
+        channel: "email",
+      }),
+    ),
+  )
+}
+
+/**
+ * Claims update-digest slots for one recipient. If any claim throws partway through, every slot
+ * already claimed in this pass is released before returning failure so no unsent update is stuck.
+ */
+export async function claimUpdateDigestBatch(
+  tracker: Tracker,
+  recipientId: string,
+  candidates: readonly SignalSummary[],
+): Promise<{ ok: true; claimed: SignalSummary[] } | { ok: false }> {
+  const claimed: SignalSummary[] = []
+  try {
+    for (const summary of candidates) {
+      const ok = await tracker.claim({
+        signalId: summary.id,
+        recipientId,
+        kind: "update_digest",
+        channel: "email",
+      })
+      if (ok) claimed.push(summary)
+    }
+    return { ok: true, claimed }
+  } catch {
+    await releaseUpdateDigestBatch(tracker, recipientId, claimed)
+    return { ok: false }
+  }
+}
+
+/**
  * One cron pass covers the four scheduled messages: the 09:00 digest, the 24 hour rescue, the 6 hour
  * deadline nudge and the author alert on an expired signal. Every channel is deduplicated.
  */
@@ -1252,13 +1323,23 @@ export async function dispatchScheduledNotifications(
   const now = params.now ?? new Date()
   const webOrigin = webOriginOf(params.webOrigin)
   const dryRun = params.dryRun
+  const updateCutoff = new Date(now.getTime() - UPDATE_DIGEST_WINDOW_MS).toISOString()
 
   const [memberRows, signalRows] = await Promise.all([
     db.select().from(teamMemberships),
     db
       .select()
       .from(signals)
-      .where(inArray(signals.status, ["open", "accepted"])),
+      .where(
+        or(
+          and(ne(signals.ask, "update"), inArray(signals.status, ["open", "accepted"])),
+          and(
+            eq(signals.ask, "update"),
+            eq(signals.status, "open"),
+            gte(signals.createdAt, updateCutoff),
+          ),
+        ),
+      ),
   ])
   const signalIds = signalRows.map((row) => row.id)
   const [eventRows, logRows] = await Promise.all([
@@ -1355,9 +1436,11 @@ export async function dispatchScheduledNotifications(
         summary.effectiveStatus !== "expired" &&
         new Date(summary.dueAt).getTime() < now.getTime(),
     )
-    const candidateUpdates = selectDigestUpdates(
-      projection.updates,
-      member.clerkUserId,
+    const candidateUpdates = selectDigestUpdatesFromLoaded(
+      viewer,
+      visible,
+      memberRecord,
+      webOrigin,
       emailedUpdateKeys,
       now,
     )
@@ -1379,26 +1462,35 @@ export async function dispatchScheduledNotifications(
       .returning({ clerkUserId: teamMemberships.clerkUserId })
     // Another worker already sent today's digest for this member.
     if (!claimed) continue
-    const claimedUpdates: SignalSummary[] = []
-    for (const summary of candidateUpdates) {
-      const ok = await ctx.runtime.tracker.claim({
-        signalId: summary.id,
-        recipientId: member.clerkUserId,
-        kind: "update_digest",
-        channel: "email",
-      })
-      if (ok) claimedUpdates.push(summary)
+
+    const restoreDigestDate = async () => {
+      try {
+        await db
+          .update(teamMemberships)
+          .set({ lastDigestDate: member.lastDigestDate })
+          .where(
+            and(
+              eq(teamMemberships.clerkUserId, member.clerkUserId),
+              sql`"last_digest_date" = ${dateKey}`,
+            ),
+          )
+      } catch {
+        // Best-effort cleanup so one database hiccup does not abort other recipients.
+      }
     }
+
+    const batch = await claimUpdateDigestBatch(
+      ctx.runtime.tracker,
+      member.clerkUserId,
+      candidateUpdates,
+    )
+    if (!batch.ok) {
+      await restoreDigestDate()
+      continue
+    }
+    const claimedUpdates = batch.claimed
     if (teToca.length === 0 && overdueWaiting.length === 0 && claimedUpdates.length === 0) {
-      await db
-        .update(teamMemberships)
-        .set({ lastDigestDate: member.lastDigestDate })
-        .where(
-          and(
-            eq(teamMemberships.clerkUserId, member.clerkUserId),
-            sql`"last_digest_date" = ${dateKey}`,
-          ),
-        )
+      await restoreDigestDate()
       continue
     }
     const rendered = renderDigestEmail({
@@ -1418,23 +1510,8 @@ export async function dispatchScheduledNotifications(
       .catch(() => ({ sent: false, reason: "failed" as const }))
     if (!outcome.sent) {
       // Mail never left, so the day and update slots stay open for a retry on the next pass.
-      for (const summary of claimedUpdates) {
-        await ctx.runtime.tracker.release({
-          signalId: summary.id,
-          recipientId: member.clerkUserId,
-          kind: "update_digest",
-          channel: "email",
-        })
-      }
-      await db
-        .update(teamMemberships)
-        .set({ lastDigestDate: member.lastDigestDate })
-        .where(
-          and(
-            eq(teamMemberships.clerkUserId, member.clerkUserId),
-            sql`"last_digest_date" = ${dateKey}`,
-          ),
-        )
+      await releaseUpdateDigestBatch(ctx.runtime.tracker, member.clerkUserId, claimedUpdates)
+      await restoreDigestDate()
       continue
     }
     counts.digestsSent += 1

@@ -182,7 +182,13 @@ async function relatedSignalsForMeeting(
   slug: string,
 ): Promise<SignalSummary[]> {
   const db = getDb()
-  const rows = await viewerSignalsQuery(db, viewer, RELATED_SIGNAL_STATUSES, MAX_OPEN_INBOX_SIGNALS)
+  const rows = await viewerSignalsQuery(
+    db,
+    viewer,
+    RELATED_SIGNAL_STATUSES,
+    MAX_OPEN_INBOX_SIGNALS,
+    "action",
+  )
   const policy = { clerkUserId: viewer.clerkUserId, active: viewer.active, scopes: viewer.scopes }
   return summarizeSignals(
     viewer,

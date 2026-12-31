@@ -1675,7 +1675,8 @@ describe("update signals", () => {
     expect(recipient.teToca).toEqual([])
     expect(recipient.abiertos).toEqual([])
     expect(recipient.esperando).toEqual([])
-    expect(recipient.cerradas.map((s) => s.id)).toEqual(["sig_update002"])
+    // Retracted updates leave updates without entering cerradas, keeping legacy inbox schemas safe.
+    expect(recipient.cerradas).toEqual([])
     expect(recipient.updates[0]?.dueAt).toBeNull()
     expect(recipient.updates[0]?.viewerState).toMatchObject({
       seen: false,
