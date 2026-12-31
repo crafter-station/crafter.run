@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { createSignalLaunchRequestSchema, createSignalRequestSchema } from "@crafter/contracts"
+import {
+  createSignalLaunchRequestSchema,
+  createSignalRequestSchema,
+  publicLaunchItemSchema,
+} from "@crafter/contracts"
 
 import app from "../src/index"
 import { normalizeApiRoute } from "../src/telemetry"
@@ -72,6 +76,37 @@ describe("Launch request validation", () => {
       }).success,
     ).toBe(false)
 
+    for (const reserved of ["sync", "cron", "settings"]) {
+      expect(
+        createSignalLaunchRequestSchema.safeParse({
+          slug: reserved,
+          name: "Reserved",
+        }).success,
+      ).toBe(false)
+      expect(
+        publicLaunchItemSchema.safeParse({
+          id: "lch_abc123def456",
+          slug: reserved,
+          name: "Legacy",
+          logoUrl: null,
+          coverUrl: null,
+          accentColor: null,
+          websiteUrl: "https://crafter.run",
+          teaserUrl: null,
+          productHuntUrl: null,
+          launchAt: "2027-01-03T08:01:00.000Z",
+          eventAt: null,
+          eventUrl: null,
+          teaserDays: 5,
+          recapHours: null,
+          liveHours: 24,
+          priority: 0,
+          copy: { es: { tagline: "Frase", description: null }, en: null },
+          updatedAt: "2026-12-30T10:00:00.000Z",
+        }).success,
+      ).toBe(true)
+    }
+
     expect(
       createSignalRequestSchema.safeParse({
         toKind: "group",
@@ -93,6 +128,11 @@ describe("Launches HTTP surface and OpenAPI", () => {
       ["/v1/signals/launches", json("POST", { slug: "petdex", name: "Petdex" })],
       ["/v1/signals/launches/sync/runs"],
       ["/v1/signals/launches/sync", { method: "POST" }],
+      ["/v1/signals/launches/settings"],
+      [
+        "/v1/signals/launches/settings",
+        json("PATCH", { expectedVersion: 1, defaultTeaserDays: 5 }),
+      ],
       ["/v1/signals/launches/petdex"],
       ["/v1/signals/launches/petdex", json("PATCH", { expectedVersion: 1, name: "Petdex 2" })],
       ["/v1/signals/launches/petdex/publish", json("POST", { expectedVersion: 1 })],
@@ -124,6 +164,12 @@ describe("Launches HTTP surface and OpenAPI", () => {
 
     const badLimit = await request("/v1/signals/launches/sync/runs?limit=999")
     expect(badLimit.status).toBe(400)
+
+    const badSettings = await request(
+      "/v1/signals/launches/settings",
+      json("PATCH", { expectedVersion: 1, defaultTeaserDays: 61 }),
+    )
+    expect(badSettings.status).toBe(400)
   })
 
   test("public launches feed keeps wildcard CORS, rejects bad query, and ignores Authorization", async () => {
@@ -195,13 +241,17 @@ describe("Launches HTTP surface and OpenAPI", () => {
     expect(spec.paths["/v1/launches/public"]?.get?.security).toBeUndefined()
     expect(spec.paths["/v1/signals/me"]?.get?.security).toEqual([{ bearerAuth: [] }])
     expect(spec.paths["/v1/signals/launches"]?.get?.security).toEqual([{ bearerAuth: [] }])
+    expect(spec.paths["/v1/signals/launches/settings"]?.get?.security).toEqual([{ bearerAuth: [] }])
+    expect(spec.paths["/v1/signals/launches/settings"]?.patch?.security).toEqual([
+      { bearerAuth: [] },
+    ])
     expect(spec.paths["/v1/signals/launches/{slug}/publish"]?.post?.security).toEqual([
       { bearerAuth: [] },
     ])
     expect(spec.paths["/v1/signals/launches/cron/sync"]).toBeUndefined()
   })
 
-  test("telemetry normalizes launch slug routes without collapsing sync or cron", () => {
+  test("telemetry normalizes launch slug routes without collapsing sync, cron or settings", () => {
     expect(normalizeApiRoute("POST", "/v1/signals/launches/petdex/publish")).toBe(
       "POST /v1/signals/launches/:slug/publish",
     )
@@ -210,6 +260,12 @@ describe("Launches HTTP surface and OpenAPI", () => {
     )
     expect(normalizeApiRoute("POST", "/v1/signals/launches/cron/sync")).toBe(
       "POST /v1/signals/launches/cron/sync",
+    )
+    expect(normalizeApiRoute("GET", "/v1/signals/launches/settings")).toBe(
+      "GET /v1/signals/launches/settings",
+    )
+    expect(normalizeApiRoute("PATCH", "/v1/signals/launches/settings")).toBe(
+      "PATCH /v1/signals/launches/settings",
     )
   })
 })

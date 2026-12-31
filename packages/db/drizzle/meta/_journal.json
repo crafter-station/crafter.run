@@ -267,6 +267,13 @@
       "when": 1798605000000,
       "tag": "0037_signals_launches",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798680000000,
+      "tag": "0038_launch_settings",
+      "breakpoints": true
     }
   ]
 }

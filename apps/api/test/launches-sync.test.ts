@@ -239,4 +239,48 @@ describe("LaunchCard purge webhook", () => {
     expect(result.delivered).toBe(false)
     expect(result.error).toContain("connection reset")
   })
+
+  test("signs settings-scope launches.changed purge payloads", async () => {
+    const captured: { body: string; headers: Headers }[] = []
+    const now = new Date("2026-12-31T01:00:00.000Z")
+    const result = await notifyLaunchCardPurge(
+      {
+        scope: "settings",
+        defaultTeaserDays: 7,
+        updatedAt: now.toISOString(),
+      },
+      {
+        url: "https://launchcard.crafter.run/api/internal/purge",
+        secret: "purge-hmac-secret",
+        now,
+        fetchImpl: (async (_url: string | URL | Request, init?: RequestInit) => {
+          captured.push({
+            body: String(init?.body ?? ""),
+            headers: new Headers(init?.headers),
+          })
+          return new Response(null, { status: 204 })
+        }) as unknown as typeof fetch,
+      },
+    )
+    expect(result).toEqual({ attempted: true, delivered: true, status: 204, error: null })
+    const first = captured[0]
+    expect(first).toBeDefined()
+    if (!first) return
+    const parsed = JSON.parse(first.body)
+    expect(parsed).toEqual({
+      event: "launches.changed",
+      scope: "settings",
+      defaultTeaserDays: 7,
+      updatedAt: now.toISOString(),
+    })
+    expect(
+      verifyPurgeSignature({
+        timestampSec: first.headers.get("x-crafter-timestamp") ?? "",
+        rawBody: first.body,
+        signatureHeader: first.headers.get("x-crafter-signature"),
+        secret: "purge-hmac-secret",
+        nowSec: Math.floor(now.getTime() / 1000),
+      }),
+    ).toBe(true)
+  })
 })

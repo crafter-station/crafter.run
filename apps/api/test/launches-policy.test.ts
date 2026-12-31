@@ -80,18 +80,26 @@ describe("Product Hunt Pacific time and DST", () => {
 
   test("matches LaunchCard half-open phase intervals exactly", () => {
     const timing = computeLaunchTiming(makeRow())
-    expect(timing.teaserAt).toBe("2026-12-31T08:01:00.000Z")
+    expect(timing.teaserAt).toBe("2026-12-29T08:01:00.000Z")
     expect(timing.liveUntil).toBe("2027-01-04T08:01:00.000Z")
     expect(timing.recapUntil).toBe("2027-01-05T08:01:00.000Z")
 
-    expect(computeLaunchPhase(new Date("2026-12-31T08:00:59.999Z"), timing)).toBe("scheduled")
-    expect(computeLaunchPhase(new Date("2026-12-31T08:01:00.000Z"), timing)).toBe("teaser")
+    expect(computeLaunchPhase(new Date("2026-12-29T08:00:59.999Z"), timing)).toBe("scheduled")
+    expect(computeLaunchPhase(new Date("2026-12-29T08:01:00.000Z"), timing)).toBe("teaser")
     expect(computeLaunchPhase(new Date("2027-01-03T08:00:59.999Z"), timing)).toBe("teaser")
     expect(computeLaunchPhase(new Date("2027-01-03T08:01:00.000Z"), timing)).toBe("live")
     expect(computeLaunchPhase(new Date("2027-01-04T08:01:00.000Z"), timing)).toBe("recap")
     expect(computeLaunchPhase(new Date("2027-01-05T08:01:00.000Z"), timing)).toBe("ended")
     expect(isLaunchExpired(new Date("2027-01-05T08:00:59.999Z"), timing)).toBe(false)
     expect(isLaunchExpired(new Date("2027-01-05T08:01:00.000Z"), timing)).toBe(true)
+
+    expect(computeLaunchTiming(makeRow(), 7).teaserAt).toBe("2026-12-27T08:01:00.000Z")
+    expect(computeLaunchTiming(makeRow({ teaserDays: 0 }), 5).teaserAt).toBe(
+      "2027-01-03T08:01:00.000Z",
+    )
+    expect(computeLaunchTiming(makeRow({ teaserDays: 2 }), 7).teaserAt).toBe(
+      "2027-01-01T08:01:00.000Z",
+    )
   })
 })
 
@@ -162,8 +170,13 @@ describe("projection allowlist and RBAC", () => {
     expect(pub).not.toHaveProperty("dropReason")
     expect(pub).not.toHaveProperty("lumaEventId")
     expect(pub).not.toHaveProperty("shipId")
+    expect(pub?.teaserDays).toBe(5)
     expect(pub?.liveHours).toBe(24)
     expect(pub?.copy.es.tagline).toContain("Galería")
+
+    expect(projectPublicLaunch(makeRow(), 7)?.teaserDays).toBe(7)
+    expect(projectPublicLaunch(makeRow({ teaserDays: 0 }), 7)?.teaserDays).toBe(0)
+    expect(projectPublicLaunch(makeRow({ teaserDays: 2 }), 7)?.teaserDays).toBe(2)
   })
 
   test("Crew reads only published launches and never sees notes or dropReason", () => {
@@ -206,6 +219,9 @@ describe("upstream sanitization and slug allocation", () => {
       slugFromLaunchName("a".repeat(51) + " extra words that cause hyphen at boundary 52"),
     ).not.toMatch(/-$/)
     expect(allocateUniqueSlug("petdex", new Set(["petdex", "petdex-2"]))).toBe("petdex-3")
+    expect(allocateUniqueSlug("settings", new Set())).toBe("settings-2")
+    expect(allocateUniqueSlug("sync", new Set())).toBe("sync-2")
+    expect(allocateUniqueSlug("cron", new Set())).toBe("cron-2")
     expect(allocateUniqueSlug("a".repeat(55) + "-", new Set(["a".repeat(55)]))).not.toMatch(/--/)
   })
 

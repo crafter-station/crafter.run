@@ -2,6 +2,7 @@ import {
   LAUNCH_DEFAULT_RECAP_HOURS,
   LAUNCH_DEFAULT_TEASER_DAYS,
   LAUNCH_LIVE_HOURS,
+  LAUNCH_RESERVED_SLUGS,
   isSafePublicHttpsUrl,
   type LaunchMilestone,
   type LaunchPhase,
@@ -92,6 +93,7 @@ export type LaunchTiming = {
 
 export function computeLaunchTiming(
   row: Pick<LaunchRow, "targetDate" | "launchAt" | "eventAt" | "teaserDays" | "recapHours">,
+  defaultTeaserDays: number = LAUNCH_DEFAULT_TEASER_DAYS,
 ): LaunchTiming {
   const launchInstant = row.launchAt
     ? new Date(row.launchAt)
@@ -111,7 +113,7 @@ export function computeLaunchTiming(
       recapHours: row.recapHours,
     }
   }
-  const teaserDays = row.teaserDays ?? LAUNCH_DEFAULT_TEASER_DAYS
+  const teaserDays = row.teaserDays ?? defaultTeaserDays
   const recapHours = row.recapHours ?? LAUNCH_DEFAULT_RECAP_HOURS
   const launchMs = launchInstant.getTime()
   const teaserMs = launchMs - teaserDays * DAY_MS
@@ -204,7 +206,10 @@ function isoOrNull(value: string | null): string | null {
 }
 
 /** Explicit field allowlist for GET /v1/launches/public. Never spreads the DB row. */
-export function projectPublicLaunch(row: LaunchRow): PublicLaunchItem | null {
+export function projectPublicLaunch(
+  row: LaunchRow,
+  defaultTeaserDays: number = LAUNCH_DEFAULT_TEASER_DAYS,
+): PublicLaunchItem | null {
   if (row.status !== "published") return null
   if (!row.launchAt || !row.taglineEs) return null
   return {
@@ -220,7 +225,7 @@ export function projectPublicLaunch(row: LaunchRow): PublicLaunchItem | null {
     launchAt: new Date(row.launchAt).toISOString(),
     eventAt: isoOrNull(row.eventAt),
     eventUrl: row.eventUrl,
-    teaserDays: row.teaserDays,
+    teaserDays: row.teaserDays ?? defaultTeaserDays,
     recapHours: row.recapHours,
     liveHours: LAUNCH_LIVE_HOURS,
     priority: row.priority,
@@ -244,6 +249,7 @@ export type LaunchProjectionContext = {
   ownersByClerkId: Readonly<Record<string, { handle: string; displayName: string }>>
   shipsById: Readonly<Record<string, { id: string; slug: string; name: string; status: string }>>
   now: Date
+  defaultTeaserDays?: number
 }
 
 export function projectLaunchForViewer(
@@ -252,7 +258,7 @@ export function projectLaunchForViewer(
   context: LaunchProjectionContext,
 ): SignalLaunchSummary {
   const core = isCoreSignalViewer(viewer)
-  const timing = computeLaunchTiming(row)
+  const timing = computeLaunchTiming(row, context.defaultTeaserDays)
   const phase = row.status === "published" ? computeLaunchPhase(context.now, timing) : null
   const rawShip = row.shipId ? (context.shipsById[row.shipId] ?? null) : null
   const ship = rawShip && (core || rawShip.status === "published") ? rawShip : null
@@ -388,11 +394,13 @@ export function slugFromLaunchName(raw: string): string {
 
 export function allocateUniqueSlug(baseSlug: string, taken: ReadonlySet<string>): string {
   const cleanBase = baseSlug.replace(/^-+|-+$/g, "") || "launch-item"
-  if (!taken.has(cleanBase)) return cleanBase
+  const isTaken = (slug: string) =>
+    taken.has(slug) || (LAUNCH_RESERVED_SLUGS as readonly string[]).includes(slug)
+  if (!isTaken(cleanBase)) return cleanBase
   for (let suffix = 2; suffix < 1000; suffix += 1) {
     const prefix = cleanBase.slice(0, 56 - String(suffix).length).replace(/-+$/g, "")
     const candidate = `${prefix || "launch"}-${suffix}`
-    if (!taken.has(candidate)) return candidate
+    if (!isTaken(candidate)) return candidate
   }
   throw new Error(`Could not allocate a unique slug for ${baseSlug}`)
 }
@@ -433,6 +441,7 @@ export function planLaunchMilestones(input: {
   existingKeys: ReadonlySet<string>
   now: Date
   maxSignals?: number
+  defaultTeaserDays?: number
 }): MilestonePlanResult {
   const planned: PlannedLaunchSignal[] = []
   const nowMs = input.now.getTime()
@@ -440,7 +449,7 @@ export function planLaunchMilestones(input: {
 
   for (const row of input.rows) {
     if (row.status !== "published") continue
-    const timing = computeLaunchTiming(row)
+    const timing = computeLaunchTiming(row, input.defaultTeaserDays)
     const phase = computeLaunchPhase(input.now, timing)
     if (!phase || !timing.launchAt || !timing.liveUntil || !timing.recapUntil) continue
 
