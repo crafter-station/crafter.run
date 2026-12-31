@@ -6,6 +6,7 @@ import {
   DEADLINE_WINDOW_MS,
   DIRECT_RESCUE_MS,
   buildPushPayload,
+  claimUpdateDigestBatch,
   getLocalClock,
   isAllowedPushEndpoint,
   isDigestDue,
@@ -14,9 +15,11 @@ import {
   normalizeAllowedPushEndpoint,
   notifyOnSignalCreated,
   notifyOnSignalResponded,
+  releaseUpdateDigestBatch,
   renderAlertEmail,
   renderDigestEmail,
   selectDigestUpdates,
+  selectDigestUpdatesFromLoaded,
   sendResendEmail,
   signalsVisibleTo,
 } from "../src/signals-notify"
@@ -1096,5 +1099,97 @@ describe("update notifications and digest", () => {
       now,
     )
     expect(selected.map((entry) => entry.id)).toEqual(["sig_fresh01"])
+  })
+
+  test("selectDigestUpdatesFromLoaded finds the 51st unread update behind 50 newer read updates", () => {
+    const viewer: PolicyViewer = {
+      clerkUserId: "u_tarmeno",
+      active: true,
+      scopes: [...CORE_SCOPES],
+      lastCursorSeq: 0,
+    }
+    const memberMap = {
+      u_railly: { handle: "railly", displayName: "Railly Hugo", active: true, scopes: CORE_SCOPES },
+      u_tarmeno: {
+        handle: "tarmeno",
+        displayName: "Carlos Tarmeno",
+        active: true,
+        scopes: CORE_SCOPES,
+      },
+    }
+    const readFifty = Array.from({ length: 50 }, (_, index) => {
+      const id = `sig_read${String(index).padStart(4, "0")}`
+      const signal = signalFixture({
+        id,
+        ask: "update",
+        dueAt: null,
+        createdAt: inHours(-(index + 1) * 0.5),
+      })
+      const events: PolicyEvent[] = [
+        {
+          seq: index + 1,
+          signalId: id,
+          actorId: "u_tarmeno",
+          kind: "seen",
+          via: "web",
+          note: null,
+          metadata: null,
+          createdAt: inHours(-0.1),
+        },
+      ]
+      return { signal, events }
+    })
+    const fiftyFirst = {
+      signal: signalFixture({
+        id: "sig_unread51",
+        ask: "update",
+        dueAt: null,
+        createdAt: inHours(-36),
+      }),
+      events: [] as PolicyEvent[],
+    }
+    const selected = selectDigestUpdatesFromLoaded(
+      viewer,
+      [...readFifty, fiftyFirst],
+      memberMap,
+      "https://crafter.run",
+      new Set(),
+      now,
+    )
+    expect(selected.map((entry) => entry.id)).toEqual(["sig_unread51"])
+  })
+
+  test("claimUpdateDigestBatch rolls back prior claims on mid-batch error and releaseUpdateDigestBatch ignores single failures", async () => {
+    const first = summaryOf(signalFixture({ id: "sig_batch01", ask: "update", dueAt: null }))
+    const second = summaryOf(signalFixture({ id: "sig_batch02", ask: "update", dueAt: null }))
+    const claimed = new Set<string>()
+    let calls = 0
+    const partialTracker = {
+      async claim(key: { signalId: string }) {
+        calls += 1
+        if (calls === 2) throw new Error("db timeout")
+        claimed.add(key.signalId)
+        return true
+      },
+      async release(key: { signalId: string }) {
+        claimed.delete(key.signalId)
+      },
+    }
+    const result = await claimUpdateDigestBatch(partialTracker, "u_tarmeno", [first, second])
+    expect(result).toEqual({ ok: false })
+    expect([...claimed]).toEqual([])
+
+    const released: string[] = []
+    const flakyReleaseTracker = {
+      async claim() {
+        return true
+      },
+      async release(key: { signalId: string }) {
+        if (key.signalId === "sig_batch01") throw new Error("transient failure")
+        released.push(key.signalId)
+      },
+    }
+    await releaseUpdateDigestBatch(flakyReleaseTracker, "u_tarmeno", [first, second])
+    expect(released).toEqual(["sig_batch02"])
   })
 })

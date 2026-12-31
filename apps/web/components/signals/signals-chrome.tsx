@@ -409,13 +409,17 @@ export function SignalsTabBar({
   const item = (key: SignalTab) => {
     const Icon = tabIcons[key]
     const count = key === "cerradas" ? 0 : badgeCounts[key]
+    const ariaLabel =
+      key === "updates" && badgeCounts.updates > 0
+        ? `${copy.tabLabels[key]}, ${copy.updatesStrip.heading(badgeCounts.updates)}`
+        : `${copy.tabLabels[key]}, ${copy.count(counts[key])}`
     return (
       <button
         key={key}
         type="button"
         className="sig-tabbar-item"
         aria-current={tab === key ? "page" : undefined}
-        aria-label={`${copy.tabLabels[key]}, ${copy.count(counts[key])}`}
+        aria-label={ariaLabel}
         onClick={() => onTab(key)}
       >
         <span className="sig-tabbar-icon">
@@ -436,11 +440,17 @@ export function SignalsTabBar({
   }
   return (
     <>
-      {hideFab ? null : (
-        <button type="button" className="sig-fab" onClick={onCompose} aria-label={copy.newSignal}>
-          <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        className="sig-fab"
+        data-hidden={hideFab || undefined}
+        aria-hidden={hideFab || undefined}
+        tabIndex={hideFab ? -1 : 0}
+        onClick={onCompose}
+        aria-label={copy.newSignal}
+      >
+        <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+      </button>
       <nav className="sig-tabbar" aria-label={copy.common.tabsLabel}>
         <div className="sig-tabbar-in" data-tabs={signalTabs.length}>
           {signalTabs.map(item)}

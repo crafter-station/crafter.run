@@ -147,7 +147,65 @@ export function createSignalsTuiApp(
   const now = () => deps.now?.() ?? new Date()
   const details = new Map<string, SignalDetailResponse>()
   const pendingDetail = new Set<string>()
+  const seenInFlight = new Set<string>()
+  const seenConfirmed = new Set<string>()
   let memberCache: SignalMember[] | null = null
+
+  function markLocalSeen(id: string): void {
+    const applySummary = (signal: SignalSummary): SignalSummary =>
+      signal.id === id && !signal.viewerState.seen
+        ? {
+            ...signal,
+            counts: signal.viewerState.isInAudience
+              ? { ...signal.counts, seen: signal.counts.seen + 1 }
+              : signal.counts,
+            viewerState: { ...signal.viewerState, seen: true },
+          }
+        : signal
+    if (state.inbox) {
+      state.inbox = {
+        ...state.inbox,
+        teToca: state.inbox.teToca.map(applySummary),
+        updates: (state.inbox.updates ?? []).map(applySummary),
+        abiertos: state.inbox.abiertos.map(applySummary),
+        esperando: state.inbox.esperando.map(applySummary),
+        cerradas: state.inbox.cerradas.map(applySummary),
+      }
+    }
+    const cached = details.get(id)
+    if (cached && !cached.signal.viewerState.seen) {
+      const handle = state.inbox?.viewer.handle
+      details.set(id, {
+        ...cached,
+        signal: applySummary(cached.signal),
+        participants: handle
+          ? cached.participants.map((entry) =>
+              entry.handle === handle ? { ...entry, seen: true } : entry,
+            )
+          : cached.participants,
+      })
+    }
+  }
+
+  function markUpdateSeen(signal: SignalSummary): void {
+    const sendSeen = deps.seen
+    if (!sendSeen || signal.ask !== "update" || signal.viewerState.seen) return
+    if (seenConfirmed.has(signal.id) || seenInFlight.has(signal.id)) return
+    seenInFlight.add(signal.id)
+    void sendSeen(signal.id)
+      .then(() => {
+        seenConfirmed.add(signal.id)
+        markLocalSeen(signal.id)
+        host.redraw()
+      })
+      .catch((error) => {
+        setStatus(error instanceof Error ? error.message : String(error), "error")
+        host.redraw()
+      })
+      .finally(() => {
+        seenInFlight.delete(signal.id)
+      })
+  }
 
   function ensureDetail(id: string | undefined): void {
     const fetchDetail = deps.detail
@@ -156,6 +214,7 @@ export function createSignalsTuiApp(
     void fetchDetail(id)
       .then((detail) => {
         details.set(id, detail)
+        if (seenConfirmed.has(id)) markLocalSeen(id)
         host.redraw()
       })
       .catch(() => undefined)
@@ -246,7 +305,9 @@ export function createSignalsTuiApp(
       if (gen !== loadGen) return
       const viewerChanged =
         state.inbox !== null && state.inbox.viewer.handle !== inboxData.viewer.handle
+      if (viewerChanged) seenConfirmed.clear()
       state.inbox = inboxData
+      for (const id of seenConfirmed) markLocalSeen(id)
       if (launchesSettled === null) {
         if (viewerChanged) state.launches = []
       } else if (launchesSettled.ok) {
@@ -573,9 +634,7 @@ export function createSignalsTuiApp(
     if (key.name === "enter" || (key.name === "char" && key.text === " ")) {
       state.detailOpen = !state.detailOpen
       const signal = selectedSignal()
-      if (state.detailOpen && signal?.ask === "update" && !signal.viewerState.seen && deps.seen) {
-        void deps.seen(signal.id).catch(() => undefined)
-      }
+      if (state.detailOpen && signal) markUpdateSeen(signal)
       host.redraw()
       return true
     }
