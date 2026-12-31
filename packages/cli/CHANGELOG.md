@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.14.0
+
+### Minor Changes
+
+- [#301](https://github.com/crafter-station/crafter.run/pull/301) [`00f657f`](https://github.com/crafter-station/crafter.run/commit/00f657f8635d2448e883d3444f8d9b56c55b2109) Thanks [@Railly](https://github.com/Railly)! - Add support for zero-action `update` signals (`crafter signals send --ask update` without `--due`), the `UPDATES` inbox section, the `6 Updates` TUI tab, and updated `signals` skill guidance.
+
 ## 0.13.0
 
 ### Minor Changes
