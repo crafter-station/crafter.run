@@ -125,11 +125,12 @@ test("Crafter Signals tables enforce scope, ask, status, and cascade constraints
       "signals_scope_check",
       "signals_to_kind_check",
       "signals_ask_check",
+      "signals_due_at_check",
       "signals_status_check",
       "signals_audience_check",
     ]),
   )
-  expect(signals.dueAt.notNull).toBe(true)
+  expect(signals.dueAt.notNull).toBe(false)
   expect(signals.version.hasDefault).toBe(true)
 
   const eventConfig = getTableConfig(signalEvents)

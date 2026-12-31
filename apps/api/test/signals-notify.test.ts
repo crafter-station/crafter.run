@@ -16,6 +16,7 @@ import {
   notifyOnSignalResponded,
   renderAlertEmail,
   renderDigestEmail,
+  selectDigestUpdates,
   sendResendEmail,
   signalsVisibleTo,
 } from "../src/signals-notify"
@@ -600,6 +601,8 @@ describe("email rendering", () => {
     const kinds: SignalNotificationKind[] = [
       "direct_created",
       "multicast_created",
+      "update_created",
+      "update_digest",
       "rescue_24h",
       "deadline_6h",
       "author_alert",
@@ -910,5 +913,188 @@ describe("resend request shape", () => {
       if (previousSuppress === undefined) delete process.env.MAIL_SUPPRESS
       else process.env.MAIL_SUPPRESS = previousSuppress
     }
+  })
+})
+
+describe("update notifications and digest", () => {
+  test("an update sends immediate push (respecting quiet hours) and immediate email only to immediate mode", async () => {
+    const pushes: Array<{ recipientId: string; payload: PushPayload }> = []
+    const emails: Array<{ to: string; subject: string }> = []
+    const runtime: NotifyRuntime = {
+      tracker: memoryTracker(),
+      async push(recipientId, payload) {
+        pushes.push({ recipientId, payload })
+        return { delivered: 1, removed: 0, reason: null }
+      },
+      async email(message) {
+        emails.push({ to: message.to, subject: message.subject })
+        return { sent: true, reason: "sent" }
+      },
+    }
+    const update = signalFixture({
+      id: "sig_updnotify",
+      ask: "update",
+      toKind: "group",
+      toTarget: "core",
+      scope: "core",
+      ownerId: null,
+      dueAt: null,
+      audienceIds: ["u_tarmeno", "u_nacho", "u_henry"],
+      title: "New production domain is active",
+      body: "Traffic cutover happens Monday.",
+    })
+    const membersById: Record<string, NotifyMember> = {
+      u_railly: {
+        clerkUserId: "u_railly",
+        handle: "railly",
+        displayName: "Railly Hugo",
+        active: true,
+        email: "railly@crafter.test",
+        emailMode: "immediate",
+        ...quiet,
+        hidePushPreview: false,
+        lastDigestDate: null,
+        scopes: [...CORE_SCOPES],
+      },
+      u_tarmeno: {
+        clerkUserId: "u_tarmeno",
+        handle: "tarmeno",
+        displayName: "Carlos Tarmeno",
+        active: true,
+        email: "tarmeno@crafter.test",
+        emailMode: "digest",
+        ...quiet,
+        hidePushPreview: false,
+        lastDigestDate: null,
+        scopes: [...CORE_SCOPES],
+      },
+      u_nacho: {
+        clerkUserId: "u_nacho",
+        handle: "nacho",
+        displayName: "Ignacio Velasquez",
+        active: true,
+        email: "nacho@crafter.test",
+        emailMode: "immediate",
+        ...quiet,
+        hidePushPreview: true,
+        lastDigestDate: null,
+        scopes: [...CORE_SCOPES],
+      },
+      u_henry: {
+        clerkUserId: "u_henry",
+        handle: "henryjing",
+        displayName: "Henry Jing",
+        active: true,
+        email: "henry@crafter.test",
+        emailMode: "digest",
+        ...quiet,
+        timezone: "Asia/Shanghai", // 23:00 at 15:00Z -> quiet hours
+        hidePushPreview: false,
+        lastDigestDate: null,
+        scopes: [...CORE_SCOPES],
+      },
+    }
+    const summary = summaryOf(update)
+    const outcome = await notifyOnSignalCreated(null, {
+      signal: update,
+      summary,
+      membersById,
+      now,
+      runtime,
+    })
+    expect(outcome).toEqual({ pushDelivered: 2, emailsSent: 1 })
+    expect(pushes.map((entry) => entry.recipientId)).toEqual(["u_tarmeno", "u_nacho"])
+    expect(pushes[0]?.payload.tag).toBe("signals-update_created-sig_updnotify")
+    expect(pushes[1]?.payload.body).toBe("Tienes un nuevo update del equipo.")
+    expect(emails).toEqual([
+      { to: "nacho@crafter.test", subject: "Update: New production domain is active" },
+    ])
+  })
+
+  test("digest email renders Updates section cleanly and escapes HTML", () => {
+    const update = summaryOf(
+      signalFixture({
+        id: "sig_upddigest",
+        ask: "update",
+        dueAt: null,
+        title: "<b>Domain active</b>",
+        body: "Live since today <script>x</script>",
+      }),
+    )
+    const onlyUpdates = renderDigestEmail({
+      displayName: "Carlos",
+      timezone: "America/Lima",
+      teToca: [],
+      overdueWaiting: [],
+      updates: [update],
+      webOrigin: "https://crafter.run",
+    })
+    expect(onlyUpdates.subject).toBe("Hoy tienes 1 update del equipo")
+    expect(onlyUpdates.html).toContain("Updates")
+    expect(onlyUpdates.html).toContain("&lt;b&gt;Domain active&lt;/b&gt;")
+    expect(onlyUpdates.html).not.toContain("<script>")
+    expect(onlyUpdates.html).not.toContain("\u2014")
+    expect(onlyUpdates.text).toContain("Updates:")
+    expect(onlyUpdates.text).not.toContain("\u2014")
+
+    const mixed = renderDigestEmail({
+      displayName: "Carlos",
+      timezone: "America/Lima",
+      teToca: [summaryOf(signalFixture())],
+      overdueWaiting: [],
+      updates: [update],
+      webOrigin: "https://crafter.run",
+    })
+    expect(mixed.subject).toBe("Hoy: 1 señal pendiente y 1 update")
+  })
+
+  test("selectDigestUpdates excludes authored, seen, already-emailed and stale updates", () => {
+    const fresh = summaryOf(
+      signalFixture({ id: "sig_fresh01", ask: "update", dueAt: null, createdAt: inHours(-6) }),
+    )
+    const seen = {
+      ...summaryOf(
+        signalFixture({ id: "sig_seen001", ask: "update", dueAt: null, createdAt: inHours(-4) }),
+      ),
+      viewerState: {
+        seen: true,
+        myResponse: null,
+        isAuthor: false,
+        isOwner: false,
+        isInAudience: true,
+        needsAction: false,
+      },
+    }
+    const authored = {
+      ...summaryOf(
+        signalFixture({ id: "sig_mine001", ask: "update", dueAt: null, createdAt: inHours(-2) }),
+      ),
+      viewerState: {
+        seen: false,
+        myResponse: null,
+        isAuthor: true,
+        isOwner: false,
+        isInAudience: false,
+        needsAction: false,
+      },
+    }
+    const emailed = summaryOf(
+      signalFixture({ id: "sig_sent001", ask: "update", dueAt: null, createdAt: inHours(-3) }),
+    )
+    const stale = summaryOf(
+      signalFixture({
+        id: "sig_stale01",
+        ask: "update",
+        dueAt: null,
+        createdAt: inHours(-(8 * 24)),
+      }),
+    )
+    const selected = selectDigestUpdates(
+      [fresh, seen, authored, emailed, stale],
+      "u_tarmeno",
+      new Set(["sig_sent001|u_tarmeno"]),
+      now,
+    )
+    expect(selected.map((entry) => entry.id)).toEqual(["sig_fresh01"])
   })
 })

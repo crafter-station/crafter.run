@@ -941,7 +941,7 @@ export const signals = pgTable(
     title: text("title").notNull(),
     body: text("body"),
     sourceUrl: text("source_url"),
-    dueAt: timestamp("due_at", { withTimezone: true, mode: "string" }).notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true, mode: "string" }),
     ownerId: text("owner_id"),
     leaseUntil: timestamp("lease_until", { withTimezone: true, mode: "string" }),
     status: text("status").default("open").notNull(),
@@ -963,7 +963,11 @@ export const signals = pgTable(
       .where(sql`${table.idempotencyKey} is not null`),
     check("signals_scope_check", sql`${table.scope} in ('core', 'crew:hack0', 'crew:research')`),
     check("signals_to_kind_check", sql`${table.toKind} in ('user', 'group')`),
-    check("signals_ask_check", sql`${table.ask} in ('do', 'confirm', 'object')`),
+    check("signals_ask_check", sql`${table.ask} in ('do', 'confirm', 'object', 'update')`),
+    check(
+      "signals_due_at_check",
+      sql`(${table.ask} = 'update' and ${table.dueAt} is null) or (${table.ask} <> 'update' and ${table.dueAt} is not null)`,
+    ),
     check(
       "signals_status_check",
       sql`${table.status} in ('open', 'accepted', 'done', 'declined', 'cancelled')`,
@@ -1052,7 +1056,7 @@ export const signalNotificationLog = pgTable(
     index("signal_notification_log_signal_idx").on(table.signalId),
     check(
       "signal_notification_log_kind_check",
-      sql`${table.kind} in ('direct_created', 'multicast_created', 'rescue_24h', 'deadline_6h', 'author_alert')`,
+      sql`${table.kind} in ('direct_created', 'multicast_created', 'update_created', 'update_digest', 'rescue_24h', 'deadline_6h', 'author_alert')`,
     ),
     check("signal_notification_log_channel_check", sql`${table.channel} in ('push', 'email')`),
   ],
