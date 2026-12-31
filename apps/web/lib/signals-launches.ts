@@ -1,4 +1,5 @@
 import {
+  LAUNCH_RESERVED_SLUGS,
   isSafePublicHttpsUrl,
   type CreateSignalLaunchRequest,
   type LaunchPhase,
@@ -30,6 +31,7 @@ export type LaunchDraft = {
   logoUrl: string
   coverUrl: string
   accentColor: string
+  teaserDays: string
   priority: string
   ownerHandle: string
   makerName: string
@@ -45,6 +47,7 @@ export type LaunchFieldError =
   | "lumaUrl"
   | "imageUrl"
   | "accent"
+  | "teaserDays"
   | "priority"
 
 export type LaunchDraftErrors = Partial<Record<keyof LaunchDraft, LaunchFieldError>>
@@ -53,6 +56,49 @@ const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const LUMA_RE = /^https:\/\/luma\.com\/[a-z0-9-]+$/
 const HEX_RE = /^#[0-9a-f]{6}$/
+const INT_RE = /^\d+$/
+
+export function parseTeaserDaysInput(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!INT_RE.test(trimmed)) return null
+  const value = Number(trimmed)
+  return Number.isInteger(value) && value >= 0 && value <= 60 ? value : null
+}
+
+const DAY_MS = 86_400_000
+
+export function effectiveLaunchTeaserDays(
+  dates: { launchAt: string | null; teaserAt: string | null; teaserDays: number | null },
+  fallback: number,
+): number {
+  if (dates.teaserDays !== null) return dates.teaserDays
+  if (dates.launchAt && dates.teaserAt) {
+    const diff = Date.parse(dates.launchAt) - Date.parse(dates.teaserAt)
+    if (Number.isFinite(diff) && diff >= 0) {
+      const days = Math.round(diff / DAY_MS)
+      if (days >= 0 && days <= 60) return days
+    }
+  }
+  return fallback
+}
+
+export function mergeLaunchDraftOnConflict(
+  current: LaunchDraft,
+  baseline: LaunchDraft,
+  latest: SignalLaunchSummary,
+): { draft: LaunchDraft; baseline: LaunchDraft } {
+  const latestDraft = draftFromLaunch(latest)
+  const currentNorm = launchDraftToCreate(current)
+  const baselineNorm = launchDraftToCreate(baseline)
+  const merged = { ...latestDraft }
+  for (const key of Object.keys(latestDraft) as (keyof LaunchDraft)[]) {
+    if (currentNorm[key] !== baselineNorm[key]) {
+      merged[key] = current[key]
+    }
+  }
+  if (latest.flags.slugLocked) merged.slug = latestDraft.slug
+  return { draft: merged, baseline: latestDraft }
+}
 
 export function launchSlugify(name: string): string {
   return name
@@ -98,6 +144,7 @@ export function draftFromLaunch(launch: SignalLaunchSummary | null): LaunchDraft
     logoUrl: launch?.media.logoUrl ?? "",
     coverUrl: launch?.media.coverUrl ?? "",
     accentColor: launch?.media.accentColor ?? "",
+    teaserDays: launch?.dates.teaserDays != null ? String(launch.dates.teaserDays) : "",
     priority: String(launch?.priority ?? 0),
     ownerHandle: launch?.owner?.handle ?? "",
     makerName: launch?.makerName ?? "",
@@ -110,7 +157,14 @@ export function launchDraftErrors(draft: LaunchDraft): LaunchDraftErrors {
   const name = draft.name.trim()
   const slug = draft.slug.trim().toLowerCase()
   if (!name) errors.name = "required"
-  if (slug.length < 2 || slug.length > 60 || !SLUG_RE.test(slug)) errors.slug = "slug"
+  if (
+    slug.length < 2 ||
+    slug.length > 60 ||
+    !SLUG_RE.test(slug) ||
+    (LAUNCH_RESERVED_SLUGS as readonly string[]).includes(slug)
+  ) {
+    errors.slug = "slug"
+  }
 
   const date = draft.targetDate.trim()
   if (date) {
@@ -152,6 +206,10 @@ export function launchDraftErrors(draft: LaunchDraft): LaunchDraftErrors {
   const accent = draft.accentColor.trim().toLowerCase()
   if (accent && !HEX_RE.test(accent)) errors.accentColor = "accent"
 
+  if (draft.teaserDays.trim() && parseTeaserDaysInput(draft.teaserDays) === null) {
+    errors.teaserDays = "teaserDays"
+  }
+
   const prio = Number(draft.priority.trim() || "0")
   if (!Number.isInteger(prio) || prio < 0 || prio > 100) errors.priority = "priority"
 
@@ -164,6 +222,7 @@ const opt = (value: string) => {
 }
 
 export function launchDraftToCreate(draft: LaunchDraft): CreateSignalLaunchRequest {
+  const teaserDays = draft.teaserDays.trim() === "" ? null : parseTeaserDaysInput(draft.teaserDays)
   return {
     slug: draft.slug.trim().toLowerCase(),
     name: draft.name.trim(),
@@ -180,6 +239,7 @@ export function launchDraftToCreate(draft: LaunchDraft): CreateSignalLaunchReque
     logoUrl: opt(draft.logoUrl),
     coverUrl: opt(draft.coverUrl),
     accentColor: opt(draft.accentColor)?.toLowerCase() ?? null,
+    teaserDays,
     priority: Number(draft.priority.trim() || "0"),
     ownerHandle: opt(draft.ownerHandle)?.toLowerCase() ?? null,
     makerName: opt(draft.makerName),
@@ -192,31 +252,35 @@ export function launchDraftToUpdate(
   draft: LaunchDraft,
   expectedVersion: number,
   slugLocked: boolean,
+  baseline?: LaunchDraft,
 ): UpdateSignalLaunchRequest {
   const base = launchDraftToCreate(draft)
-  return {
-    expectedVersion,
-    ...(slugLocked ? {} : { slug: base.slug }),
-    name: base.name,
-    targetDate: base.targetDate,
-    taglineEs: base.taglineEs,
-    taglineEn: base.taglineEn,
-    descriptionEs: base.descriptionEs,
-    descriptionEn: base.descriptionEn,
-    websiteUrl: base.websiteUrl,
-    teaserUrl: base.teaserUrl,
-    productHuntUrl: base.productHuntUrl,
-    repoUrl: base.repoUrl,
-    eventUrl: base.eventUrl,
-    logoUrl: base.logoUrl,
-    coverUrl: base.coverUrl,
-    accentColor: base.accentColor,
-    priority: base.priority,
-    ownerHandle: base.ownerHandle,
-    makerName: base.makerName,
-    notes: base.notes,
-    via: "web",
-  }
+  const prev = baseline ? launchDraftToCreate(baseline) : null
+  const dirty = <K extends keyof CreateSignalLaunchRequest>(key: K) =>
+    prev === null || base[key] !== prev[key]
+
+  const patch: UpdateSignalLaunchRequest = { expectedVersion, via: "web" }
+  if (!slugLocked && dirty("slug")) patch.slug = base.slug
+  if (dirty("name")) patch.name = base.name
+  if (dirty("targetDate")) patch.targetDate = base.targetDate
+  if (dirty("taglineEs")) patch.taglineEs = base.taglineEs
+  if (dirty("taglineEn")) patch.taglineEn = base.taglineEn
+  if (dirty("descriptionEs")) patch.descriptionEs = base.descriptionEs
+  if (dirty("descriptionEn")) patch.descriptionEn = base.descriptionEn
+  if (dirty("websiteUrl")) patch.websiteUrl = base.websiteUrl
+  if (dirty("teaserUrl")) patch.teaserUrl = base.teaserUrl
+  if (dirty("productHuntUrl")) patch.productHuntUrl = base.productHuntUrl
+  if (dirty("repoUrl")) patch.repoUrl = base.repoUrl
+  if (dirty("eventUrl")) patch.eventUrl = base.eventUrl
+  if (dirty("logoUrl")) patch.logoUrl = base.logoUrl
+  if (dirty("coverUrl")) patch.coverUrl = base.coverUrl
+  if (dirty("accentColor")) patch.accentColor = base.accentColor
+  if (dirty("teaserDays")) patch.teaserDays = base.teaserDays
+  if (dirty("priority")) patch.priority = base.priority
+  if (dirty("ownerHandle")) patch.ownerHandle = base.ownerHandle
+  if (dirty("makerName")) patch.makerName = base.makerName
+  if (dirty("notes")) patch.notes = base.notes
+  return patch
 }
 
 export function formatInZone(iso: string | null, locale: string, timeZone: string): string | null {
