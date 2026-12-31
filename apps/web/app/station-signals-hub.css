@@ -1071,7 +1071,7 @@
     letter-spacing: -0.025em;
   }
   /* Words of uneven length share the bar better by their own width than in equal parts. */
-  .sig-tabbar-in:not([data-sections="2"]) {
+  .sig-tabbar-in:not([data-sections="2"]):not([data-tabs="5"]) {
     grid-template-columns: repeat(2, auto) 44px repeat(2, auto);
     justify-content: space-between;
     padding-inline: 4px;

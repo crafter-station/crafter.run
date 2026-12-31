@@ -1,7 +1,7 @@
 "use client"
 
 import type { SignalMember } from "@crafter/contracts"
-import { HandHelping, type LucideIcon, Scale, UserRound, UsersRound } from "lucide-react"
+import { HandHelping, type LucideIcon, Megaphone, Scale, UserRound, UsersRound } from "lucide-react"
 
 import { PeerChips } from "@/components/signals/signals-chrome"
 import {
@@ -16,6 +16,7 @@ const intentionIcons: Record<SignalIntention, LucideIcon> = {
   claim: HandHelping,
   confirm: UsersRound,
   propose: Scale,
+  update: Megaphone,
 }
 
 /** Nothing to do is a good result, so it reads like one and then offers the next move. */

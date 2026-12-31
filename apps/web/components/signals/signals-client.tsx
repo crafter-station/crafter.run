@@ -22,7 +22,7 @@ import type {
 } from "@crafter/contracts"
 import { useAuth } from "@clerk/nextjs"
 import { createToaster, Toast, ToastRegion, ToastTitle } from "@ui-sdk/react/toast"
-import { Check, Search, Terminal, TriangleAlert, X } from "lucide-react"
+import { Check, Megaphone, Search, Terminal, TriangleAlert, X } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
@@ -33,8 +33,10 @@ import { type HubTarget, SignalDetail } from "@/components/signals/signal-detail
 import { SignalSettingsDialog } from "@/components/signals/signal-settings-dialog"
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
+  isActiveSignal,
   isLiveSignal,
   nextAfterAnswer,
+  signalDeadline,
   type SignalNoteKind,
   type SignalRespond,
   viewerAccessKey,
@@ -103,6 +105,7 @@ const PUSH_PROMPT_SNOOZE_MS = 14 * 86_400_000
 
 const emptyBuckets: Record<SignalTab, SignalSummary[]> = {
   teToca: [],
+  updates: [],
   abiertos: [],
   esperando: [],
   cerradas: [],
@@ -461,6 +464,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     }
   }, [view, accountPushCount])
 
+  const viewerHandleRef = useRef("")
+  viewerHandleRef.current = inbox?.viewer.handle ?? ""
+
   const markSeen = useCallback(
     async (id: string) => {
       if (seenConfirmedRef.current.has(id) || seenInFlightRef.current.has(id)) return
@@ -473,6 +479,29 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         })
         seenConfirmedRef.current.add(id)
         setInbox((current) => (current ? withSeen(current, id) : current))
+        const handle = viewerHandleRef.current
+        setDetails((current) => {
+          const entry = current[id]
+          if (!entry || entry.signal.viewerState.seen) return current
+          return {
+            ...current,
+            [id]: {
+              ...entry,
+              signal: {
+                ...entry.signal,
+                counts: entry.signal.viewerState.isInAudience
+                  ? { ...entry.signal.counts, seen: entry.signal.counts.seen + 1 }
+                  : entry.signal.counts,
+                viewerState: { ...entry.signal.viewerState, seen: true },
+              },
+              participants: handle
+                ? entry.participants.map((person) =>
+                    person.handle === handle ? { ...person, seen: true } : person,
+                  )
+                : entry.participants,
+            },
+          }
+        })
       } catch {
         // Still unread on the server, so the next time it is opened tries again.
       } finally {
@@ -541,6 +570,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       inbox
         ? {
             teToca: inbox.teToca,
+            updates: inbox.updates ?? [],
             abiertos: inbox.abiertos,
             esperando: inbox.esperando,
             cerradas: inbox.cerradas,
@@ -1053,14 +1083,14 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     if (inbox) {
       const today = dayKey(now, inbox.viewer.timezone)
       for (const signal of [...inbox.teToca, ...inbox.esperando, ...inbox.abiertos]) {
-        if (!isLiveSignal(signal) || seen.has(signal.id)) continue
+        if (!isLiveSignal(signal) || !signal.dueAt || seen.has(signal.id)) continue
         seen.add(signal.id)
         const due = new Date(signal.dueAt)
         const late = signal.effectiveStatus === "expired" || due.getTime() < now.getTime()
         if (late) overdue += 1
         else if (dayKey(due, inbox.viewer.timezone) === today) dueToday += 1
         else continue
-        if (!first || signal.dueAt < first.dueAt) first = signal
+        if (!first || (first.dueAt !== null && signal.dueAt < first.dueAt)) first = signal
       }
     }
     return { dueToday, overdue, firstId: first?.id ?? null }
@@ -1084,11 +1114,19 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     )
 
   const total = signalTabs.reduce((sum, key) => sum + buckets[key].length, 0)
+  const unreadUpdates = buckets.updates.filter(
+    (signal) => !signal.viewerState.seen && !signal.viewerState.isAuthor && isActiveSignal(signal),
+  )
   const counts: Record<SignalTab, number> = {
     teToca: buckets.teToca.length,
+    updates: buckets.updates.length,
     abiertos: buckets.abiertos.length,
     esperando: buckets.esperando.length,
     cerradas: buckets.cerradas.length,
+  }
+  const badgeCounts: Record<SignalTab, number> = {
+    ...counts,
+    updates: unreadUpdates.length,
   }
   const delta = deltaHidden || section !== "signals" ? [] : inbox.deltaSinceCursor
   const viewer = inbox.viewer
@@ -1466,8 +1504,11 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                       <span
                         className="sig-tab-count sig-num"
                         data-hot={(key === "teToca" && counts[key] > 0) || undefined}
+                        data-update={(key === "updates" && unreadUpdates.length > 0) || undefined}
                       >
-                        {counts[key]}
+                        {key === "updates" && unreadUpdates.length > 0
+                          ? unreadUpdates.length
+                          : counts[key]}
                       </span>
                     </button>
                   ))}
@@ -1532,6 +1573,58 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                   ? { role: "region", "aria-label": copy.tabLabels[tab] }
                   : { role: "tabpanel", "aria-labelledby": `sig-tab-${tab}` })}
               >
+                {tab === "teToca" && !needle && unreadUpdates.length > 0 ? (
+                  <section
+                    className="sig-updates-strip"
+                    aria-label={copy.updatesStrip.heading(unreadUpdates.length)}
+                  >
+                    <header className="sig-updates-head">
+                      <span className="sig-updates-label">
+                        <Megaphone size={15} aria-hidden="true" />
+                        <span>{copy.updatesStrip.heading(unreadUpdates.length)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="sig-updates-all"
+                        onClick={() => changeTab("updates")}
+                      >
+                        {copy.updatesStrip.viewAll}
+                      </button>
+                    </header>
+                    <ul className="sig-updates-list">
+                      {unreadUpdates.slice(0, 3).map((signal) => {
+                        const when = signalDeadline(signal, locale, copy, now)
+                        return (
+                          <li key={signal.id} className="sig-updates-item">
+                            <button
+                              type="button"
+                              className="sig-updates-open"
+                              onClick={() => void revealSignal(signal.id)}
+                            >
+                              <span className="sig-updates-dot" aria-hidden="true" />
+                              <span className="sig-updates-copy">
+                                <strong>{signal.title}</strong>
+                                <span>
+                                  {signal.authorName} · {when.label}
+                                  {signal.body ? ` · ${signal.body}` : ""}
+                                </span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="sig-icon-button sig-updates-read"
+                              aria-label={`${copy.updatesStrip.markRead}: ${signal.title}`}
+                              title={copy.updatesStrip.markRead}
+                              onClick={() => void markSeen(signal.id)}
+                            >
+                              <Check size={16} aria-hidden="true" />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
                 {items.map((signal) => (
                   <SignalCard
                     key={signal.id}
@@ -1610,6 +1703,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           copy={copy}
           tab={tab}
           counts={counts}
+          badgeCounts={badgeCounts}
+          hideFab={sheetOpen || composerOpen || settingsOpen || onboardingOpen}
           onTab={changeTab}
           onCompose={() => openComposer(null, null)}
         />
@@ -1783,12 +1878,19 @@ function withSeen(inbox: SignalInboxResponse, id: string): SignalInboxResponse {
   const mark = (list: SignalSummary[]) =>
     list.map((signal) =>
       signal.id === id && !signal.viewerState.seen
-        ? { ...signal, viewerState: { ...signal.viewerState, seen: true } }
+        ? {
+            ...signal,
+            counts: signal.viewerState.isInAudience
+              ? { ...signal.counts, seen: signal.counts.seen + 1 }
+              : signal.counts,
+            viewerState: { ...signal.viewerState, seen: true },
+          }
         : signal,
     )
   return {
     ...inbox,
     teToca: mark(inbox.teToca),
+    updates: mark(inbox.updates ?? []),
     abiertos: mark(inbox.abiertos),
     esperando: mark(inbox.esperando),
     cerradas: mark(inbox.cerradas),

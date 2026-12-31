@@ -5,6 +5,7 @@ import {
   canAssignSignal,
   canCancelSignal,
   nextAfterAnswer,
+  signalAccent,
   signalButtons,
   signalDeadline,
   signalStatus,
@@ -67,6 +68,7 @@ describe("signal answers", () => {
     expect(ids(signal())).toEqual(["ack", "pass"])
     expect(ids(signal({ ask: "object" }))).toEqual(["object"])
     expect(ids(signal({ ask: "do" }))).toEqual(["claim"])
+    expect(ids(signal({ ask: "update", dueAt: null }))).toEqual([])
   })
 
   test("a direct ask arrives owned but is not taken yet", () => {
@@ -149,6 +151,33 @@ describe("signal deadlines", () => {
     })
     expect(signalStatus(mine, copy)).toBeNull()
     expect(signalStatus(signal(), copy)).toBe("6/10 confirmaron")
+    expect(signalStatus(signal({ ask: "update", dueAt: null }), copy)).toBe("8/10 vieron")
+  })
+
+  test("an update signal never goes late and shows when it was posted in every locale", () => {
+    const update = signal({
+      ask: "update",
+      dueAt: null,
+      createdAt: later(-3),
+      viewerState: { needsAction: false, myResponse: null },
+    })
+    expect(signalDeadline(update, "es", copy, now, lima)).toMatchObject({
+      label: "hace 3 h",
+      tone: "calm",
+    })
+    expect(signalDeadline(update, "ja", signalsCopy.ja, now, lima)).toMatchObject({
+      label: "3 時間前",
+      tone: "calm",
+    })
+    expect(signalAccent(update, false)).toBe("update")
+    expect(canAssignSignal(signal({ ...update, viewerState: { isAuthor: true } }))).toBe(false)
+    expect(canCancelSignal(signal({ ...update, viewerState: { isAuthor: true } }))).toBe(true)
+    for (const locale of locales) {
+      expect(signalsCopy[locale].asks.update.length).toBeGreaterThan(0)
+      expect(signalsCopy[locale].tabLabels.updates.length).toBeGreaterThan(0)
+      expect(signalsCopy[locale].updatesStrip.viewAll.length).toBeGreaterThan(0)
+      expect(signalsCopy[locale].intentionLabels.update).not.toMatch(/[\u2013\u2014]/)
+    }
   })
 })
 

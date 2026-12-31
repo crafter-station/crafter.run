@@ -75,12 +75,29 @@ export type SignalDeadline = {
 
 /** The shortest honest answer to "how long do I have", in the viewer's own zone. */
 export function signalDeadline(
-  signal: Pick<SignalSummary, "dueAt" | "effectiveStatus" | "updatedAt">,
+  signal: Pick<SignalSummary, "dueAt" | "createdAt" | "effectiveStatus" | "updatedAt">,
   locale: string,
   copy: SignalsCopy,
   now: Date = new Date(),
   zone: string = deviceZone(),
 ): SignalDeadline {
+  if (signal.dueAt === null) {
+    const created = new Date(signal.createdAt)
+    const exact = shortMoment(created, locale, zone)
+    const active = signal.effectiveStatus === "open" || signal.effectiveStatus === "accepted"
+    if (!active)
+      return { label: shortDay(new Date(signal.updatedAt), locale, zone), exact, tone: "closed" }
+    const elapsed = Math.max(1, Math.round((now.getTime() - created.getTime()) / 60_000))
+    const label =
+      elapsed < 60
+        ? copy.deadline.agoMinutes(elapsed)
+        : elapsed < 48 * 60
+          ? copy.deadline.agoHours(Math.floor(elapsed / 60))
+          : elapsed < 7 * 1440
+            ? copy.deadline.agoDays(Math.floor(elapsed / 1440))
+            : shortDay(created, locale, zone)
+    return { label, exact, tone: "calm" }
+  }
   const due = new Date(signal.dueAt)
   const exact = shortMoment(due, locale, zone)
   const live =
@@ -130,6 +147,12 @@ export function signalStatus(signal: SignalSummary, copy: SignalsCopy): string |
         ? copy.status.declinedBy(owner)
         : copy.status.declined
   }
+  if (signal.ask === "update") {
+    const total = Math.max(signal.counts.total, signal.counts.seen)
+    return total > 0
+      ? copy.status.seenOf(signal.counts.seen, total)
+      : copy.status.seen(signal.counts.seen)
+  }
   if (signal.ask === "confirm")
     return copy.status.confirmProgress(
       signal.counts.confirmed,
@@ -162,6 +185,7 @@ export function viewerAnswer(signal: SignalSummary, copy: SignalsCopy) {
 
 /** The answers the viewer can give now, most likely one first. */
 export function signalButtons(signal: SignalSummary, copy: SignalsCopy): SignalButton[] {
+  if (signal.ask === "update") return []
   const active = isActiveSignal(signal)
   const { isOwner, isInAudience, myResponse } = signal.viewerState
 

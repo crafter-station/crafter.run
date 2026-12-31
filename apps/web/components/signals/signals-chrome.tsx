@@ -10,6 +10,7 @@ import {
   Hourglass,
   Inbox,
   type LucideIcon,
+  Megaphone,
   Moon,
   Plus,
   RefreshCw,
@@ -30,6 +31,7 @@ import { isNight, zoneName, zoneTime } from "@/lib/signals-time"
 
 const tabIcons: Record<SignalTab, LucideIcon> = {
   teToca: Inbox,
+  updates: Megaphone,
   abiertos: HandHelping,
   esperando: Hourglass,
   cerradas: CircleCheck,
@@ -386,23 +388,27 @@ export function PeerChips({
   )
 }
 
-/** Phone only: the four lists and compose, under the thumb. */
+/** Phone only: the five lists in the bottom bar and a floating compose action under the thumb. */
 export function SignalsTabBar({
   copy,
   tab,
   counts,
+  badgeCounts,
+  hideFab = false,
   onTab,
   onCompose,
 }: {
   copy: SignalsCopy
   tab: SignalTab
   counts: Record<SignalTab, number>
+  badgeCounts: Record<SignalTab, number>
+  hideFab?: boolean
   onTab: (tab: SignalTab) => void
   onCompose: () => void
 }) {
   const item = (key: SignalTab) => {
     const Icon = tabIcons[key]
-    const count = key === "cerradas" ? 0 : counts[key]
+    const count = key === "cerradas" ? 0 : badgeCounts[key]
     return (
       <button
         key={key}
@@ -413,9 +419,13 @@ export function SignalsTabBar({
         onClick={() => onTab(key)}
       >
         <span className="sig-tabbar-icon">
-          <Icon size={23} strokeWidth={tab === key ? 2.1 : 1.7} aria-hidden="true" />
+          <Icon size={22} strokeWidth={tab === key ? 2.1 : 1.7} aria-hidden="true" />
           {count > 0 ? (
-            <span className="sig-tabbar-count sig-num" data-hot={key === "teToca" || undefined}>
+            <span
+              className="sig-tabbar-count sig-num"
+              data-hot={key === "teToca" || undefined}
+              data-update={key === "updates" || undefined}
+            >
               {count > 99 ? "99+" : count}
             </span>
           ) : null}
@@ -425,20 +435,18 @@ export function SignalsTabBar({
     )
   }
   return (
-    <nav className="sig-tabbar" aria-label={copy.common.tabsLabel}>
-      <div className="sig-tabbar-in">
-        {signalTabs.slice(0, 2).map(item)}
-        <button
-          type="button"
-          className="sig-tabbar-compose"
-          onClick={onCompose}
-          aria-label={copy.newSignal}
-        >
+    <>
+      {hideFab ? null : (
+        <button type="button" className="sig-fab" onClick={onCompose} aria-label={copy.newSignal}>
           <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
         </button>
-        {signalTabs.slice(2).map(item)}
-      </div>
-    </nav>
+      )}
+      <nav className="sig-tabbar" aria-label={copy.common.tabsLabel}>
+        <div className="sig-tabbar-in" data-tabs={signalTabs.length}>
+          {signalTabs.map(item)}
+        </div>
+      </nav>
+    </>
   )
 }
 

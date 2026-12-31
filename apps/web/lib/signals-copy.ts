@@ -10,11 +10,12 @@ export const signalIntentions = [
   { id: "claim", toKind: "group", ask: "do" },
   { id: "confirm", toKind: "group", ask: "confirm" },
   { id: "propose", toKind: "group", ask: "object" },
+  { id: "update", toKind: "group", ask: "update" },
 ] as const
 
 export type SignalIntention = (typeof signalIntentions)[number]["id"]
 
-export const signalTabs = ["teToca", "abiertos", "esperando", "cerradas"] as const
+export const signalTabs = ["teToca", "updates", "abiertos", "esperando", "cerradas"] as const
 export type SignalTab = (typeof signalTabs)[number]
 
 /** Groups a signal can be sent to, in the order the composer shows them. */
@@ -27,12 +28,14 @@ const es = {
   core: "Core",
   tabLabels: {
     teToca: "Te toca",
+    updates: "Updates",
     abiertos: "Abiertos",
     esperando: "Esperando",
     cerradas: "Cerradas",
   } satisfies Record<SignalTab, string>,
   tabHints: {
     teToca: "Lo que espera una respuesta tuya.",
+    updates: "Novedades del equipo sin acción requerida.",
     abiertos: "Abiertas para quien las tome.",
     esperando: "Tuyas, pendientes de otras personas.",
     cerradas: "Resueltas, canceladas o vencidas.",
@@ -41,6 +44,10 @@ const es = {
     teToca: {
       title: "Todo al día",
       body: "Nada espera tu respuesta. Cuando alguien te pida algo, aparece aquí.",
+    },
+    updates: {
+      title: "Sin updates todavía",
+      body: "Los avisos rápidos para mantener al día al equipo aparecen aquí.",
     },
     abiertos: {
       title: "Nadie pidió ayuda al grupo",
@@ -55,6 +62,11 @@ const es = {
       body: "Lo resuelto, cancelado o vencido queda aquí.",
     },
   } satisfies Record<SignalTab, { title: string; body: string }>,
+  updatesStrip: {
+    heading: (n: number) => (n === 1 ? "1 update sin leer" : `${n} updates sin leer`),
+    viewAll: "Ver todos",
+    markRead: "Marcar visto",
+  },
   nav: {
     launches: "Lanzamientos",
     meetings: "Reuniones",
@@ -144,18 +156,21 @@ const es = {
     do: "Hacer",
     confirm: "Confirmar",
     object: "Objetar",
-  } satisfies Record<"do" | "confirm" | "object", string>,
+    update: "Update",
+  } satisfies Record<"do" | "confirm" | "object" | "update", string>,
   intentionLabels: {
     ask: "Pedirle algo a alguien",
     claim: "Encontrar quién lo tome",
     confirm: "Confirmar con el equipo",
     propose: "Proponer decisión 48 h",
+    update: "Compartir un update",
   } satisfies Record<SignalIntention, string>,
   intentionHints: {
     ask: "Una persona concreta, con fecha.",
     claim: "Abierta para quien pueda.",
     confirm: "El grupo responde sí o no.",
     propose: "Si nadie objeta, avanza.",
+    update: "Solo informativo, sin fecha ni respuesta.",
   } satisfies Record<SignalIntention, string>,
   groupLabels: {
     core: "Core",
@@ -175,6 +190,7 @@ const es = {
     expiredNoOwner: "Venció sin dueño",
     inProgress: "En curso",
     seen: (n: number) => (n === 1 ? "1 vio" : `${n} vieron`),
+    seenOf: (seen: number, total: number) => `${seen}/${total} vieron`,
     cancelled: "Cancelada",
     done: "Resuelta",
     youConfirmed: "Confirmaste",
@@ -190,8 +206,12 @@ const es = {
     lateMinutes: (n: number) => `hace ${n} min`,
     lateHours: (n: number) => `hace ${n} h`,
     lateDays: (n: number) => `hace ${n} d`,
+    agoMinutes: (n: number) => `hace ${n} min`,
+    agoHours: (n: number) => `hace ${n} h`,
+    agoDays: (n: number) => `hace ${n} d`,
     due: "Vence",
     was: "Venció",
+    published: "Publicado",
   },
   actions: {
     confirm: "Confirmo",
@@ -291,8 +311,10 @@ const es = {
     target: "Para",
     titleField: "Título",
     titlePlaceholder: "Prepara la demo del viernes",
+    updateTitlePlaceholder: "El nuevo dominio de producción quedó activo",
     context: "Contexto",
     contextPlaceholder: "Qué hace falta y por qué, en dos líneas",
+    updateContextPlaceholder: "Lo clave que todos deben saber, en dos líneas",
     link: "Enlace",
     linkPlaceholder: "https://",
     deadline: "Vence",
@@ -396,12 +418,14 @@ const en: typeof es = {
   core: "Core",
   tabLabels: {
     teToca: "Your turn",
+    updates: "Updates",
     abiertos: "Open",
     esperando: "Waiting",
     cerradas: "Closed",
   },
   tabHints: {
     teToca: "Waiting on an answer from you.",
+    updates: "Team announcements with no action needed.",
     abiertos: "Open for whoever takes them.",
     esperando: "Yours, waiting on other people.",
     cerradas: "Resolved, cancelled or expired.",
@@ -410,6 +434,10 @@ const en: typeof es = {
     teToca: {
       title: "All clear",
       body: "Nothing waits on you. When someone asks you for something, it lands here.",
+    },
+    updates: {
+      title: "No updates yet",
+      body: "Quick announcements to keep the team in the loop live here.",
     },
     abiertos: {
       title: "Nobody asked the group for help",
@@ -423,6 +451,11 @@ const en: typeof es = {
       title: "Nothing closed yet",
       body: "What is resolved, cancelled or expired stays here.",
     },
+  },
+  updatesStrip: {
+    heading: (n) => (n === 1 ? "1 unread update" : `${n} unread updates`),
+    viewAll: "View all",
+    markRead: "Mark read",
   },
   nav: {
     launches: "Launches",
@@ -509,18 +542,20 @@ const en: typeof es = {
     n === 1 ? "While you were away: 1 update" : `While you were away: ${n} updates`,
   deltaDismiss: "Hide",
   count: (n) => (n === 1 ? "1 signal" : `${n} signals`),
-  asks: { do: "Do", confirm: "Confirm", object: "Object" },
+  asks: { do: "Do", confirm: "Confirm", object: "Object", update: "Update" },
   intentionLabels: {
     ask: "Ask someone directly",
     claim: "Open for someone to claim",
     confirm: "Ask the team to confirm",
     propose: "Propose a 48 h decision",
+    update: "Share an update",
   },
   intentionHints: {
     ask: "One person, with a date.",
     claim: "Open for anyone in the group to take.",
     confirm: "The group answers yes or no.",
     propose: "No answer in 48 h and the proposal moves on.",
+    update: "Heads up only, no due date or reply needed.",
   },
   groupLabels: { core: "Core", hack0: "hack0", research: "Research" },
   status: {
@@ -536,6 +571,7 @@ const en: typeof es = {
     expiredNoOwner: "Expired with no owner",
     inProgress: "In progress",
     seen: (n) => (n === 1 ? "1 saw it" : `${n} saw it`),
+    seenOf: (seen, total) => `${seen}/${total} saw it`,
     cancelled: "Cancelled",
     done: "Done",
     youConfirmed: "You confirmed",
@@ -551,8 +587,12 @@ const en: typeof es = {
     lateMinutes: (n) => `${n} min ago`,
     lateHours: (n) => `${n} h ago`,
     lateDays: (n) => `${n} d ago`,
+    agoMinutes: (n) => `${n} min ago`,
+    agoHours: (n) => `${n} h ago`,
+    agoDays: (n) => `${n} d ago`,
     due: "Due",
     was: "Was due",
+    published: "Posted",
   },
   actions: {
     confirm: "I confirm",
@@ -640,8 +680,10 @@ const en: typeof es = {
     target: "To",
     titleField: "Title",
     titlePlaceholder: "Prepare Friday's demo",
+    updateTitlePlaceholder: "New production domain is now live",
     context: "Context",
     contextPlaceholder: "What is needed and why, in two lines",
+    updateContextPlaceholder: "The key context everyone should know, in two lines",
     link: "Link",
     linkPlaceholder: "https://",
     deadline: "Due",
@@ -743,12 +785,14 @@ const pt: typeof es = {
   core: "Core",
   tabLabels: {
     teToca: "Sua vez",
+    updates: "Updates",
     abiertos: "Abertos",
     esperando: "À espera",
     cerradas: "Fechados",
   },
   tabHints: {
     teToca: "O que espera uma resposta sua.",
+    updates: "Novidades da equipe sem ação necessária.",
     abiertos: "Abertos para quem quiser assumir.",
     esperando: "Seus, à espera de outras pessoas.",
     cerradas: "Resolvidos, cancelados ou vencidos.",
@@ -757,6 +801,10 @@ const pt: typeof es = {
     teToca: {
       title: "Tudo em dia",
       body: "Nada espera a sua resposta. Quando alguém pedir algo, aparece aqui.",
+    },
+    updates: {
+      title: "Nenhum update ainda",
+      body: "Os avisos rápidos para manter a equipe a par ficam aqui.",
     },
     abiertos: {
       title: "Ninguém pediu ajuda ao grupo",
@@ -770,6 +818,11 @@ const pt: typeof es = {
       title: "Ainda não há nada fechado",
       body: "O que for resolvido, cancelado ou vencer fica aqui.",
     },
+  },
+  updatesStrip: {
+    heading: (n) => (n === 1 ? "1 update não lido" : `${n} updates não lidos`),
+    viewAll: "Ver todos",
+    markRead: "Marcar lido",
   },
   nav: {
     launches: "Lançamentos",
@@ -856,18 +909,20 @@ const pt: typeof es = {
     n === 1 ? "Enquanto você esteve fora: 1 novidade" : `Enquanto você esteve fora: ${n} novidades`,
   deltaDismiss: "Ocultar",
   count: (n) => (n === 1 ? "1 sinal" : `${n} sinais`),
-  asks: { do: "Fazer", confirm: "Confirmar", object: "Objetar" },
+  asks: { do: "Fazer", confirm: "Confirmar", object: "Objetar", update: "Update" },
   intentionLabels: {
     ask: "Pedir algo a alguém",
     claim: "Achar quem assuma",
     confirm: "Confirmar com a equipe",
     propose: "Propor decisão em 48 h",
+    update: "Compartilhar um update",
   },
   intentionHints: {
     ask: "Uma pessoa concreta, com data.",
     claim: "Aberto para quem do grupo quiser assumir.",
     confirm: "O grupo responde sim ou não.",
     propose: "Sem resposta em 48 h, a proposta avança.",
+    update: "Só informativo, sem prazo nem resposta.",
   },
   groupLabels: { core: "Core", hack0: "hack0", research: "Research" },
   status: {
@@ -883,6 +938,7 @@ const pt: typeof es = {
     expiredNoOwner: "Venceu sem responsável",
     inProgress: "Em andamento",
     seen: (n) => (n === 1 ? "1 viu" : `${n} viram`),
+    seenOf: (seen, total) => `${seen}/${total} viram`,
     cancelled: "Cancelado",
     done: "Resolvido",
     youConfirmed: "Você confirmou",
@@ -898,8 +954,12 @@ const pt: typeof es = {
     lateMinutes: (n) => `há ${n} min`,
     lateHours: (n) => `há ${n} h`,
     lateDays: (n) => `há ${n} d`,
+    agoMinutes: (n) => `há ${n} min`,
+    agoHours: (n) => `há ${n} h`,
+    agoDays: (n) => `há ${n} d`,
     due: "Vence",
     was: "Venceu",
+    published: "Publicado",
   },
   actions: {
     confirm: "Confirmo",
@@ -987,8 +1047,10 @@ const pt: typeof es = {
     target: "Para",
     titleField: "Título",
     titlePlaceholder: "Preparar a demo de sexta",
+    updateTitlePlaceholder: "O novo domínio de produção está ativo",
     context: "Contexto",
     contextPlaceholder: "O que falta e por quê, em duas linhas",
+    updateContextPlaceholder: "O essencial que todos precisam saber, em duas linhas",
     link: "Link",
     linkPlaceholder: "https://",
     deadline: "Vence",
@@ -1091,12 +1153,14 @@ const zh: typeof es = {
   core: "Core",
   tabLabels: {
     teToca: "待我处理",
+    updates: "动态",
     abiertos: "待认领",
     esperando: "等待中",
     cerradas: "已关闭",
   },
   tabHints: {
     teToca: "等你回复的信号。",
+    updates: "团队公告，无需操作。",
     abiertos: "任何人都可以认领。",
     esperando: "你发出的，正在等别人。",
     cerradas: "已解决、已取消或已过期。",
@@ -1105,6 +1169,10 @@ const zh: typeof es = {
     teToca: {
       title: "全部处理完毕",
       body: "没有等你回复的内容。有人找你时，会出现在这里。",
+    },
+    updates: {
+      title: "还没有动态",
+      body: "用来同步团队最新进展的公告会显示在这里。",
     },
     abiertos: {
       title: "没有人向小组求助",
@@ -1118,6 +1186,11 @@ const zh: typeof es = {
       title: "还没有已关闭的信号",
       body: "已解决、已取消或已过期的信号会留在这里。",
     },
+  },
+  updatesStrip: {
+    heading: (n) => `${n} 条未读动态`,
+    viewAll: "查看全部",
+    markRead: "标为已读",
   },
   nav: {
     launches: "发布",
@@ -1203,18 +1276,20 @@ const zh: typeof es = {
   deltaTitle: (n) => `你离开期间：${n} 条更新`,
   deltaDismiss: "隐藏",
   count: (n) => `${n} 个信号`,
-  asks: { do: "执行", confirm: "确认", object: "异议" },
+  asks: { do: "执行", confirm: "确认", object: "异议", update: "动态" },
   intentionLabels: {
     ask: "请某个人帮忙",
     claim: "找人来认领",
     confirm: "请团队确认",
     propose: "发起 48 小时决定",
+    update: "发布团队动态",
   },
   intentionHints: {
     ask: "指定一个人，并给出日期。",
     claim: "小组里谁都可以认领。",
     confirm: "小组回答可以或不可以。",
     propose: "48 小时内无人回应，提案即通过。",
+    update: "仅作同步，无需期限和回复。",
   },
   groupLabels: { core: "Core", hack0: "hack0", research: "Research" },
   status: {
@@ -1230,6 +1305,7 @@ const zh: typeof es = {
     expiredNoOwner: "已过期，无人负责",
     inProgress: "进行中",
     seen: (n) => `${n} 人已看`,
+    seenOf: (seen, total) => `${seen}/${total} 已看`,
     cancelled: "已取消",
     done: "已解决",
     youConfirmed: "你已确认",
@@ -1245,8 +1321,12 @@ const zh: typeof es = {
     lateMinutes: (n) => `${n} 分钟前`,
     lateHours: (n) => `${n} 小时前`,
     lateDays: (n) => `${n} 天前`,
+    agoMinutes: (n) => `${n} 分钟前`,
+    agoHours: (n) => `${n} 小时前`,
+    agoDays: (n) => `${n} 天前`,
     due: "截止",
     was: "原定截止",
+    published: "发布于",
   },
   actions: {
     confirm: "我确认",
@@ -1334,8 +1414,10 @@ const zh: typeof es = {
     target: "发给",
     titleField: "标题",
     titlePlaceholder: "准备周五的演示",
+    updateTitlePlaceholder: "新的生产域名已上线",
     context: "背景",
     contextPlaceholder: "用两行说明需要什么、为什么",
+    updateContextPlaceholder: "用两行同步大家需要知道的关键信息",
     link: "链接",
     linkPlaceholder: "https://",
     deadline: "截止时间",
@@ -1436,12 +1518,14 @@ const ja: typeof es = {
   core: "Core",
   tabLabels: {
     teToca: "あなたの番",
+    updates: "お知らせ",
     abiertos: "募集中",
     esperando: "返答待ち",
     cerradas: "完了",
   },
   tabHints: {
     teToca: "あなたの返答を待っているもの。",
+    updates: "返答不要のチーム向けお知らせ。",
     abiertos: "誰でも引き受けられるもの。",
     esperando: "あなたが送り、相手を待っているもの。",
     cerradas: "解決、キャンセル、期限切れのもの。",
@@ -1450,6 +1534,10 @@ const ja: typeof es = {
     teToca: {
       title: "すべて対応済みです",
       body: "返答待ちはありません。誰かに頼まれると、ここに届きます。",
+    },
+    updates: {
+      title: "お知らせはまだありません",
+      body: "チームに最新状況を共有するお知らせがここに並びます。",
     },
     abiertos: {
       title: "グループへの依頼はありません",
@@ -1463,6 +1551,11 @@ const ja: typeof es = {
       title: "完了したものはまだありません",
       body: "解決、キャンセル、期限切れのものがここに残ります。",
     },
+  },
+  updatesStrip: {
+    heading: (n) => `未読のお知らせ ${n} 件`,
+    viewAll: "すべて見る",
+    markRead: "既読にする",
   },
   nav: {
     launches: "ローンチ",
@@ -1549,18 +1642,20 @@ const ja: typeof es = {
   deltaTitle: (n) => `不在の間に ${n} 件の更新`,
   deltaDismiss: "隠す",
   count: (n) => `シグナル ${n} 件`,
-  asks: { do: "依頼", confirm: "確認", object: "異議" },
+  asks: { do: "依頼", confirm: "確認", object: "異議", update: "お知らせ" },
   intentionLabels: {
     ask: "特定の人に頼む",
     claim: "引き受ける人を探す",
     confirm: "チームに確認する",
     propose: "48 時間で決める提案",
+    update: "お知らせを共有する",
   },
   intentionHints: {
     ask: "一人に、期限を決めて頼みます。",
     claim: "グループの誰でも引き受けられます。",
     confirm: "グループが可否を答えます。",
     propose: "48 時間返答がなければ、提案が通ります。",
+    update: "共有のみ。期限も返答も不要です。",
   },
   groupLabels: { core: "Core", hack0: "hack0", research: "Research" },
   status: {
@@ -1576,6 +1671,7 @@ const ja: typeof es = {
     expiredNoOwner: "担当者なしで期限切れ",
     inProgress: "進行中",
     seen: (n) => `既読 ${n} 人`,
+    seenOf: (seen, total) => `${seen}/${total} 既読`,
     cancelled: "キャンセル済み",
     done: "解決済み",
     youConfirmed: "確認しました",
@@ -1591,8 +1687,12 @@ const ja: typeof es = {
     lateMinutes: (n) => `${n} 分超過`,
     lateHours: (n) => `${n} 時間超過`,
     lateDays: (n) => `${n} 日超過`,
+    agoMinutes: (n) => `${n} 分前`,
+    agoHours: (n) => `${n} 時間前`,
+    agoDays: (n) => `${n} 日前`,
     due: "期限",
     was: "期限だった日時",
+    published: "投稿日時",
   },
   actions: {
     confirm: "確認する",
@@ -1680,8 +1780,10 @@ const ja: typeof es = {
     target: "宛先",
     titleField: "タイトル",
     titlePlaceholder: "金曜のデモを準備する",
+    updateTitlePlaceholder: "本番用の新しいドメインが有効になりました",
     context: "背景",
     contextPlaceholder: "必要なことと理由を二行で",
+    updateContextPlaceholder: "全員に伝えたい要点を二行で",
     link: "リンク",
     linkPlaceholder: "https://",
     deadline: "期限",

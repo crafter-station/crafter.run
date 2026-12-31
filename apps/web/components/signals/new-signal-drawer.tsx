@@ -234,6 +234,7 @@ function SignalComposer({
     (value) => viewer.scopes.includes(scopeForGroup(value)) && (!coreOnly || value === "core"),
   )
   const chosen = signalIntentions.find((option) => option.id === intent) ?? signalIntentions[0]
+  const isUpdate = chosen.ask === "update"
   const needsDecisionWindow = chosen.ask === "object"
   const selectedMember = members.find((member) => member.handle === target)
   const directScopes =
@@ -288,12 +289,12 @@ function SignalComposer({
       setError(copy.composer.invalidLink)
       return
     }
-    const due = presetDue(preset, custom)
-    if (!due) {
+    const due = isUpdate ? null : presetDue(preset, custom)
+    if (!isUpdate && !due) {
       setError(copy.composer.objectMin)
       return
     }
-    if (needsDecisionWindow && due.getTime() - Date.now() < 48 * 3_600_000) {
+    if (needsDecisionWindow && due && due.getTime() - Date.now() < 48 * 3_600_000) {
       setError(copy.composer.objectMin)
       return
     }
@@ -320,7 +321,7 @@ function SignalComposer({
           title: title.trim(),
           body: body.trim() ? body.trim() : null,
           sourceUrl: trimmedLink ? trimmedLink : null,
-          dueAt: due.toISOString(),
+          dueAt: due ? due.toISOString() : null,
           via: "web",
         },
         idempotencyKeyRef.current,
@@ -496,60 +497,64 @@ function SignalComposer({
             data-autofocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder={copy.composer.titlePlaceholder}
+            placeholder={
+              isUpdate ? copy.composer.updateTitlePlaceholder : copy.composer.titlePlaceholder
+            }
             maxLength={200}
             autoComplete="off"
             required
           />
         </div>
 
-        <fieldset className="sig-field">
-          <legend className="sig-label">{copy.composer.deadline}</legend>
-          <div className="sig-options">
-            {presets.map((value) => {
-              const disallowed = needsDecisionWindow && (value === "today20" || value === "h24")
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className="sig-option"
-                  aria-pressed={preset === value}
-                  disabled={disallowed}
-                  onClick={() => setPreset(value)}
-                >
-                  {copy.composer.presets[value]}
-                </button>
-              )
-            })}
-          </div>
-          {preset === "custom" ? (
-            <input
-              type="datetime-local"
-              className="sig-input"
-              value={custom}
-              min={localInputValue(
-                new Date(Date.now() + (needsDecisionWindow ? 48 * 3_600_000 : 0)),
-              )}
-              onChange={(event) => setCustom(event.target.value)}
-              aria-label={copy.composer.custom}
-            />
-          ) : null}
-          {due ? (
-            <p className="sig-quiet sig-num" role="status">
-              {copy.composer.dueForYou(shortMoment(due, locale, deviceZone()))}
-              {recipient && recipientDue ? (
-                <>
-                  {" · "}
-                  {copy.team.localTime(recipientDue, zoneName(recipient.timezone, copy.cities))}
-                  {isNight(due, recipient.timezone) ? (
-                    <Moon size={14} aria-label={copy.team.night} className="sig-inline-icon" />
-                  ) : null}
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          {needsDecisionWindow ? <p className="sig-quiet">{copy.composer.objectMin}</p> : null}
-        </fieldset>
+        {isUpdate ? null : (
+          <fieldset className="sig-field">
+            <legend className="sig-label">{copy.composer.deadline}</legend>
+            <div className="sig-options">
+              {presets.map((value) => {
+                const disallowed = needsDecisionWindow && (value === "today20" || value === "h24")
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className="sig-option"
+                    aria-pressed={preset === value}
+                    disabled={disallowed}
+                    onClick={() => setPreset(value)}
+                  >
+                    {copy.composer.presets[value]}
+                  </button>
+                )
+              })}
+            </div>
+            {preset === "custom" ? (
+              <input
+                type="datetime-local"
+                className="sig-input"
+                value={custom}
+                min={localInputValue(
+                  new Date(Date.now() + (needsDecisionWindow ? 48 * 3_600_000 : 0)),
+                )}
+                onChange={(event) => setCustom(event.target.value)}
+                aria-label={copy.composer.custom}
+              />
+            ) : null}
+            {due ? (
+              <p className="sig-quiet sig-num" role="status">
+                {copy.composer.dueForYou(shortMoment(due, locale, deviceZone()))}
+                {recipient && recipientDue ? (
+                  <>
+                    {" · "}
+                    {copy.team.localTime(recipientDue, zoneName(recipient.timezone, copy.cities))}
+                    {isNight(due, recipient.timezone) ? (
+                      <Moon size={14} aria-label={copy.team.night} className="sig-inline-icon" />
+                    ) : null}
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+            {needsDecisionWindow ? <p className="sig-quiet">{copy.composer.objectMin}</p> : null}
+          </fieldset>
+        )}
 
         <div className="sig-field">
           <label className="sig-label" htmlFor={`${fieldId}-body`}>
@@ -560,7 +565,9 @@ function SignalComposer({
             className="sig-input"
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder={copy.composer.contextPlaceholder}
+            placeholder={
+              isUpdate ? copy.composer.updateContextPlaceholder : copy.composer.contextPlaceholder
+            }
             maxLength={4000}
             rows={3}
           />

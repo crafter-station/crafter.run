@@ -30,6 +30,8 @@
   --sig-confirm-bar: #7f9f6c;
   --sig-object: #47607f;
   --sig-object-bar: #7f97b5;
+  --sig-update: #2b6b68;
+  --sig-update-bar: #589994;
   --sig-late: #a1482c;
   --sig-late-bar: #cc7455;
   --sig-warm: #875600;
@@ -59,6 +61,8 @@
   --sig-confirm-bar: #8fb37c;
   --sig-object: #a3bcd9;
   --sig-object-bar: #86a3c4;
+  --sig-update: #8accc6;
+  --sig-update-bar: #6cb0aa;
   --sig-late: #eb9d81;
   --sig-late-bar: #d97f60;
   --sig-warm: #ecc673;
@@ -611,8 +615,115 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 6px calc(12px + var(--sig-right)) calc(28px + var(--sig-tabbar))
+  padding: 6px calc(12px + var(--sig-right)) calc(84px + var(--sig-tabbar))
     calc(12px + var(--sig-left));
+}
+.sig-updates-strip {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 10px 10px 8px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sig-update-bar) 10%, var(--sig-surface));
+  box-shadow: var(--sig-lift);
+}
+.sig-updates-strip::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 7px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--sig-update-bar);
+}
+.sig-updates-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-inline: 2px 4px;
+}
+.sig-updates-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sig-update);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sig-updates-all {
+  min-height: 32px;
+  padding-inline: 6px;
+  border-radius: 8px;
+  color: var(--sig-soft);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sig-updates-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sig-updates-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border-top: 1px solid color-mix(in srgb, var(--sig-update-bar) 18%, transparent);
+}
+.sig-updates-item:first-child {
+  border-top: 0;
+}
+.sig-updates-open {
+  display: flex;
+  align-items: flex-start;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 10px;
+  text-align: left;
+}
+.sig-updates-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--sig-update-bar);
+}
+.sig-updates-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.sig-updates-copy strong {
+  overflow: hidden;
+  color: var(--sig-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-updates-copy span {
+  overflow: hidden;
+  color: var(--sig-faint);
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-updates-read {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--sig-faint);
 }
 .sig-no-results {
   padding: 28px 8px;
@@ -657,6 +768,10 @@
 [data-accent="object"] {
   --accent: var(--sig-object-bar);
   --accent-ink: var(--sig-object);
+}
+[data-accent="update"] {
+  --accent: var(--sig-update-bar);
+  --accent-ink: var(--sig-update);
 }
 [data-accent="late"] {
   --accent: var(--sig-late-bar);
@@ -1275,6 +1390,9 @@
   height: 62px;
   margin-inline: auto;
 }
+.sig-tabbar-in[data-tabs="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 .sig-tabbar-item {
   display: grid;
   justify-items: center;
@@ -1291,10 +1409,14 @@
   color: var(--sig-ink);
 }
 .sig-tabbar-label {
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 2px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.01em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sig-tabbar-icon {
@@ -1321,6 +1443,28 @@
 .sig-tabbar-count[data-hot] {
   background: var(--sig-gold);
   color: var(--sig-on-gold);
+}
+.sig-tabbar-count[data-update] {
+  background: var(--sig-update-bar);
+  color: var(--sig-bg);
+}
+.sig-fab {
+  position: fixed;
+  right: calc(16px + var(--sig-right));
+  bottom: calc(var(--sig-tabbar) + 14px);
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--sig-gold);
+  color: var(--sig-on-gold);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
+  transition: scale 120ms;
+}
+.sig-fab:active {
+  scale: 0.96;
 }
 .sig-tabbar-compose {
   display: grid;
@@ -1486,6 +1630,9 @@ textarea.sig-input {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.sig-intent:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .sig-intent,
 .sig-option {
@@ -1863,7 +2010,7 @@ textarea.sig-input {
   }
 }
 @media (max-width: 350px) {
-  .sig-tabbar-in {
+  .sig-tabbar-in:not([data-tabs="5"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr)) 48px repeat(2, minmax(0, 1fr));
   }
   .sig-tabbar-label {
@@ -1891,6 +2038,7 @@ textarea.sig-input {
     --sig-gutter: 24px;
   }
   .sig-tabbar,
+  .sig-fab,
   .sig-empty-peers,
   .sig-unread,
   .sig-list-title,
@@ -2028,6 +2176,18 @@ textarea.sig-input {
     font-weight: 600;
     opacity: 1;
   }
+  .sig-tab-count[data-update] {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
+    border-radius: 999px;
+    background: var(--sig-update-bar);
+    color: var(--sig-bg);
+    font-weight: 600;
+    opacity: 1;
+  }
   .sig-search {
     display: flex;
     flex: 0 1 250px;
@@ -2090,6 +2250,9 @@ textarea.sig-input {
   .sig-quick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+  .sig-quick-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .sig-quick-card {
     align-items: flex-start;
@@ -2188,6 +2351,10 @@ textarea.sig-input {
     overscroll-behavior: contain;
     scrollbar-color: var(--sig-fill-strong) transparent;
     scrollbar-width: thin;
+  }
+  .sig-updates-strip {
+    margin: 6px 10px 8px;
+    border-radius: 12px;
   }
 
   /* Rows lose their box: a hairline between them, a surface only under the one you are reading. */
@@ -2365,6 +2532,13 @@ textarea.sig-input {
   }
   .sig-quick-card:hover {
     background: color-mix(in srgb, var(--sig-ink) 4%, var(--sig-surface));
+  }
+  .sig-updates-open:hover {
+    background: color-mix(in srgb, var(--sig-update-bar) 10%, transparent);
+  }
+  .sig-updates-all:hover {
+    background: var(--sig-fill);
+    color: var(--sig-ink);
   }
   .sig-text-button:hover:not(:disabled),
   .sig-screen-home:hover {
