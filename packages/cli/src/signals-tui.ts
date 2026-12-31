@@ -1,6 +1,7 @@
 import type {
   CreateSignalResponse,
   RespondSignalResponse,
+  SeenSignalResponse,
   SignalAction,
   SignalAsk,
   SignalDetailResponse,
@@ -43,6 +44,7 @@ export interface SignalsTuiDeps {
   respond: (input: SignalsRespondInput) => Promise<RespondSignalResponse>
   create: (input: SignalsCreateInput) => Promise<CreateSignalResponse>
   detail?: (id: string) => Promise<SignalDetailResponse>
+  seen?: (id: string) => Promise<SeenSignalResponse>
   members?: () => Promise<SignalMembersResponse>
   listLaunches?: () => Promise<SignalLaunchListResponse>
   now?: () => Date
@@ -53,15 +55,16 @@ export interface SignalsTuiHost {
   quit: () => void
 }
 
-export type SignalsTuiView = "teToca" | "abiertos" | "esperando" | "delta" | "launches"
+export type SignalsTuiView = "teToca" | "abiertos" | "esperando" | "delta" | "launches" | "updates"
 type StatusKind = "info" | "success" | "error"
 
-const VIEWS: readonly { key: string; label: string; view: SignalsTuiView }[] = [
-  { key: "1", label: "Te toca", view: "teToca" },
-  { key: "2", label: "Abiertos", view: "abiertos" },
-  { key: "3", label: "Esperando", view: "esperando" },
-  { key: "4", label: "Delta", view: "delta" },
-  { key: "5", label: "Lanzamientos", view: "launches" },
+const VIEWS: readonly { key: string; label: string; short: string; view: SignalsTuiView }[] = [
+  { key: "1", label: "Te toca", short: "Te toca", view: "teToca" },
+  { key: "2", label: "Abiertos", short: "Abiertos", view: "abiertos" },
+  { key: "3", label: "Esperando", short: "Espera", view: "esperando" },
+  { key: "4", label: "Delta", short: "Delta", view: "delta" },
+  { key: "5", label: "Lanzamientos", short: "Lanz.", view: "launches" },
+  { key: "6", label: "Updates", short: "Updates", view: "updates" },
 ]
 
 const ACTION_LABELS: Record<SignalAction, string> = {
@@ -76,13 +79,13 @@ const ACTION_LABELS: Record<SignalAction, string> = {
 
 const COMPOSE_STEPS: readonly string[] = [
   "to: handle, core, hack0 or research",
-  "ask: do, confirm or object",
+  "ask: do, confirm, object or update",
   "due: 48h, 3d or an ISO datetime",
   "title: what the team should read",
 ]
 
 const FOOTER =
-  "j/k move · 1-5 tabs · a ack · t take · d done · p pass · o object · c cancel · n new · w wa.me · r refresh · q quit"
+  "j/k move · 1-6 tabs · a ack · t take · d done · p pass · o object · c cancel · n new · w wa.me · r refresh · q quit"
 
 interface ComposeDraft {
   to: string
@@ -171,6 +174,7 @@ export function createSignalsTuiApp(
   function items(): readonly SignalSummary[] {
     const inbox = state.inbox
     if (!inbox) return []
+    if (state.view === "updates") return inbox.updates ?? []
     if (state.view === "abiertos") return inbox.abiertos
     if (state.view === "esperando") return inbox.esperando
     if (state.view === "teToca") return inbox.teToca
@@ -276,6 +280,11 @@ export function createSignalsTuiApp(
       return
     }
     if (state.busy) return
+    if (signal.ask === "update" && action !== "cancel") {
+      setStatus("Updates do not take responses", "error")
+      host.redraw()
+      return
+    }
     if (action === "cancel" && !signal.viewerState.isAuthor) {
       setStatus("Only the author can cancel this signal", "error")
       host.redraw()
@@ -325,9 +334,11 @@ export function createSignalsTuiApp(
   async function create(input: {
     to: string
     ask: SignalAsk
-    due: string
+    due: string | null
     title: string
   }): Promise<void> {
+    const at = now()
+    const dueAt = input.ask === "update" ? null : parseDueInput(input.due ?? "", at)
     const request = {
       toKind: toKindFor(input.to),
       toTarget: input.to,
@@ -336,18 +347,20 @@ export function createSignalsTuiApp(
       title: input.title,
       body: null,
       sourceUrl: null,
-      dueAt: parseDueInput(input.due, now()),
+      dueAt,
       via: "tui" as const,
     }
+    const idempotencySource =
+      dueAt === null ? { ...request, window: Math.floor(at.getTime() / (5 * 60 * 1000)) } : request
     state.busy = true
     try {
       const response = await deps.create({
         ...request,
-        idempotencyKey: signalsIdempotencyKey(request),
+        idempotencyKey: signalsIdempotencyKey(idempotencySource),
       })
       setStatus(`✓ Sent ${response.signal.id} to ${response.signal.toTarget}`, "success")
       state.index = 0
-      state.view = "teToca"
+      state.view = input.ask === "update" ? "updates" : "teToca"
       await load("refresh")
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error")
@@ -361,6 +374,11 @@ export function createSignalsTuiApp(
     const signal = selectedSignal()
     if (kind !== "compose" && !signal) {
       setStatus("Nothing selected", "error")
+      host.redraw()
+      return
+    }
+    if (kind !== "compose" && signal?.ask === "update") {
+      setStatus("Updates do not take responses", "error")
       host.redraw()
       return
     }
@@ -408,13 +426,13 @@ export function createSignalsTuiApp(
       prompt.step = 1
     } else if (prompt.step === 1) {
       const ask = (value || "do").toLowerCase()
-      if (!["do", "confirm", "object"].includes(ask)) {
-        setStatus("ask must be do, confirm or object", "error")
+      if (!["do", "confirm", "object", "update"].includes(ask)) {
+        setStatus("ask must be do, confirm, object or update", "error")
         host.redraw()
         return
       }
       prompt.draft.ask = ask
-      prompt.step = 2
+      prompt.step = ask === "update" ? 3 : 2
     } else if (prompt.step === 2) {
       try {
         parseDueInput(value || "48h", now())
@@ -436,7 +454,7 @@ export function createSignalsTuiApp(
       void create({
         to: draft.to,
         ask: draft.ask as SignalAsk,
-        due: draft.due,
+        due: draft.ask === "update" ? null : draft.due,
         title: value,
       })
       return
@@ -554,6 +572,10 @@ export function createSignalsTuiApp(
     }
     if (key.name === "enter" || (key.name === "char" && key.text === " ")) {
       state.detailOpen = !state.detailOpen
+      const signal = selectedSignal()
+      if (state.detailOpen && signal?.ask === "update" && !signal.viewerState.seen && deps.seen) {
+        void deps.seen(signal.id).catch(() => undefined)
+      }
       host.redraw()
       return true
     }
@@ -568,7 +590,13 @@ export function createSignalsTuiApp(
   function askInk(frame: Frame, ask: SignalAsk): number {
     const theme = frame.theme
     const base =
-      ask === "object" ? theme.destructive : ask === "confirm" ? theme.info : theme.warning
+      ask === "object"
+        ? theme.destructive
+        : ask === "confirm"
+          ? theme.info
+          : ask === "update"
+            ? theme.success
+            : theme.warning
     return frame.styles.style({ ...base, bold: true })
   }
 
@@ -577,6 +605,7 @@ export function createSignalsTuiApp(
     const inbox = state.inbox
     if (!inbox) return 0
     if (view === "teToca") return inbox.teToca.length
+    if (view === "updates") return (inbox.updates ?? []).length
     if (view === "abiertos") return inbox.abiertos.length
     if (view === "esperando") return inbox.esperando.length
     return inbox.deltaSinceCursor.length
@@ -604,7 +633,8 @@ export function createSignalsTuiApp(
       styles.style(theme.muted),
       rect,
     )
-    const counts = `Te toca ${inbox.teToca.length} · Abiertos ${inbox.abiertos.length} · Esperando ${inbox.esperando.length} · Delta ${inbox.deltaSinceCursor.length}`
+    const updatesCount = (inbox.updates ?? []).length
+    const counts = `Te toca ${inbox.teToca.length} · Updates ${updatesCount} · Abiertos ${inbox.abiertos.length} · Esperando ${inbox.esperando.length} · Delta ${inbox.deltaSinceCursor.length}`
     text(
       frame,
       rect.x + 1,
@@ -618,11 +648,15 @@ export function createSignalsTuiApp(
   function drawTabs(frame: Frame, rect: Rect): void {
     const styles = frame.styles
     const theme = frame.theme
+    const compact = rect.columns < 96
     let x = rect.x + 1
     const right = rect.x + rect.columns
     for (const entry of VIEWS) {
       const count = countOf(entry.view)
-      const label = ` ${entry.key} ${entry.label}${count > 0 ? ` ${count}` : ""} `
+      const name = compact ? entry.short : entry.label
+      const label = compact
+        ? `${entry.key}:${name}${count > 0 ? ` ${count}` : ""}`
+        : ` ${entry.key} ${name}${count > 0 ? ` ${count}` : ""} `
       const width = widthOf(label)
       if (x + width > right) return
       const active = state.view === entry.view
@@ -728,17 +762,22 @@ export function createSignalsTuiApp(
         active ? styles.style({ ...theme.highlight, bold: true }) : askInk(frame, signal.ask),
         rect,
       )
+      const isUpdate = signal.ask === "update" || signal.dueAt === null
+      const unreadDot =
+        isUpdate && !signal.viewerState.seen && !signal.viewerState.isAuthor ? "● " : ""
       const titleX = rect.x + 1 + badge.length
       text(
         frame,
         titleX,
         y,
-        truncate(signal.title, Math.max(4, rect.x + rect.columns - titleX - 1)),
+        truncate(`${unreadDot}${signal.title}`, Math.max(4, rect.x + rect.columns - titleX - 1)),
         active ? highlight : 0,
         rect,
       )
       if (rowHeight > 1) {
-        const meta = `@${signal.authorHandle} → ${signal.toTarget} · due ${formatWhen(signal.dueAt, zone, at)}`
+        const meta = isUpdate
+          ? `@${signal.authorHandle} → ${signal.toTarget} · sent ${formatWhen(signal.createdAt, zone, at)} · ${signal.counts.seen}/${signal.counts.total} vieron`
+          : `@${signal.authorHandle} → ${signal.toTarget} · due ${formatWhen(signal.dueAt!, zone, at)}`
         text(
           frame,
           rect.x + 2,
@@ -803,18 +842,26 @@ export function createSignalsTuiApp(
       }
       for (const part of wrap(value, Math.max(4, columns))) lines.push({ value: part, style })
     }
+    const isUpdate = signal.ask === "update" || signal.dueAt === null
     push(signal.title, styles.style({ ...theme.heading, bold: true }))
     push(
       `@${signal.authorHandle} (${signal.authorName}) → ${signal.toTarget}`,
       styles.style(theme.muted),
     )
-    push(`due ${formatWhen(signal.dueAt, zone, at)} · ${signal.scope}`, styles.style(theme.muted))
+    push(
+      isUpdate
+        ? `sent ${formatWhen(signal.createdAt, zone, at)} · ${signal.scope}`
+        : `due ${formatWhen(signal.dueAt!, zone, at)} · ${signal.scope}`,
+      styles.style(theme.muted),
+    )
     push(
       `${signal.ask} · ${signal.effectiveStatus} · v${signal.version} · ${signal.routingMode}`,
       styles.style(theme.info),
     )
     push(
-      `${signal.counts.confirmed}/${signal.counts.total} confirmaron · ${signal.counts.seen} vieron · ${signal.counts.pending} pendientes`,
+      isUpdate
+        ? `${signal.counts.seen}/${signal.counts.total} vieron`
+        : `${signal.counts.confirmed}/${signal.counts.total} confirmaron · ${signal.counts.seen} vieron · ${signal.counts.pending} pendientes`,
       styles.style(theme.muted),
     )
     if (signal.ownerHandle) {
@@ -840,7 +887,11 @@ export function createSignalsTuiApp(
       push("")
       push("participants", styles.style(theme.muted))
       for (const entry of detail.participants) {
-        push(`@${entry.handle} ${entry.status}${entry.seen ? " · visto" : ""}`)
+        push(
+          isUpdate
+            ? `@${entry.handle} ${entry.seen ? "visto" : "sin ver"}`
+            : `@${entry.handle} ${entry.status}${entry.seen ? " · visto" : ""}`,
+        )
       }
     }
     const events = [...detail.events].slice(-5).reverse()
@@ -955,9 +1006,16 @@ export function createSignalsTuiApp(
     text(frame, rect.x + 1, rect.y, hint, styles.style(theme.muted), rect)
   }
 
+  function composeProgress(prompt: Prompt): string {
+    const isUpdate = prompt.draft.ask === "update"
+    const total = isUpdate ? 3 : 4
+    const current = isUpdate && prompt.step === 3 ? 3 : prompt.step + 1
+    return `${current}/${total}`
+  }
+
   function promptHint(prompt: Prompt): string {
     if (prompt.kind === "compose") {
-      return `new signal ${prompt.step + 1}/4 · enter next · esc cancels`
+      return `new signal ${composeProgress(prompt)} · enter next · esc cancels`
     }
     return "enter submits · esc cancels"
   }
@@ -967,7 +1025,7 @@ export function createSignalsTuiApp(
     if (!prompt) return
     const styles = frame.styles
     const theme = frame.theme
-    const step = prompt.kind === "compose" ? `${prompt.step + 1}/4 · ` : ""
+    const step = prompt.kind === "compose" ? `${composeProgress(prompt)} · ` : ""
     const label = `${step}${prompt.label}`
     const labelRoom = Math.max(0, Math.floor((rect.columns - 4) * 0.45))
     const shown = truncate(label, labelRoom)

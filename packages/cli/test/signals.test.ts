@@ -21,6 +21,8 @@ import { createTestApp } from "tui"
 import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "../src/meeting-note"
 import { createSignalsTuiApp } from "../src/signals-tui"
 import {
+  formatDetail,
+  formatInbox,
   runSignals,
   isInteractiveTerminal,
   parseDueInput,
@@ -135,6 +137,7 @@ function inbox(overrides: Partial<SignalInboxResponse> = {}): SignalInboxRespons
   return {
     viewer,
     teToca: [],
+    updates: [],
     abiertos: [],
     esperando: [],
     cerradas: [],
@@ -1601,5 +1604,175 @@ describe("direct signal scopes", () => {
     const harnessed = tuiHarness({ viewer: crewViewer, members: [raillyMember] })
     await composeDirect(harnessed, "hack0", "Book the room")
     expect(harnessed.created[0]).toMatchObject({ toKind: "group", scope: "crew:hack0" })
+  })
+})
+
+describe("update signals CLI and TUI", () => {
+  const updateSummary: SignalSummary = {
+    ...confirmSignal,
+    id: "sig_upd001",
+    ask: "update",
+    title: "Production domain is live",
+    body: "Cutover happens Monday.",
+    dueAt: null,
+    counts: { total: 8, confirmed: 0, passed: 0, objected: 0, seen: 3, pending: 8 },
+    viewerState: {
+      seen: false,
+      myResponse: null,
+      isAuthor: false,
+      isOwner: false,
+      isInAudience: true,
+      needsAction: false,
+    },
+  }
+
+  test("send --ask update succeeds without --due and rejects --due", async () => {
+    const h = harness()
+    const ok = await h.run([
+      "send",
+      "--to",
+      "core",
+      "--ask",
+      "update",
+      "--title",
+      "New domain is active",
+    ])
+    expect(ok.code).toBe(0)
+    expect(h.create[0]).toMatchObject({
+      toKind: "group",
+      toTarget: "core",
+      scope: "core",
+      ask: "update",
+      title: "New domain is active",
+      dueAt: null,
+    })
+    expect(ok.out).toContain("no deadline")
+
+    await expect(
+      h.run([
+        "send",
+        "--to",
+        "core",
+        "--ask",
+        "update",
+        "--due",
+        "24h",
+        "--title",
+        "Should reject due",
+      ]),
+    ).rejects.toThrow("does not take --due")
+  })
+
+  test("formatInbox and formatDetail render UPDATES with seen receipts instead of due dates", () => {
+    const rendered = formatInbox(inbox({ updates: [updateSummary] }), NOW)
+    expect(rendered).toContain("Updates 1")
+    expect(rendered).toContain("UPDATES 1")
+    expect(rendered).toContain("Production domain is live")
+    expect(rendered).toContain("3/8 vieron · sin leer")
+    expect(rendered).not.toContain("due null")
+
+    const detail = formatDetail(
+      {
+        signal: updateSummary,
+        events: [event],
+        participants: [
+          {
+            handle: "railly",
+            displayName: "Railly Hugo",
+            status: "pending",
+            seen: true,
+            note: null,
+            at: null,
+            waUrl: null,
+          },
+          {
+            handle: "nacho",
+            displayName: "Ignacio Velasquez",
+            status: "pending",
+            seen: false,
+            note: null,
+            at: null,
+            waUrl: null,
+          },
+        ],
+        untrustedContent: true,
+      },
+      NOW,
+    )
+    expect(detail).toContain("3/8 vieron")
+    expect(detail).toContain("@railly (Railly Hugo) visto")
+    expect(detail).toContain("@nacho (Ignacio Velasquez) sin ver")
+    expect(detail).not.toContain("pending")
+  })
+
+  test("TUI tab 6 lists updates, blocks response hotkeys, and composes updates in 3 steps", async () => {
+    const created: SignalsCreateInput[] = []
+    const responded: SignalsRespondInput[] = []
+    const seenIds: string[] = []
+    const host = { redraw: (): void => {}, quit: () => {} }
+    const app = createSignalsTuiApp(
+      {
+        inbox: async () => inbox({ updates: [updateSummary] }),
+        respond: async (input) => {
+          responded.push(input)
+          return { signal: updateSummary, event, untrustedContent: true }
+        },
+        create: async (input) => {
+          created.push(input)
+          return {
+            signal: { ...updateSummary, id: "sig_newupd1", title: input.title },
+            waUrl: null,
+            untrustedContent: true,
+          }
+        },
+        detail: async () => detailOf(updateSummary),
+        seen: async (id) => {
+          seenIds.push(id)
+          return { ok: true, cursorSeq: 12 }
+        },
+        now,
+      },
+      host,
+    )
+    const screen = createTestApp({
+      view: app.view,
+      keys: app.keys,
+      columns: 100,
+      rows: 24,
+    })
+    host.redraw = () => screen.settle()
+    await app.load()
+    screen.press("6")
+    screen.settle()
+    expect(app.state.view).toBe("updates")
+    expect(screen.screen().join("\n")).toContain("Production domain is live")
+    expect(screen.screen().join("\n")).toContain("3/8 vieron")
+
+    screen.press("a")
+    screen.settle()
+    expect(responded).toHaveLength(0)
+    expect(app.state.status).toBe("Updates do not take responses")
+
+    screen.press("enter")
+    await settle()
+    expect(seenIds).toEqual(["sig_upd001"])
+
+    // Compose an update: skips the due step (3 steps total).
+    screen.press("n")
+    screen.type("core")
+    screen.press("enter")
+    screen.type("update")
+    screen.press("enter")
+    screen.type("Payment opens Monday")
+    screen.press("enter")
+    await settle()
+    expect(created[0]).toMatchObject({
+      toKind: "group",
+      toTarget: "core",
+      ask: "update",
+      dueAt: null,
+      title: "Payment opens Monday",
+      via: "tui",
+    })
   })
 })
