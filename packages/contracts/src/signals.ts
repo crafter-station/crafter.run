@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 export const SIGNAL_SCOPES = ["core", "crew:hack0", "crew:research"] as const
-export const SIGNAL_ASKS = ["do", "confirm", "object"] as const
+export const SIGNAL_ASKS = ["do", "confirm", "object", "update"] as const
 export const SIGNAL_STATUSES = ["open", "accepted", "done", "declined", "cancelled"] as const
 export const SIGNAL_EFFECTIVE_STATUSES = [
   "open",
@@ -35,6 +35,8 @@ export const SIGNAL_EMAIL_MODES = ["digest", "immediate", "off"] as const
 export const SIGNAL_NOTIFICATION_KINDS = [
   "direct_created",
   "multicast_created",
+  "update_created",
+  "update_digest",
   "rescue_24h",
   "deadline_6h",
   "author_alert",
@@ -139,7 +141,7 @@ export const signalSummarySchema = z.object({
   title: z.string().min(1).max(200),
   body: z.string().max(4000).nullable(),
   sourceUrl: signalHttpUrlSchema.nullable(),
-  dueAt: z.string().datetime(),
+  dueAt: z.string().datetime().nullable(),
   ownerHandle: signalHandleSchema.nullable(),
   ownerName: z.string().min(1).max(80).nullable(),
   leaseUntil: z.string().datetime().nullable(),
@@ -198,6 +200,7 @@ export const signalDeltaItemSchema = z.object({
 export const signalInboxResponseSchema = z.object({
   viewer: signalViewerSchema,
   teToca: z.array(signalSummarySchema),
+  updates: z.array(signalSummarySchema).default([]),
   abiertos: z.array(signalSummarySchema),
   esperando: z.array(signalSummarySchema),
   cerradas: z.array(signalSummarySchema),
@@ -210,17 +213,37 @@ export const signalMembersResponseSchema = z.object({
   members: z.array(signalMemberSchema),
 })
 
-export const createSignalRequestSchema = z.object({
-  toKind: signalToKindSchema,
-  toTarget: z.string().trim().min(1).max(64),
-  scope: signalScopeSchema.default("core"),
-  ask: signalAskSchema,
-  title: z.string().trim().min(2).max(200),
-  body: z.string().trim().max(4000).nullable().optional(),
-  sourceUrl: signalHttpUrlSchema.nullable().optional(),
-  dueAt: z.string().datetime(),
-  via: signalInputViaSchema.default("web"),
-})
+export const createSignalRequestSchema = z
+  .object({
+    toKind: signalToKindSchema,
+    toTarget: z.string().trim().min(1).max(64),
+    scope: signalScopeSchema.default("core"),
+    ask: signalAskSchema,
+    title: z.string().trim().min(2).max(200),
+    body: z.string().trim().max(4000).nullable().optional(),
+    sourceUrl: signalHttpUrlSchema.nullable().optional(),
+    dueAt: z.string().datetime().nullable().optional(),
+    via: signalInputViaSchema.default("web"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.ask === "update") {
+      if (value.dueAt !== undefined && value.dueAt !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["dueAt"],
+          message: "An update signal does not take a due date.",
+        })
+      }
+      return
+    }
+    if (!value.dueAt) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dueAt"],
+        message: "dueAt is required for action signals.",
+      })
+    }
+  })
 
 export const createSignalResponseSchema = z.object({
   signal: signalSummarySchema,

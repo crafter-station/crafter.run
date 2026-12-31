@@ -2,6 +2,7 @@ import { describe, expect, spyOn, test } from "bun:test"
 import { createDatabase } from "@crafter/db"
 import { PgDialect } from "drizzle-orm/pg-core"
 import {
+  createSignalRequestSchema,
   signalInboxResponseSchema,
   signalMemberSchema,
   signalSummarySchema,
@@ -1564,5 +1565,217 @@ describe("seen marks and the delta", () => {
       now,
     )
     expect(inbox.deltaSinceCursor.map((item) => item.seq)).toEqual([70])
+  })
+})
+
+describe("update signals", () => {
+  const updateSignal = fixture({
+    id: "sig_update001",
+    ask: "update",
+    toKind: "group",
+    toTarget: "core",
+    scope: "core",
+    audienceIds: ["u_nacho", "u_tarmeno"],
+    ownerId: null,
+    dueAt: null,
+    title: "Production domain is live",
+    body: "DNS propagated and HTTPS is ready.",
+    createdAt: inHours(-2),
+    updatedAt: inHours(-2),
+  })
+
+  test("createSignalRequestSchema requires no dueAt for update and requires dueAt for action asks", () => {
+    expect(
+      createSignalRequestSchema.safeParse({
+        toKind: "group",
+        toTarget: "core",
+        scope: "core",
+        ask: "update",
+        title: "Heads up for Core",
+      }).success,
+    ).toBe(true)
+    expect(
+      createSignalRequestSchema.safeParse({
+        toKind: "group",
+        toTarget: "core",
+        scope: "core",
+        ask: "update",
+        title: "Heads up for Core",
+        dueAt: null,
+      }).success,
+    ).toBe(true)
+    expect(
+      createSignalRequestSchema.safeParse({
+        toKind: "group",
+        toTarget: "core",
+        scope: "core",
+        ask: "update",
+        title: "Heads up for Core",
+        dueAt: inHours(24),
+      }).success,
+    ).toBe(false)
+    expect(
+      createSignalRequestSchema.safeParse({
+        toKind: "group",
+        toTarget: "core",
+        scope: "core",
+        ask: "confirm",
+        title: "Confirm attendance",
+      }).success,
+    ).toBe(false)
+  })
+
+  test("never expires and routes exclusively to updates until cancelled", () => {
+    const farFuture = new Date(now.getTime() + 365 * 24 * 3_600_000)
+    expect(computeEffectiveStatus(updateSignal, [], farFuture)).toBe("open")
+    expect(computeRoutingMode("group", "update")).toBe("multicast")
+    expect(computeRoutingMode("user", "update")).toBe("unicast")
+
+    const olderUpdate = fixture({
+      ...updateSignal,
+      id: "sig_update000",
+      title: "Older update",
+      createdAt: inHours(-10),
+      updatedAt: inHours(-10),
+    })
+    const cancelledUpdate = fixture({
+      ...updateSignal,
+      id: "sig_update002",
+      status: "cancelled",
+      title: "Retracted update",
+    })
+    const entries = [
+      { signal: olderUpdate, events: [] },
+      {
+        signal: updateSignal,
+        events: [
+          {
+            seq: 12,
+            signalId: updateSignal.id,
+            actorId: "u_nacho",
+            kind: "seen" as const,
+            via: "web" as const,
+            note: null,
+            metadata: null,
+            createdAt: inHours(-1),
+          },
+        ],
+      },
+      { signal: cancelledUpdate, events: [] },
+    ]
+
+    const recipient = projectInbox(
+      coreViewer("u_tarmeno"),
+      entries,
+      members,
+      "https://crafter.run",
+      now,
+    )
+    expect(recipient.updates.map((s) => s.id)).toEqual(["sig_update001", "sig_update000"])
+    expect(recipient.teToca).toEqual([])
+    expect(recipient.abiertos).toEqual([])
+    expect(recipient.esperando).toEqual([])
+    expect(recipient.cerradas.map((s) => s.id)).toEqual(["sig_update002"])
+    expect(recipient.updates[0]?.dueAt).toBeNull()
+    expect(recipient.updates[0]?.viewerState).toMatchObject({
+      seen: false,
+      myResponse: null,
+      needsAction: false,
+      isInAudience: true,
+    })
+    expect(recipient.updates[0]?.counts).toMatchObject({ total: 2, seen: 1 })
+
+    const author = projectInbox(
+      coreViewer("u_railly"),
+      entries,
+      members,
+      "https://crafter.run",
+      now,
+    )
+    expect(author.updates.map((s) => s.id)).toEqual(["sig_update001", "sig_update000"])
+    expect(author.esperando).toEqual([])
+    expect(author.teToca).toEqual([])
+
+    const parsed = signalInboxResponseSchema.parse({
+      viewer: {
+        handle: "tarmeno",
+        displayName: "Carlos Tarmeno",
+        role: "core",
+        scopes: ["core"],
+        timezone: "America/Lima",
+        hasPhone: false,
+        active: true,
+        phoneE164: null,
+        lastCursorSeq: 0,
+      },
+      ...recipient,
+      untrustedContent: true,
+    })
+    expect(parsed.updates).toHaveLength(2)
+  })
+
+  test("rejects every response action except author cancel", () => {
+    for (const action of ["ack", "pass", "take", "done", "object"] as const) {
+      const result = validateSignalTransition({
+        signal: updateSignal,
+        events: [],
+        actorId: "u_tarmeno",
+        action,
+        expectedVersion: 1,
+        now,
+        note: "note",
+      })
+      expect(result.ok, action).toBe(false)
+      if (!result.ok) expect(result.status, action).toBe(400)
+    }
+    const assignResult = validateSignalTransition({
+      signal: updateSignal,
+      events: [],
+      actorId: "u_railly",
+      action: "assign",
+      expectedVersion: 1,
+      now,
+      target: { clerkUserId: "u_nacho", handle: "nacho", active: true, scopes: ["core"] },
+    })
+    expect(assignResult.ok).toBe(false)
+    if (!assignResult.ok) expect(assignResult.status).toBe(400)
+
+    const outsiderCancel = validateSignalTransition({
+      signal: updateSignal,
+      events: [],
+      actorId: "u_tarmeno",
+      action: "cancel",
+      expectedVersion: 1,
+      now,
+    })
+    expect(outsiderCancel.ok).toBe(false)
+    if (!outsiderCancel.ok) expect(outsiderCancel.status).toBe(403)
+
+    const authorCancel = validateSignalTransition({
+      signal: updateSignal,
+      events: [],
+      actorId: "u_railly",
+      action: "cancel",
+      expectedVersion: 1,
+      now,
+    })
+    expect(authorCancel.ok).toBe(true)
+    if (authorCancel.ok) expect(authorCancel.patch).toEqual({ status: "cancelled" })
+  })
+
+  test("viewerSignalsQuery isolates update and action queries in SQL", () => {
+    const db = createDatabase("postgres://user:pass@localhost:5432/crafter")
+    const dialect = new PgDialect()
+    const viewer = { clerkUserId: "u_railly", scopes: ["core"] }
+    const actionSql = dialect.sqlToQuery(
+      viewerSignalsQuery(db, viewer, ["open", "accepted"], 200, "action").getSQL(),
+    )
+    const updateSql = dialect.sqlToQuery(
+      viewerSignalsQuery(db, viewer, ["open"], 50, "update").getSQL(),
+    )
+    expect(actionSql.params).toContain("update")
+    expect(actionSql.sql).toContain("<>")
+    expect(updateSql.params).toContain("update")
+    expect(updateSql.sql).toContain('"ask" =')
   })
 })

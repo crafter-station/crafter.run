@@ -20,6 +20,7 @@ export const OBJECT_WINDOW_TOLERANCE_MS = 30 * 60 * 1000
 export const MIN_OBJECT_DUE_MS = MIN_OBJECT_WINDOW_MS - OBJECT_WINDOW_TOLERANCE_MS
 export const MAX_INBOX_EVENTS = 30
 export const MAX_CLOSED_SIGNALS = 50
+export const MAX_UPDATE_SIGNALS = 50
 
 const terminalStatuses = new Set<SignalEffectiveStatus>(["done", "declined", "cancelled", "fixed"])
 const finalStatuses = new Set<SignalStatus>(["done", "declined", "cancelled"])
@@ -36,7 +37,7 @@ export type PolicySignal = {
   title: string
   body: string | null
   sourceUrl: string | null
-  dueAt: string
+  dueAt: string | null
   ownerId: string | null
   leaseUntil: string | null
   status: SignalStatus
@@ -79,6 +80,7 @@ export type SignalWithEvents = { signal: PolicySignal; events: readonly PolicyEv
 
 export type InboxProjection = {
   teToca: SignalSummary[]
+  updates: SignalSummary[]
   abiertos: SignalSummary[]
   esperando: SignalSummary[]
   cerradas: SignalSummary[]
@@ -129,6 +131,7 @@ export function computeEffectiveStatus(
   now: Date,
 ): SignalEffectiveStatus {
   if (finalStatuses.has(signal.status)) return signal.status
+  if (signal.ask === "update" || signal.dueAt === null) return signal.status
   const at = now.getTime()
   if (
     signal.ask === "object" &&
@@ -258,6 +261,7 @@ function needsViewerAction(
   const id = viewer.clerkUserId
   const isAuthor = id === signal.authorId
   const inAudience = signal.audienceIds.includes(id)
+  if (signal.ask === "update") return false
   if (isTerminalStatus(effectiveStatus) || effectiveStatus === "expired") return false
   if (signal.ask === "do") {
     if (signal.toKind === "user") return !isAuthor && signal.ownerId === id
@@ -332,7 +336,7 @@ export function projectSignalSummary(
     title: signal.title,
     body: signal.body,
     sourceUrl: signal.sourceUrl,
-    dueAt: new Date(signal.dueAt).toISOString(),
+    dueAt: signal.dueAt === null ? null : new Date(signal.dueAt).toISOString(),
     ownerHandle: signal.ownerId === null ? null : (owner?.handle ?? null),
     ownerName: signal.ownerId === null ? null : (owner?.displayName ?? null),
     leaseUntil: signal.leaseUntil === null ? null : new Date(signal.leaseUntil).toISOString(),
@@ -343,7 +347,10 @@ export function projectSignalSummary(
     counts: responseCounts(signal, events),
     viewerState: {
       seen: events.some((event) => event.actorId === id && event.kind === "seen"),
-      myResponse: signal.audienceIds.includes(id) ? participantStatus(id, events) : null,
+      myResponse:
+        signal.ask === "update" || !signal.audienceIds.includes(id)
+          ? null
+          : participantStatus(id, events),
       isAuthor: id === signal.authorId,
       isOwner: id === signal.ownerId,
       isInAudience: signal.audienceIds.includes(id),
@@ -362,9 +369,11 @@ export function projectSignalSummary(
 }
 
 /**
- * `teToca` are the signals that need this viewer now, `abiertos` are anycast work anyone could
- * take, `esperando` are the viewer's own signals still moving, `cerradas` are finished.
- */ export function projectInbox(
+ * `teToca` are the signals that need this viewer now, `updates` are zero-action announcements,
+ * `abiertos` are anycast work anyone could take, `esperando` are the viewer's own signals still
+ * moving, `cerradas` are finished.
+ */
+export function projectInbox(
   viewer: PolicyViewer,
   signalsWithEvents: readonly SignalWithEvents[],
   membersByClerkId: Readonly<Record<string, PolicyMember>>,
@@ -372,11 +381,13 @@ export function projectSignalSummary(
   now: Date = new Date(),
 ): InboxProjection {
   const teToca: SignalSummary[] = []
+  const updates: SignalSummary[] = []
   const abiertos: SignalSummary[] = []
   const esperando: SignalSummary[] = []
   const cerradas: SignalSummary[] = []
   const empty: InboxProjection = {
     teToca,
+    updates,
     abiertos,
     esperando,
     cerradas,
@@ -394,6 +405,10 @@ export function projectSignalSummary(
       cerradas.push(summary)
       continue
     }
+    if (signal.ask === "update") {
+      updates.push(summary)
+      continue
+    }
     const openAnycast =
       signal.ask === "do" &&
       signal.toKind === "group" &&
@@ -405,7 +420,8 @@ export function projectSignalSummary(
     if (signal.authorId === id) esperando.push(summary)
   }
 
-  const byDue = (a: SignalSummary, b: SignalSummary) => a.dueAt.localeCompare(b.dueAt)
+  const byDue = (a: SignalSummary, b: SignalSummary) => (a.dueAt ?? "").localeCompare(b.dueAt ?? "")
+  const byCreated = (a: SignalSummary, b: SignalSummary) => b.createdAt.localeCompare(a.createdAt)
   const byUpdated = (a: SignalSummary, b: SignalSummary) => b.updatedAt.localeCompare(a.updatedAt)
 
   const deltaSinceCursor: SignalDeltaItem[] = []
@@ -437,6 +453,7 @@ export function projectSignalSummary(
 
   return {
     teToca: teToca.sort(byDue),
+    updates: updates.sort(byCreated).slice(0, MAX_UPDATE_SIGNALS),
     abiertos: abiertos.sort(byUpdated),
     esperando: esperando.sort(byDue),
     cerradas: cerradas.sort(byUpdated).slice(0, MAX_CLOSED_SIGNALS),
@@ -585,7 +602,13 @@ export function validateSignalTransition(input: SignalTransitionInput): SignalTr
         return { ok: true, patch: complete ? { status: "done" } : {}, event: event("pass", note) }
       }
       if (signal.ask !== "do")
-        return fail(400, "invalid_transition", "An object signal cannot be passed.")
+        return fail(
+          400,
+          "invalid_transition",
+          signal.ask === "update"
+            ? "An update signal does not take responses."
+            : "An object signal cannot be passed.",
+        )
       if (signal.toKind === "user") {
         if (signal.ownerId !== actorId)
           return fail(403, "forbidden", "Only the current assignee can pass on this signal.")
@@ -651,7 +674,7 @@ export function validateSignalTransition(input: SignalTransitionInput): SignalTr
     case "object": {
       if (signal.ask !== "object")
         return fail(400, "invalid_transition", "Only an object signal accepts objections.")
-      if (now.getTime() > time(signal.dueAt))
+      if (signal.dueAt === null || now.getTime() > time(signal.dueAt))
         return fail(400, "invalid_transition", "The objection window already closed.")
       if (!inAudience) return fail(403, "forbidden", "Only the audience can object.")
       if (!note) return fail(400, "note_required", "Explain why you object.")

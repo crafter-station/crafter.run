@@ -274,6 +274,13 @@
       "when": 1798680000000,
       "tag": "0038_launch_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798750000000,
+      "tag": "0039_signals_updates",
+      "breakpoints": true
     }
   ]
 }

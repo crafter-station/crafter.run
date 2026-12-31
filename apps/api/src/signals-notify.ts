@@ -34,6 +34,8 @@ import {
 export const DIRECT_RESCUE_MS = 24 * 60 * 60 * 1000
 /** The last nudge a multicast signal sends before its objection window closes. */
 export const DEADLINE_WINDOW_MS = 6 * 60 * 60 * 1000
+/** Unread updates older than a week no longer trigger a morning digest on their own. */
+export const UPDATE_DIGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 /** Digest hour in the member's own time zone. */
 export const DIGEST_HOUR = 9
 /** A response that means the owner is already moving, so a rescue would be noise. */
@@ -285,13 +287,19 @@ export function buildPushPayload(params: {
   body: string
   tag: string
   hidePreview: boolean
+  hiddenBody?: string
 }): PushPayload {
   const url =
     params.signalId === ""
       ? "/es/signals"
       : `/es/signals?signal=${encodeURIComponent(params.signalId)}`
   if (params.hidePreview)
-    return { title: "Crafter Signals", body: "Tienes una señal pendiente.", url, tag: params.tag }
+    return {
+      title: "Crafter Signals",
+      body: params.hiddenBody ?? "Tienes una señal pendiente.",
+      url,
+      tag: params.tag,
+    }
   return { title: params.title, body: params.body, url, tag: params.tag }
 }
 
@@ -314,7 +322,8 @@ function preferencesUrl(webOrigin: string): string {
   return `${webOrigin}/es/signals`
 }
 
-function formatDue(dueAt: string, timezone: string): string {
+function formatDue(dueAt: string | null, timezone: string): string {
+  if (!dueAt) return ""
   const date = new Date(dueAt)
   if (Number.isNaN(date.getTime())) return ""
   try {
@@ -406,12 +415,36 @@ export function renderDigestEmail(params: {
   timezone: string
   teToca: readonly SignalSummary[]
   overdueWaiting: readonly SignalSummary[]
+  updates?: readonly SignalSummary[]
   webOrigin: string
 }): { subject: string; html: string; text: string } {
-  const total = params.teToca.length + params.overdueWaiting.length
+  const updates = params.updates ?? []
+  const actionTotal = params.teToca.length + params.overdueWaiting.length
+  const updateTotal = updates.length
   const subject =
-    total === 1 ? "Hoy tienes 1 señal pendiente" : `Hoy tienes ${total} señales pendientes`
+    actionTotal > 0 && updateTotal > 0
+      ? `Hoy: ${actionTotal === 1 ? "1 señal pendiente" : `${actionTotal} señales pendientes`} y ${updateTotal === 1 ? "1 update" : `${updateTotal} updates`}`
+      : actionTotal === 0 && updateTotal > 0
+        ? updateTotal === 1
+          ? "Hoy tienes 1 update del equipo"
+          : `Hoy tienes ${updateTotal} updates del equipo`
+        : actionTotal === 1
+          ? "Hoy tienes 1 señal pendiente"
+          : `Hoy tienes ${actionTotal} señales pendientes`
   const blocks: string[] = []
+  if (updates.length > 0)
+    blocks.push(
+      emailSection(
+        "Updates",
+        updates.map((summary) => {
+          const snippet = (summary.body ?? "").replace(/\s+/g, " ").trim()
+          const detail = snippet
+            ? `De ${summary.authorName} · ${snippet.length > 120 ? `${snippet.slice(0, 117)}...` : snippet}`
+            : `De ${summary.authorName} · solo informativo`
+          return emailSignalItem(summary, params.webOrigin, detail)
+        }),
+      ),
+    )
   if (params.teToca.length > 0)
     blocks.push(
       emailSection(
@@ -420,7 +453,9 @@ export function renderDigestEmail(params: {
           emailSignalItem(
             summary,
             params.webOrigin,
-            `De ${summary.authorName}, vence el ${formatDue(summary.dueAt, params.timezone)}`,
+            summary.dueAt
+              ? `De ${summary.authorName}, vence el ${formatDue(summary.dueAt, params.timezone)}`
+              : `De ${summary.authorName}`,
           ),
         ),
       ),
@@ -440,20 +475,43 @@ export function renderDigestEmail(params: {
     )
   blocks.push(emailButton("Abrir Crafter Signals", preferencesUrl(params.webOrigin)))
 
+  const preheader =
+    actionTotal > 0 && updateTotal > 0
+      ? `${actionTotal} señales pendientes y ${updateTotal} updates en Crafter Signals`
+      : actionTotal === 0 && updateTotal > 0
+        ? `${updateTotal} ${updateTotal === 1 ? "update del equipo" : "updates del equipo"} en Crafter Signals`
+        : `${actionTotal} señales pendientes en Crafter Signals`
+  const intro =
+    actionTotal === 0 && updateTotal > 0
+      ? "Este es tu resumen del día con las últimas novedades del equipo (sin acción requerida)."
+      : updateTotal > 0
+        ? "Este es tu resumen del día: novedades del equipo, lo que te toca y lo que sigue esperando respuesta."
+        : "Este es tu resumen del día: lo que te toca a ti y lo que sigue esperando respuesta."
+
   const html = emailDocument({
-    preheader: `${total} señales pendientes en Crafter Signals`,
+    preheader,
     title: `Hola, ${params.displayName}`,
-    intro: "Este es tu resumen del día: lo que te toca a ti y lo que sigue esperando respuesta.",
+    intro,
     blocks: blocks.join(""),
     footer: emailFooter(params.webOrigin),
   })
 
   const lines: string[] = [`Hola, ${params.displayName}`, "", "Este es tu resumen del día."]
+  if (updates.length > 0) {
+    lines.push("", "Updates:")
+    for (const summary of updates) {
+      const snippet = (summary.body ?? "").replace(/\s+/g, " ").trim()
+      lines.push(
+        `- ${summary.title} (de ${summary.authorName}, solo informativo${snippet ? `: ${snippet.length > 120 ? `${snippet.slice(0, 117)}...` : snippet}` : ""})`,
+        `  ${signalUrl(params.webOrigin, summary.id)}`,
+      )
+    }
+  }
   if (params.teToca.length > 0) {
     lines.push("", "Te toca:")
     for (const summary of params.teToca)
       lines.push(
-        `- ${summary.title} (de ${summary.authorName}, vence el ${formatDue(summary.dueAt, params.timezone)})`,
+        `- ${summary.title} (de ${summary.authorName}${summary.dueAt ? `, vence el ${formatDue(summary.dueAt, params.timezone)}` : ""})`,
         `  ${signalUrl(params.webOrigin, summary.id)}`,
       )
   }
@@ -486,6 +544,13 @@ function alertCopy(kind: SignalNotificationKind, actor: string | null, title: st
         subject: `Nueva señal: ${title}`,
         heading: "Nueva señal para el equipo",
         lead: `${actor ?? "Alguien"} abrió esta señal para el equipo.`,
+      }
+    case "update_created":
+    case "update_digest":
+      return {
+        subject: `Update: ${title}`,
+        heading: "Nuevo update del equipo",
+        lead: `${actor ?? "Alguien"} compartió esta novedad (no requiere respuesta).`,
       }
     case "rescue_24h":
       return {
@@ -910,6 +975,7 @@ function notifyContext(
 function pushBody(summary: SignalSummary, kind: SignalNotificationKind): string {
   const snippet = (summary.body ?? "").replace(/\s+/g, " ").trim()
   if (snippet) return snippet.length > 140 ? `${snippet.slice(0, 137)}...` : snippet
+  if (kind === "update_created") return `Update de ${summary.authorName}.`
   if (kind === "deadline_6h") return "El plazo se cierra pronto."
   if (kind === "rescue_24h") return "Sigue sin respuesta."
   if (kind === "author_alert") return "Tu señal se movió."
@@ -984,6 +1050,7 @@ async function pushMember(
     body: pushBody(params.summary, params.kind),
     tag: `signals-${params.kind}-${params.signal.id}`,
     hidePreview: member.hidePushPreview,
+    hiddenBody: params.kind === "update_created" ? "Tienes un nuevo update del equipo." : undefined,
   })
   return deliverPush(
     ctx,
@@ -1052,7 +1119,8 @@ export async function notifyOnSignalCreated(
   if (signal.toKind === "group" && signal.ask === "do") return emptyOutcome()
 
   const direct = signal.toKind === "user" && signal.ask === "do"
-  const kind: SignalNotificationKind = direct ? "direct_created" : "multicast_created"
+  const kind: SignalNotificationKind =
+    signal.ask === "update" ? "update_created" : direct ? "direct_created" : "multicast_created"
   const recipients = direct
     ? signal.ownerId === null
       ? []
@@ -1157,6 +1225,22 @@ export async function notifyOnSignalResponded(
 
 // MARK: scheduled dispatch
 
+/** Unread recent updates that have not already been emailed to this member. */
+export function selectDigestUpdates(
+  updates: readonly SignalSummary[],
+  recipientId: string,
+  emailedUpdateKeys: ReadonlySet<string>,
+  now: Date,
+): SignalSummary[] {
+  return updates.filter(
+    (summary) =>
+      !summary.viewerState.isAuthor &&
+      !summary.viewerState.seen &&
+      now.getTime() - new Date(summary.createdAt).getTime() <= UPDATE_DIGEST_WINDOW_MS &&
+      !emailedUpdateKeys.has(`${summary.id}|${recipientId}`),
+  )
+}
+
 /**
  * One cron pass covers the four scheduled messages: the 09:00 digest, the 24 hour rescue, the 6 hour
  * deadline nudge and the author alert on an expired signal. Every channel is deduplicated.
@@ -1248,6 +1332,12 @@ export async function dispatchScheduledNotifications(
     pushRemoved: 0,
   }
 
+  const emailedUpdateKeys = new Set<string>()
+  for (const row of logRows) {
+    if (row.channel === "email" && (row.kind === "update_created" || row.kind === "update_digest"))
+      emailedUpdateKeys.add(`${row.signalId}|${row.recipientId}`)
+  }
+
   // 1. The 09:00 local digest.
   for (const row of memberRows) {
     if (!row.active) continue
@@ -1261,9 +1351,18 @@ export async function dispatchScheduledNotifications(
     const teToca = projection.teToca
     const overdueWaiting = projection.esperando.filter(
       (summary) =>
-        summary.effectiveStatus !== "expired" && new Date(summary.dueAt).getTime() < now.getTime(),
+        summary.dueAt !== null &&
+        summary.effectiveStatus !== "expired" &&
+        new Date(summary.dueAt).getTime() < now.getTime(),
     )
-    if (teToca.length === 0 && overdueWaiting.length === 0) continue
+    const candidateUpdates = selectDigestUpdates(
+      projection.updates,
+      member.clerkUserId,
+      emailedUpdateKeys,
+      now,
+    )
+    if (teToca.length === 0 && overdueWaiting.length === 0 && candidateUpdates.length === 0)
+      continue
     if (dryRun) {
       counts.digestsSent += 1
       continue
@@ -1280,11 +1379,34 @@ export async function dispatchScheduledNotifications(
       .returning({ clerkUserId: teamMemberships.clerkUserId })
     // Another worker already sent today's digest for this member.
     if (!claimed) continue
+    const claimedUpdates: SignalSummary[] = []
+    for (const summary of candidateUpdates) {
+      const ok = await ctx.runtime.tracker.claim({
+        signalId: summary.id,
+        recipientId: member.clerkUserId,
+        kind: "update_digest",
+        channel: "email",
+      })
+      if (ok) claimedUpdates.push(summary)
+    }
+    if (teToca.length === 0 && overdueWaiting.length === 0 && claimedUpdates.length === 0) {
+      await db
+        .update(teamMemberships)
+        .set({ lastDigestDate: member.lastDigestDate })
+        .where(
+          and(
+            eq(teamMemberships.clerkUserId, member.clerkUserId),
+            sql`"last_digest_date" = ${dateKey}`,
+          ),
+        )
+      continue
+    }
     const rendered = renderDigestEmail({
       displayName: member.displayName,
       timezone: member.timezone,
       teToca,
       overdueWaiting,
+      updates: claimedUpdates,
       webOrigin,
     })
     const outcome = await runtime
@@ -1295,7 +1417,15 @@ export async function dispatchScheduledNotifications(
       })
       .catch(() => ({ sent: false, reason: "failed" as const }))
     if (!outcome.sent) {
-      // Mail never left, so the day stays open for a retry on the next pass.
+      // Mail never left, so the day and update slots stay open for a retry on the next pass.
+      for (const summary of claimedUpdates) {
+        await ctx.runtime.tracker.release({
+          signalId: summary.id,
+          recipientId: member.clerkUserId,
+          kind: "update_digest",
+          channel: "email",
+        })
+      }
       await db
         .update(teamMemberships)
         .set({ lastDigestDate: member.lastDigestDate })
@@ -1345,7 +1475,11 @@ export async function dispatchScheduledNotifications(
     }
 
     // 3. The last nudge before a decision window closes.
-    if (signal.status === "open" && (signal.ask === "confirm" || signal.ask === "object")) {
+    if (
+      signal.status === "open" &&
+      signal.dueAt !== null &&
+      (signal.ask === "confirm" || signal.ask === "object")
+    ) {
       const remaining = new Date(signal.dueAt).getTime() - now.getTime()
       if (remaining > 0 && remaining <= DEADLINE_WINDOW_MS) {
         for (const member of audienceMembers) {

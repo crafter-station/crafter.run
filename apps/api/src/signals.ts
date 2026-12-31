@@ -31,7 +31,7 @@ import {
   signals,
   teamMemberships,
 } from "@crafter/db/schema"
-import { and, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm"
 
 import {
   buildPushPayload,
@@ -45,6 +45,7 @@ import {
 } from "./signals-notify"
 import { RepositoryUnavailableError } from "./ships"
 import {
+  MAX_UPDATE_SIGNALS,
   MIN_OBJECT_DUE_MS,
   buildWaUrl,
   canSeeSignal,
@@ -682,17 +683,19 @@ export function viewerSignalsQuery(
   viewer: Pick<SignalViewerRecord, "clerkUserId" | "scopes">,
   statuses: readonly SignalStatus[],
   limit: number,
+  askFilter?: "action" | "update",
 ) {
+  const conditions = [
+    inArray(signals.scope, allowedSignalScopes(viewer)),
+    inArray(signals.status, [...statuses]),
+    sql`(${signals.authorId} = ${viewer.clerkUserId} or ${signals.ownerId} = ${viewer.clerkUserId} or ${signals.audienceIds} @> ${JSON.stringify([viewer.clerkUserId])}::jsonb)`,
+  ]
+  if (askFilter === "update") conditions.push(eq(signals.ask, "update"))
+  else if (askFilter === "action") conditions.push(ne(signals.ask, "update"))
   return db
     .select()
     .from(signals)
-    .where(
-      and(
-        inArray(signals.scope, allowedSignalScopes(viewer)),
-        inArray(signals.status, [...statuses]),
-        sql`(${signals.authorId} = ${viewer.clerkUserId} or ${signals.ownerId} = ${viewer.clerkUserId} or ${signals.audienceIds} @> ${JSON.stringify([viewer.clerkUserId])}::jsonb)`,
-      ),
-    )
+    .where(and(...conditions))
     .orderBy(desc(signals.createdAt))
     .limit(limit)
 }
@@ -753,6 +756,7 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
     return {
       viewer: viewerView,
       teToca: [],
+      updates: [],
       abiertos: [],
       esperando: [],
       cerradas: [],
@@ -763,7 +767,8 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
 
   const rows = (
     await Promise.all([
-      viewerSignalsQuery(db, viewer, openSignalStatuses, MAX_OPEN_INBOX_SIGNALS),
+      viewerSignalsQuery(db, viewer, openSignalStatuses, MAX_OPEN_INBOX_SIGNALS, "action"),
+      viewerSignalsQuery(db, viewer, ["open"], MAX_UPDATE_SIGNALS, "update"),
       viewerSignalsQuery(db, viewer, closedSignalStatuses, MAX_CLOSED_INBOX_SIGNALS),
     ])
   ).flat()
@@ -1004,15 +1009,28 @@ export async function createSignal(
 ): Promise<{ signal: SignalSummary; waUrl: string | null }> {
   const db = getDb()
   const now = new Date()
-  const dueAt = new Date(input.dueAt)
-  if (Number.isNaN(dueAt.getTime()) || dueAt.getTime() <= now.getTime())
-    throw new SignalRequestError(400, "invalid_due_at", "dueAt must be in the future.")
-  if (input.ask === "object" && dueAt.getTime() - now.getTime() < MIN_OBJECT_DUE_MS)
-    throw new SignalRequestError(
-      400,
-      "object_window_too_short",
-      "An objection window needs at least 48 hours.",
-    )
+  let dueAtIso: string | null = null
+  if (input.ask === "update") {
+    if (input.dueAt !== undefined && input.dueAt !== null)
+      throw new SignalRequestError(
+        400,
+        "invalid_due_at",
+        "An update signal does not take a due date.",
+      )
+  } else {
+    if (!input.dueAt)
+      throw new SignalRequestError(400, "invalid_due_at", "dueAt is required for action signals.")
+    const dueAt = new Date(input.dueAt)
+    if (Number.isNaN(dueAt.getTime()) || dueAt.getTime() <= now.getTime())
+      throw new SignalRequestError(400, "invalid_due_at", "dueAt must be in the future.")
+    if (input.ask === "object" && dueAt.getTime() - now.getTime() < MIN_OBJECT_DUE_MS)
+      throw new SignalRequestError(
+        400,
+        "object_window_too_short",
+        "An objection window needs at least 48 hours.",
+      )
+    dueAtIso = dueAt.toISOString()
+  }
   if (!hasScope(viewer.scopes, input.scope))
     throw new SignalRequestError(403, "forbidden", "You cannot create a signal in that scope.")
   // Meeting notes are Core-only, so a link to them must not travel in a wider signal.
@@ -1045,7 +1063,7 @@ export async function createSignal(
         title: input.title,
         body: input.body ?? null,
         sourceUrl: input.sourceUrl ?? null,
-        dueAt: dueAt.toISOString(),
+        dueAt: dueAtIso,
         ownerId: audience.ownerId,
         status: "open",
         idempotencyKey,
