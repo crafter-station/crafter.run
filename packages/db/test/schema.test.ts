@@ -5,6 +5,7 @@ import {
   hotReloadPrints,
   hotReloadTourVotes,
   launchEvents,
+  launchSettings,
   launchSignals,
   launchSyncRuns,
   launches,
@@ -181,4 +182,15 @@ test("Crafter Launches tables enforce status, URL, dedup and cascade invariants"
       "launch_sync_runs_source_check",
     ]),
   )
+
+  const settingsConfig = getTableConfig(launchSettings)
+  expect(settingsConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "launch_settings_singleton_check",
+      "launch_settings_teaser_days_check",
+      "launch_settings_version_check",
+    ]),
+  )
+  expect(launchSettings.defaultTeaserDays.default).toBe(5)
+  expect(launchSettings.version.default).toBe(1)
 })

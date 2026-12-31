@@ -45,6 +45,8 @@ import {
   signalLaunchDetailResponseSchema,
   signalLaunchListResponseSchema,
   signalLaunchMutationResponseSchema,
+  signalLaunchSettingsMutationResponseSchema,
+  signalLaunchSettingsResponseSchema,
   signalMeetingDetailResponseSchema,
   signalMeetingSlugSchema,
   signalMeetingsListResponseSchema,
@@ -58,6 +60,7 @@ import {
   updateShipDraftRequestSchema,
   updatePublishedShipRequestSchema,
   updateSignalLaunchRequestSchema,
+  updateSignalLaunchSettingsRequestSchema,
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
   upsertSignalAssetRequestSchema,
@@ -105,6 +108,7 @@ import {
   createSignalLaunch,
   dropSignalLaunch,
   getSignalLaunch,
+  getSignalLaunchSettings,
   linkSignalLaunchShip,
   listLaunchSyncRuns,
   listPublicLaunches,
@@ -114,6 +118,7 @@ import {
   restoreSignalLaunch,
   syncSignalLaunches,
   updateSignalLaunch,
+  updateSignalLaunchSettings,
 } from "./launches"
 import {
   createSignalAsset,
@@ -2102,6 +2107,68 @@ app.post(
       dryRun,
     })
     return Response.json(launchSyncResponseSchema.parse(result))
+  },
+)
+
+app.get(
+  "/v1/signals/launches/settings",
+  {
+    responses: {
+      200: signalLaunchSettingsResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "getSignalLaunchSettings",
+      summary: "Global launch defaults shared between Signals and LaunchCard",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchSettingsResponseSchema.parse(await getSignalLaunchSettings(identity.viewer)),
+    )
+  },
+)
+
+app.patch(
+  "/v1/signals/launches/settings",
+  {
+    body: updateSignalLaunchSettingsRequestSchema,
+    responses: {
+      200: signalLaunchSettingsMutationResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "updateSignalLaunchSettings",
+      summary: "Update global launch defaults and notify LaunchCard to refresh",
+      tags: ["Launches"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    return Response.json(
+      signalLaunchSettingsMutationResponseSchema.parse(
+        await updateSignalLaunchSettings(identity.viewer, input),
+      ),
+    )
   },
 )
 

@@ -6,13 +6,24 @@ const DEFAULT_ALLOWED_ORIGIN = "https://launchcard.crafter.run"
 const PURGE_ATTEMPT_TIMEOUT_MS = 1800
 const PURGE_RETRY_DELAY_MS = 200
 
-export type LaunchPurgePayload = {
-  event: "launches.changed"
-  id: string
-  slug: string
-  status: LaunchStatus
-  updatedAt: string
-}
+export type LaunchPurgePayload =
+  | {
+      event: "launches.changed"
+      id: string
+      slug: string
+      status: LaunchStatus
+      updatedAt: string
+    }
+  | {
+      event: "launches.changed"
+      scope: "settings"
+      defaultTeaserDays: number
+      updatedAt: string
+    }
+
+export type LaunchPurgeInput =
+  | Omit<Extract<LaunchPurgePayload, { id: string }>, "event">
+  | Omit<Extract<LaunchPurgePayload, { scope: "settings" }>, "event">
 
 export type LaunchPurgeResult = {
   attempted: boolean
@@ -70,7 +81,7 @@ export function verifyPurgeSignature(input: {
  * mid-request. Never throws: a LaunchCard outage must never break a Crafter Signals mutation.
  */
 export async function notifyLaunchCardPurge(
-  payload: Omit<LaunchPurgePayload, "event">,
+  payload: LaunchPurgeInput,
   options: {
     url?: string
     secret?: string

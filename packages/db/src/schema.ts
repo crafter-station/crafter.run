@@ -1243,3 +1243,21 @@ export const launchSyncRuns = pgTable(
     check("launch_sync_runs_error_check", sql`coalesce(char_length(${table.error}), 0) <= 500`),
   ],
 )
+
+export const launchSettings = pgTable(
+  "launch_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    defaultTeaserDays: integer("default_teaser_days").default(5).notNull(),
+    version: integer("version").default(1).notNull(),
+    updatedBy: text("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check("launch_settings_singleton_check", sql`${table.id} = 1`),
+    check("launch_settings_teaser_days_check", sql`${table.defaultTeaserDays} between 0 and 60`),
+    check("launch_settings_version_check", sql`${table.version} >= 1`),
+  ],
+)

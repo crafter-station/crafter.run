@@ -8,9 +8,10 @@ import {
 } from "./signals"
 
 export const PUBLIC_LAUNCHES_SCHEMA_VERSION = 1 as const
-export const LAUNCH_DEFAULT_TEASER_DAYS = 3
+export const LAUNCH_DEFAULT_TEASER_DAYS = 5
 export const LAUNCH_LIVE_HOURS = 24 as const
 export const LAUNCH_DEFAULT_RECAP_HOURS = 24
+export const LAUNCH_RESERVED_SLUGS = ["sync", "cron", "settings"] as const
 
 export const LAUNCH_STATUSES = ["draft", "published", "paused", "dropped"] as const
 export const LAUNCH_ORIGINS = ["manual", "cli", "luma", "launchcard"] as const
@@ -75,6 +76,22 @@ export const launchSlugSchema = z
   .min(2)
   .max(60)
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens")
+
+export const writableLaunchSlugSchema = launchSlugSchema.refine(
+  (value) => !(LAUNCH_RESERVED_SLUGS as readonly string[]).includes(value),
+  "This launch slug is reserved",
+)
+
+export const launchVersionSchema = z.number().int().min(1).max(2_147_483_647)
+
+export const launchTeaserDaysSchema = z.number().int().min(0).max(60)
+
+export const launchSettingsSchema = z.object({
+  defaultTeaserDays: launchTeaserDaysSchema,
+  version: launchVersionSchema,
+  updatedAt: z.string().datetime(),
+  updatedBy: z.string().max(80).nullable(),
+})
 
 export const launchDateSchema = z
   .string()
@@ -279,6 +296,7 @@ export const signalLaunchEventSchema = z.object({
 
 export const signalLaunchListResponseSchema = z.object({
   launches: z.array(signalLaunchSummarySchema),
+  settings: launchSettingsSchema.optional(),
   canEdit: z.boolean(),
   untrustedContent: z.literal(true),
 })
@@ -287,7 +305,32 @@ export const signalLaunchDetailResponseSchema = z.object({
   launch: signalLaunchSummarySchema,
   events: z.array(signalLaunchEventSchema),
   relatedSignals: z.array(signalSummarySchema),
+  settings: launchSettingsSchema.optional(),
   canEdit: z.boolean(),
+  untrustedContent: z.literal(true),
+})
+
+export const signalLaunchSettingsResponseSchema = z.object({
+  settings: launchSettingsSchema,
+  canEdit: z.boolean(),
+  untrustedContent: z.literal(true),
+})
+
+export const updateSignalLaunchSettingsRequestSchema = z.object({
+  expectedVersion: launchVersionSchema,
+  defaultTeaserDays: launchTeaserDaysSchema,
+  via: signalInputViaSchema.default("web"),
+})
+
+export const signalLaunchSettingsMutationResponseSchema = z.object({
+  settings: launchSettingsSchema,
+  purge: z
+    .object({
+      attempted: z.boolean(),
+      delivered: z.boolean(),
+      status: z.number().int().nullable(),
+    })
+    .nullable(),
   untrustedContent: z.literal(true),
 })
 
@@ -316,7 +359,7 @@ const nullableSchema = <T extends z.ZodTypeAny>(schema: T) =>
   z.union([schema, z.literal("").transform(() => null), z.null()]).optional()
 
 export const createSignalLaunchRequestSchema = z.object({
-  slug: launchSlugSchema,
+  slug: writableLaunchSlugSchema,
   name: z.string().trim().min(1).max(80),
   targetDate: nullableSchema(launchDateSchema),
   eventAt: nullableSchema(z.string().datetime()),
@@ -342,8 +385,8 @@ export const createSignalLaunchRequestSchema = z.object({
 })
 
 export const updateSignalLaunchRequestSchema = z.object({
-  expectedVersion: z.number().int().positive(),
-  slug: launchSlugSchema.optional(),
+  expectedVersion: launchVersionSchema,
+  slug: writableLaunchSlugSchema.optional(),
   name: z.string().trim().min(1).max(80).optional(),
   targetDate: nullableSchema(launchDateSchema),
   eventAt: nullableSchema(z.string().datetime()),
@@ -369,18 +412,18 @@ export const updateSignalLaunchRequestSchema = z.object({
 })
 
 export const launchVersionActionRequestSchema = z.object({
-  expectedVersion: z.number().int().positive(),
+  expectedVersion: launchVersionSchema,
   via: signalInputViaSchema.default("web"),
 })
 
 export const dropSignalLaunchRequestSchema = z.object({
-  expectedVersion: z.number().int().positive(),
+  expectedVersion: launchVersionSchema,
   reason: z.string().trim().min(3).max(500),
   via: signalInputViaSchema.default("web"),
 })
 
 export const linkSignalLaunchShipRequestSchema = z.object({
-  expectedVersion: z.number().int().positive(),
+  expectedVersion: launchVersionSchema,
   shipSlug: nullableSchema(
     z
       .string()
@@ -435,6 +478,14 @@ export type SignalLaunchEvent = z.infer<typeof signalLaunchEventSchema>
 export type SignalLaunchListResponse = z.infer<typeof signalLaunchListResponseSchema>
 export type SignalLaunchDetailResponse = z.infer<typeof signalLaunchDetailResponseSchema>
 export type SignalLaunchMutationResponse = z.infer<typeof signalLaunchMutationResponseSchema>
+export type LaunchSettings = z.infer<typeof launchSettingsSchema>
+export type SignalLaunchSettingsResponse = z.infer<typeof signalLaunchSettingsResponseSchema>
+export type UpdateSignalLaunchSettingsRequest = z.infer<
+  typeof updateSignalLaunchSettingsRequestSchema
+>
+export type SignalLaunchSettingsMutationResponse = z.infer<
+  typeof signalLaunchSettingsMutationResponseSchema
+>
 export type CreateSignalLaunchRequest = z.infer<typeof createSignalLaunchRequestSchema>
 export type UpdateSignalLaunchRequest = z.infer<typeof updateSignalLaunchRequestSchema>
 export type LaunchVersionActionRequest = z.infer<typeof launchVersionActionRequestSchema>

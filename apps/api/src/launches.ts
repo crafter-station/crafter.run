@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto"
 
 import {
+  LAUNCH_DEFAULT_TEASER_DAYS,
+  LAUNCH_RESERVED_SLUGS,
   PUBLIC_LAUNCHES_SCHEMA_VERSION,
   type CreateSignalLaunchRequest,
   type DropSignalLaunchRequest,
   type LaunchEventKind,
+  type LaunchSettings,
   type LaunchSourceStatus,
   type LaunchStatus,
   type LaunchSyncResponse,
@@ -19,13 +22,17 @@ import {
   type SignalLaunchEvent,
   type SignalLaunchListResponse,
   type SignalLaunchMutationResponse,
+  type SignalLaunchSettingsMutationResponse,
+  type SignalLaunchSettingsResponse,
   type SignalSummary,
   type SignalVia,
   type UpdateSignalLaunchRequest,
+  type UpdateSignalLaunchSettingsRequest,
 } from "@crafter/contracts"
 import type { Database } from "@crafter/db"
 import {
   launchEvents,
+  launchSettings,
   launchSignals,
   launchSyncRuns,
   launches,
@@ -88,11 +95,44 @@ function requireCoreLaunchEditor(viewer: SignalViewerRecord): void {
   }
 }
 
-async function loadProjectionContext(db: Database, rows: readonly LaunchRow[], now: Date) {
+function fallbackLaunchSettings(now: Date): LaunchSettings {
+  return {
+    defaultTeaserDays: LAUNCH_DEFAULT_TEASER_DAYS,
+    version: 1,
+    updatedAt: now.toISOString(),
+    updatedBy: null,
+  }
+}
+
+function projectLaunchSettings(row: typeof launchSettings.$inferSelect): LaunchSettings {
+  return {
+    defaultTeaserDays: row.defaultTeaserDays,
+    version: row.version,
+    updatedAt: new Date(row.updatedAt).toISOString(),
+    updatedBy: row.updatedBy,
+  }
+}
+
+async function readLaunchSettings(db: Database, now: Date): Promise<LaunchSettings> {
+  try {
+    const [row] = await db.select().from(launchSettings).where(eq(launchSettings.id, 1)).limit(1)
+    return row ? projectLaunchSettings(row) : fallbackLaunchSettings(now)
+  } catch (error) {
+    if (pgCode(error) === "42P01") return fallbackLaunchSettings(now)
+    throw error
+  }
+}
+
+async function loadProjectionContext(
+  db: Database,
+  rows: readonly LaunchRow[],
+  now: Date,
+  settingsOverride?: LaunchSettings,
+) {
   const ownerIds = [...new Set(rows.map((r) => r.ownerId).filter((v): v is string => v !== null))]
   const shipIds = [...new Set(rows.map((r) => r.shipId).filter((v): v is string => v !== null))]
 
-  const [ownerRows, shipRows] = await Promise.all([
+  const [ownerRows, shipRows, settings] = await Promise.all([
     ownerIds.length === 0
       ? Promise.resolve([])
       : db
@@ -117,6 +157,7 @@ async function loadProjectionContext(db: Database, rows: readonly LaunchRow[], n
           })
           .from(ships)
           .where(inArray(ships.id, shipIds)),
+    settingsOverride ? Promise.resolve(settingsOverride) : readLaunchSettings(db, now),
   ])
 
   const ownersByClerkId = Object.fromEntries(
@@ -133,7 +174,13 @@ async function loadProjectionContext(db: Database, rows: readonly LaunchRow[], n
   )
   const shipsById = Object.fromEntries(shipRows.map((s) => [s.id, s]))
 
-  return { ownersByClerkId, shipsById, now }
+  return {
+    ownersByClerkId,
+    shipsById,
+    now,
+    defaultTeaserDays: settings.defaultTeaserDays,
+    settings,
+  }
 }
 
 async function resolveOwnerIdByHandle(
@@ -192,21 +239,87 @@ export async function listPublicLaunches(
 ): Promise<PublicLaunchesFeedResponse> {
   const db = getDb()
   const now = options.now ?? new Date()
-  const rows = await db
-    .select()
-    .from(launches)
-    .where(eq(launches.status, "published"))
-    .orderBy(asc(launches.launchAt), desc(launches.priority), asc(launches.slug))
+  const [rows, settings] = await Promise.all([
+    db
+      .select()
+      .from(launches)
+      .where(eq(launches.status, "published"))
+      .orderBy(asc(launches.launchAt), desc(launches.priority), asc(launches.slug)),
+    readLaunchSettings(db, now),
+  ])
 
   const items = rows
-    .filter((row) => options.includeEnded || !isLaunchExpired(now, computeLaunchTiming(row)))
-    .map(projectPublicLaunch)
+    .filter(
+      (row) =>
+        options.includeEnded ||
+        !isLaunchExpired(now, computeLaunchTiming(row, settings.defaultTeaserDays)),
+    )
+    .map((row) => projectPublicLaunch(row, settings.defaultTeaserDays))
     .filter((item): item is NonNullable<typeof item> => item !== null)
 
   return {
     schemaVersion: PUBLIC_LAUNCHES_SCHEMA_VERSION,
     generatedAt: now.toISOString(),
     launches: items,
+  }
+}
+
+export async function getSignalLaunchSettings(
+  viewer: SignalViewerRecord,
+): Promise<SignalLaunchSettingsResponse> {
+  requireActiveViewer(viewer)
+  const db = getDb()
+  const settings = await readLaunchSettings(db, new Date())
+  return {
+    settings,
+    canEdit: isCoreSignalViewer(viewer),
+    untrustedContent: true,
+  }
+}
+
+export async function updateSignalLaunchSettings(
+  viewer: SignalViewerRecord,
+  input: UpdateSignalLaunchSettingsRequest,
+): Promise<SignalLaunchSettingsMutationResponse> {
+  requireCoreLaunchEditor(viewer)
+  const db = getDb()
+  const now = new Date()
+
+  await db
+    .insert(launchSettings)
+    .values({ id: 1, defaultTeaserDays: LAUNCH_DEFAULT_TEASER_DAYS })
+    .onConflictDoNothing()
+
+  const [updated] = await db
+    .update(launchSettings)
+    .set({
+      defaultTeaserDays: input.defaultTeaserDays,
+      version: sql`${launchSettings.version} + 1`,
+      updatedBy: viewer.handle,
+      updatedAt: now.toISOString(),
+    })
+    .where(and(eq(launchSettings.id, 1), eq(launchSettings.version, input.expectedVersion)))
+    .returning()
+
+  if (!updated) {
+    throw new SignalRequestError(
+      409,
+      "version_conflict",
+      "Launch settings changed. Refresh and retry.",
+    )
+  }
+
+  const projected = projectLaunchSettings(updated)
+  const purge = await notifyLaunchCardPurge({
+    scope: "settings",
+    defaultTeaserDays: projected.defaultTeaserDays,
+    updatedAt: projected.updatedAt,
+  })
+
+  return {
+    settings: projected,
+    purge: purgeSummary(purge),
+    untrustedContent: true,
   }
 }
 
@@ -219,11 +332,18 @@ export async function listSignalLaunches(
   const now = new Date()
   const core = isCoreSignalViewer(viewer)
 
-  const rows = await db
-    .select()
-    .from(launches)
-    .where(core ? undefined : eq(launches.status, "published"))
-    .orderBy(sql`${launches.launchAt} asc nulls last`, desc(launches.priority), asc(launches.slug))
+  const [rows, settings] = await Promise.all([
+    db
+      .select()
+      .from(launches)
+      .where(core ? undefined : eq(launches.status, "published"))
+      .orderBy(
+        sql`${launches.launchAt} asc nulls last`,
+        desc(launches.priority),
+        asc(launches.slug),
+      ),
+    readLaunchSettings(db, now),
+  ])
 
   const cutoffMs = now.getTime() - 7 * 24 * 3_600_000
   const filtered =
@@ -231,14 +351,15 @@ export async function listSignalLaunches(
       ? rows
       : rows.filter((row) => {
           if (row.status === "dropped") return false
-          const timing = computeLaunchTiming(row)
+          const timing = computeLaunchTiming(row, settings.defaultTeaserDays)
           if (!timing.recapUntil) return true
           return Date.parse(timing.recapUntil) >= cutoffMs
         })
 
-  const context = await loadProjectionContext(db, filtered, now)
+  const context = await loadProjectionContext(db, filtered, now, settings)
   return {
     launches: filtered.map((row) => projectLaunchForViewer(viewer, row, context)),
+    settings,
     canEdit: core,
     untrustedContent: true,
   }
@@ -330,6 +451,7 @@ export async function getSignalLaunch(
     launch: projectLaunchForViewer(viewer, row, context),
     events,
     relatedSignals,
+    settings: context.settings,
     canEdit: isCoreSignalViewer(viewer),
     untrustedContent: true,
   }
@@ -920,7 +1042,10 @@ export async function syncSignalLaunches(input: {
       ? lcSettled.value
       : { status: "http_error" as const, items: [], dropped: 0, error: "LaunchCard fetch threw" }
 
-  const existing = await db.select().from(launches)
+  const [existing, settings] = await Promise.all([
+    db.select().from(launches),
+    readLaunchSettings(db, now),
+  ])
   const byLumaId = new Map(
     existing.filter((r) => r.lumaEventId !== null).map((r) => [r.lumaEventId!, r]),
   )
@@ -948,7 +1073,8 @@ export async function syncSignalLaunches(input: {
   const publicProjectionChanged = (before: LaunchRow, after: LaunchRow): boolean => {
     if (after.status !== "published") return false
     return (
-      JSON.stringify(projectPublicLaunch(before)) !== JSON.stringify(projectPublicLaunch(after))
+      JSON.stringify(projectPublicLaunch(before, settings.defaultTeaserDays)) !==
+      JSON.stringify(projectPublicLaunch(after, settings.defaultTeaserDays))
     )
   }
 
@@ -1067,6 +1193,7 @@ export async function syncSignalLaunches(input: {
   // 2. Optional one-way bootstrap from LaunchCard placement to backfill logo/copy without clobbering edits.
   if (lcResult.status === "ok") {
     for (const item of lcResult.items) {
+      if ((LAUNCH_RESERVED_SLUGS as readonly string[]).includes(item.slug)) continue
       const target = bySlug.get(item.slug)
       const phDay = productHuntDay(item.launchAt)
       if (target) {
@@ -1107,14 +1234,15 @@ export async function syncSignalLaunches(input: {
         }
       } else {
         counts.launchcardBootstrapped += 1
-        takenSlugs.add(item.slug)
+        const slug = allocateUniqueSlug(item.slug, takenSlugs)
+        takenSlugs.add(slug)
         if (!input.dryRun) {
           const id = launchId()
           const [created] = await db
             .insert(launches)
             .values({
               id,
-              slug: item.slug,
+              slug,
               name: item.name,
               status: "draft",
               origin: "launchcard",
@@ -1198,7 +1326,7 @@ export async function syncSignalLaunches(input: {
   // 5. Plan & emit deduplicated milestone signals, isolating per-signal errors.
   const finalRows = input.dryRun ? currentRows : await db.select().from(launches)
   const [context, existingSignalLinks] = await Promise.all([
-    loadProjectionContext(db, finalRows, now),
+    loadProjectionContext(db, finalRows, now, settings),
     db.select().from(launchSignals),
   ])
   const existingKeys = new Set(
@@ -1217,6 +1345,7 @@ export async function syncSignalLaunches(input: {
     shipsById: context.shipsById,
     existingKeys,
     now,
+    defaultTeaserDays: context.defaultTeaserDays,
   })
 
   let signalsEmitted = 0

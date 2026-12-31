@@ -17,7 +17,7 @@ const routeFamilies: readonly RouteFamily[] = [
   [/^\/v1\/signals\/meetings\/([^/]+)\/?$/, "/v1/signals/meetings/:slug"],
   [/^\/v1\/signals\/inventory\/([^/]+)(\/verify)?\/?$/, "/v1/signals/inventory/:slug$2"],
   [
-    /^\/v1\/signals\/launches\/(?!(?:sync|cron)(?:\/|$))([^/]+)(\/publish|\/pause|\/drop|\/restore|\/ship)?\/?$/,
+    /^\/v1\/signals\/launches\/(?!(?:sync|cron|settings)(?:\/|$))([^/]+)(\/publish|\/pause|\/drop|\/restore|\/ship)?\/?$/,
     "/v1/signals/launches/:slug$2",
   ],
   [/^\/v1\/ships\/([^/]+)(\/vote|\/updates)?\/?$/, "/v1/ships/:slug$2"],
