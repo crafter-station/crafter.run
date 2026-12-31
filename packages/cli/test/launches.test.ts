@@ -87,8 +87,15 @@ function makeDeps(launchOverrides?: Partial<LaunchesCliDeps>): {
     missingForPublish: ["taglineEs", "websiteUrl"],
     version: 1,
   })
+  const defaultSettings = {
+    defaultTeaserDays: 5,
+    version: 1,
+    updatedAt: "2026-12-30T19:49:13.000Z",
+    updatedBy: "railly",
+  }
   const listResponse: SignalLaunchListResponse = {
     launches: [petdex, muelle],
+    settings: defaultSettings,
     canEdit: true,
     untrustedContent: true,
   }
@@ -96,6 +103,7 @@ function makeDeps(launchOverrides?: Partial<LaunchesCliDeps>): {
     launch: petdex,
     events: [],
     relatedSignals: [],
+    settings: defaultSettings,
     canEdit: true,
     untrustedContent: true,
   }
@@ -132,11 +140,11 @@ function makeDeps(launchOverrides?: Partial<LaunchesCliDeps>): {
       return detailResponse
     },
     createLaunch: async (input) => {
-      calls.push(`create:${input.slug}`)
+      calls.push(`create:${input.slug}:${String(input.teaserDays)}`)
       return mutationResponse
     },
-    updateLaunch: async (slug) => {
-      calls.push(`update:${slug}`)
+    updateLaunch: async (slug, input) => {
+      calls.push(`update:${slug}:${String(input.teaserDays)}`)
       return mutationResponse
     },
     publishLaunch: async (slug) => {
@@ -166,6 +174,22 @@ function makeDeps(launchOverrides?: Partial<LaunchesCliDeps>): {
     listLaunchSyncRuns: async (limit) => {
       calls.push(`runs:${limit}`)
       return { runs: [syncResponse.run], untrustedContent: true }
+    },
+    getLaunchSettings: async () => {
+      calls.push("settings:get")
+      return { settings: defaultSettings, canEdit: true, untrustedContent: true }
+    },
+    updateLaunchSettings: async (input) => {
+      calls.push(`settings:update:${input.defaultTeaserDays}:v${input.expectedVersion}`)
+      return {
+        settings: {
+          ...defaultSettings,
+          defaultTeaserDays: input.defaultTeaserDays,
+          version: input.expectedVersion + 1,
+        },
+        purge: { attempted: true, delivered: true, status: 204 },
+        untrustedContent: true,
+      }
     },
     ...launchOverrides,
   }
@@ -304,6 +328,81 @@ describe("crafter signals launches CLI", () => {
     expect(await runSignals(["launches", "runs", "--limit", "5"], deps, io)).toBe(0)
 
     expect(calls).toEqual(["sync:true", "drop:petdex", "ship:petdex:petdex", "runs:5"])
+  })
+
+  test("supports --teaser-days on create/edit and launches settings read/update", async () => {
+    const { deps, calls } = makeDeps()
+    const out: string[] = []
+    const io = { out: (t: string) => out.push(t), err: () => {} }
+
+    expect(
+      await runSignals(
+        ["launches", "create", "--slug", "demo", "--name", "Demo", "--teaser-days", "7"],
+        deps,
+        io,
+      ),
+    ).toBe(0)
+    expect(
+      await runSignals(
+        ["launches", "edit", "petdex", "--teaser-days", "default", "--version", "2"],
+        deps,
+        io,
+      ),
+    ).toBe(0)
+    expect(await runSignals(["launches", "settings"], deps, io)).toBe(0)
+    expect(
+      await runSignals(["launches", "settings", "--teaser-days", "7", "--dry-run"], deps, io),
+    ).toBe(0)
+    expect(await runSignals(["launches", "settings", "--teaser-days", "7"], deps, io)).toBe(0)
+
+    expect(calls).toEqual([
+      "create:demo:7",
+      "update:petdex:null",
+      "settings:get",
+      "settings:get",
+      "settings:get",
+      "settings:update:7:v1",
+    ])
+    const joined = out.join("\n")
+    expect(joined).toContain("defaultTeaserDays 5")
+    expect(joined).toContain("dry-run settings defaultTeaserDays=7")
+    expect(joined).toContain("Updated defaultTeaserDays to 7 (v2) · launchcard purge ok")
+
+    await expect(
+      runSignals(["launches", "edit", "petdex", "--teaser-days", "61"], deps, io),
+    ).rejects.toThrow(/teaser-days/i)
+    await expect(
+      runSignals(["launches", "settings", "--teaser-days", "default"], deps, io),
+    ).rejects.toThrow(/teaser-days/i)
+    await expect(runSignals(["launches", "settings", "--dry-run"], deps, io)).rejects.toThrow(
+      /Usage:/,
+    )
+    await expect(
+      runSignals(
+        ["launches", "settings", "--version", "2147483648", "--teaser-days", "5", "--dry-run"],
+        deps,
+        io,
+      ),
+    ).rejects.toThrow(/Invalid --version/i)
+
+    // show derives default teaser days from the launch snapshot itself even without settings.
+    const showOut: string[] = []
+    const { deps: legacyDeps } = makeDeps({
+      getLaunch: async () => ({
+        launch: makeLaunch(),
+        events: [],
+        relatedSignals: [],
+        canEdit: true,
+        untrustedContent: true,
+      }),
+    })
+    expect(
+      await runSignals(["launches", "show", "petdex"], legacyDeps, {
+        out: (t) => showOut.push(t),
+        err: () => {},
+      }),
+    ).toBe(0)
+    expect(showOut.join("\n")).toContain("teaser 3d (default)")
   })
 
   test("rejects missing value before --dry-run, conflicting --clear/--ship, and failed sync exits 1", async () => {

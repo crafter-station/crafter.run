@@ -109,21 +109,23 @@ Launches are the single source of truth for the Crafter Station Product Hunt cal
 ```bash
 crafter signals launches [--all] [--status <draft|published|paused|dropped>] [--json]
 crafter signals launches show <slug> [--json]
-crafter signals launches create --slug <slug> --name <name> [--date YYYY-MM-DD] [--tagline-es "..."] [--url "https://..."] [--dry-run] [--json]
-crafter signals launches edit <slug> [--date YYYY-MM-DD] [--tagline-es "..."] [--tagline-en "..."] [--url "https://..."] [--dry-run] [--json]
+crafter signals launches create --slug <slug> --name <name> [--date YYYY-MM-DD] [--tagline-es "..."] [--url "https://..."] [--teaser-days <0-60|default>] [--dry-run] [--json]
+crafter signals launches edit <slug> [--date YYYY-MM-DD] [--tagline-es "..."] [--tagline-en "..."] [--url "https://..."] [--teaser-days <0-60|default>] [--dry-run] [--json]
 crafter signals launches publish <slug> [--dry-run] [--json]
 crafter signals launches pause <slug> [--dry-run] [--json]
 crafter signals launches drop <slug> --reason "<why>" [--dry-run] [--json]
 crafter signals launches restore <slug> [--dry-run] [--json]
 crafter signals launches ship <slug> --ship <ship-slug> [--dry-run] [--json]
+crafter signals launches settings [--teaser-days <0-60>] [--dry-run] [--json]
 crafter signals launches sync [--dry-run] [--json]
 crafter signals launches runs [--limit 10] [--json]
 ```
 
 - `launches --json` lists upcoming launches (`--all` includes past and dropped). Crew only sees `published` launches without `notes`.
 - `publish` enforces the LaunchCard publish gate (`name`, `slug`, `targetDate`, `taglineEs`, and `websiteUrl` or both `teaserUrl` + `productHuntUrl`), locks the `slug` after first publish, publishes to `GET https://api.crafter.run/v1/launches/public`, and triggers the signed LaunchCard cache purge webhook.
+- `settings` reads or updates the global default teaser window (`defaultTeaserDays`, 0 to 60, default 5) stored in Signals DB; `/v1/launches/public` emits resolved `teaserDays` per launch and updating `settings` fires `launches.changed` to LaunchCard.
 - `sync` pulls upcoming events from `https://luma.com/crafter` as drafts (never auto-publishing) and auto-links matching published Ships.
-- Every write command (`create`, `edit`, `publish`, `pause`, `drop`, `restore`, `ship`, `sync`) supports `--dry-run` for previewing arguments. The CLI executes writes directly without prompting, so as an agent you must show the exact command and get explicit user confirmation first.
+- Every write command (`create`, `edit`, `publish`, `pause`, `drop`, `restore`, `ship`, `settings --teaser-days`, `sync`) supports `--dry-run` for previewing arguments. The CLI executes writes directly without prompting, so as an agent you must show the exact command and get explicit user confirmation first.
 
 ## Profile And Roster
 

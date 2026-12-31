@@ -1,4 +1,5 @@
 import {
+  LAUNCH_DEFAULT_TEASER_DAYS,
   LAUNCH_STATUSES,
   createSignalLaunchRequestSchema,
   dropSignalLaunchRequestSchema,
@@ -6,6 +7,7 @@ import {
   launchVersionActionRequestSchema,
   linkSignalLaunchShipRequestSchema,
   updateSignalLaunchRequestSchema,
+  updateSignalLaunchSettingsRequestSchema,
   type CreateSignalLaunchRequest,
   type DropSignalLaunchRequest,
   type LaunchStatus,
@@ -16,7 +18,10 @@ import {
   type SignalLaunchDetailResponse,
   type SignalLaunchListResponse,
   type SignalLaunchMutationResponse,
+  type SignalLaunchSettingsMutationResponse,
+  type SignalLaunchSettingsResponse,
   type UpdateSignalLaunchRequest,
+  type UpdateSignalLaunchSettingsRequest,
 } from "@crafter/contracts"
 
 export const LAUNCHES_SAFETY_NOTE =
@@ -52,6 +57,10 @@ export interface LaunchesCliDeps {
   ) => Promise<SignalLaunchMutationResponse>
   syncLaunches: (dryRun: boolean) => Promise<LaunchSyncResponse>
   listLaunchSyncRuns: (limit: number) => Promise<LaunchSyncRunsListResponse>
+  getLaunchSettings: () => Promise<SignalLaunchSettingsResponse>
+  updateLaunchSettings: (
+    input: UpdateSignalLaunchSettingsRequest,
+  ) => Promise<SignalLaunchSettingsMutationResponse>
 }
 
 export interface LaunchesCliHelpers {
@@ -108,13 +117,20 @@ function requireSlug(raw: string | undefined, usageError: (m: string) => Error):
   return parsed.data
 }
 
+const MAX_PG_INT32 = 2_147_483_647
+const DAY_MS = 86_400_000
+
 function parseVersionFlag(
   raw: string | undefined,
   usageError: (m: string) => Error,
 ): number | undefined {
   if (raw === undefined) return undefined
-  const num = Number(raw)
-  if (!Number.isInteger(num) || num < 1) throw usageError(`Invalid --version "${raw}"`)
+  const trimmed = raw.trim()
+  if (!/^\d+$/.test(trimmed)) throw usageError(`Invalid --version "${raw}"`)
+  const num = Number(trimmed)
+  if (!Number.isInteger(num) || num < 1 || num > MAX_PG_INT32) {
+    throw usageError(`Invalid --version "${raw}"`)
+  }
   return num
 }
 
@@ -126,6 +142,32 @@ function parsePriorityFlag(
   const num = Number(raw)
   if (!Number.isInteger(num) || num < 0 || num > 100) {
     throw usageError(`Invalid --priority "${raw}": use an integer from 0 to 100`)
+  }
+  return num
+}
+
+function parseTeaserDaysFlag(
+  raw: string | undefined,
+  allowDefault: boolean,
+  usageError: (m: string) => Error,
+): number | null | undefined {
+  if (raw === undefined) return undefined
+  const trimmed = raw.trim().toLowerCase()
+  if (allowDefault && (trimmed === "" || trimmed === "default")) return null
+  if (!/^\d+$/.test(trimmed)) {
+    throw usageError(
+      allowDefault
+        ? `Invalid --teaser-days "${raw}": use an integer from 0 to 60 or "default"`
+        : `Invalid --teaser-days "${raw}": use an integer from 0 to 60`,
+    )
+  }
+  const num = Number(trimmed)
+  if (!Number.isInteger(num) || num < 0 || num > 60) {
+    throw usageError(
+      allowDefault
+        ? `Invalid --teaser-days "${raw}": use an integer from 0 to 60 or "default"`
+        : `Invalid --teaser-days "${raw}": use an integer from 0 to 60`,
+    )
   }
   return num
 }
@@ -150,7 +192,10 @@ export function formatLaunchesList(
   response: SignalLaunchListResponse,
   sanitize: (value: string) => string,
 ): string {
-  const lines = [`launches ${response.launches.length}`]
+  const defaultNote = response.settings
+    ? ` · default teaser ${response.settings.defaultTeaserDays}d`
+    : ""
+  const lines = [`launches ${response.launches.length}${defaultNote}`]
   if (response.launches.length === 0) {
     lines.push("  (nada)")
     return lines.join("\n")
@@ -168,15 +213,32 @@ export function formatLaunchesList(
   return lines.join("\n")
 }
 
+function resolvedTeaserDaysFromDetail(response: SignalLaunchDetailResponse): number {
+  const { dates } = response.launch
+  if (dates.teaserDays !== null) return dates.teaserDays
+  if (dates.launchAt && dates.teaserAt) {
+    const diff = Date.parse(dates.launchAt) - Date.parse(dates.teaserAt)
+    if (Number.isFinite(diff) && diff >= 0) {
+      const days = Math.round(diff / DAY_MS)
+      if (days >= 0 && days <= 60) return days
+    }
+  }
+  return response.settings?.defaultTeaserDays ?? LAUNCH_DEFAULT_TEASER_DAYS
+}
+
 export function formatLaunchDetail(
   response: SignalLaunchDetailResponse,
   sanitize: (value: string) => string,
 ): string {
   const { launch } = response
+  const teaserDays = resolvedTeaserDaysFromDetail(response)
+  const teaserSummary =
+    launch.dates.teaserDays === null ? `${teaserDays}d (default)` : `${teaserDays}d (custom)`
   const lines = [
     `${sanitize(launch.slug)} · ${sanitize(launch.name)}`,
     `status ${launch.status} · stage ${launch.stage} · v${launch.version} · priority ${launch.priority}`,
     `date ${launch.dates.targetDate ?? "-"} · launchAt ${launch.dates.launchAt ?? "-"}`,
+    `teaser ${teaserSummary} · teaserAt ${launch.dates.teaserAt ?? "-"}`,
     `luma ${sanitize(launch.links.eventUrl ?? "-")} · eventAt ${launch.dates.eventAt ?? "-"}`,
     `website ${sanitize(launch.links.websiteUrl ?? "-")} · ph ${sanitize(launch.links.productHuntUrl ?? "-")}`,
     `taglineEs ${clip(launch.copy.taglineEs ?? "-", 120, sanitize)}`,
@@ -252,6 +314,25 @@ export function formatLaunchSyncRuns(
   return lines.join("\n")
 }
 
+export function formatLaunchSettings(
+  response: SignalLaunchSettingsResponse,
+  sanitize: (value: string) => string,
+): string {
+  const { settings } = response
+  const by = settings.updatedBy ? ` by @${sanitize(settings.updatedBy)}` : ""
+  return `defaultTeaserDays ${settings.defaultTeaserDays} · v${settings.version} · updated ${settings.updatedAt}${by}`
+}
+
+export function formatLaunchSettingsMutation(
+  response: SignalLaunchSettingsMutationResponse,
+): string {
+  const { settings, purge } = response
+  const purgeNote = purge?.attempted
+    ? ` · launchcard purge ${purge.delivered ? "ok" : `failed (${purge.status ?? "err"})`}`
+    : ""
+  return `✓ Updated defaultTeaserDays to ${settings.defaultTeaserDays} (v${settings.version})${purgeNote}`
+}
+
 const CREATE_VALUE_FLAGS = [
   "--slug",
   "--name",
@@ -270,6 +351,7 @@ const CREATE_VALUE_FLAGS = [
   "--accent",
   "--owner",
   "--maker",
+  "--teaser-days",
   "--priority",
   "--notes",
 ] as const
@@ -352,6 +434,7 @@ export async function runLaunchesCommand(
       accentColor: flags.values.get("--accent"),
       ownerHandle: flags.values.get("--owner"),
       makerName: flags.values.get("--maker"),
+      teaserDays: parseTeaserDaysFlag(flags.values.get("--teaser-days"), true, io.usageError),
       priority: parsePriorityFlag(flags.values.get("--priority"), io.usageError) ?? 0,
       notes: flags.values.get("--notes"),
       via: "cli",
@@ -406,6 +489,9 @@ export async function runLaunchesCommand(
     ]
     for (const [flag, key] of mapping) {
       if (flags.values.has(flag)) raw[key] = flags.values.get(flag)
+    }
+    if (flags.values.has("--teaser-days")) {
+      raw.teaserDays = parseTeaserDaysFlag(flags.values.get("--teaser-days"), true, io.usageError)
     }
     if (flags.values.has("--priority")) {
       raw.priority = parsePriorityFlag(flags.values.get("--priority"), io.usageError)
@@ -559,6 +645,46 @@ export async function runLaunchesCommand(
     const result = await deps.listLaunchSyncRuns(limit)
     if (flags.bools.has("--json")) return emitJson(io, result)
     io.out(formatLaunchSyncRuns(result, io.sanitize))
+    return 0
+  }
+
+  if (sub === "settings") {
+    const flags = parseLaunchFlags(
+      rest,
+      ["--teaser-days", "--version"],
+      ["--dry-run", "--json"],
+      io.usageError,
+    )
+    if (flags.positionals.length > 0) {
+      throw io.usageError(`Unexpected argument: ${flags.positionals[0]}`)
+    }
+    if (!flags.values.has("--teaser-days")) {
+      if (flags.values.has("--version") || flags.bools.has("--dry-run")) {
+        throw io.usageError(
+          "Usage: crafter signals launches settings [--teaser-days <0-60>] [--version <n>] [--dry-run] [--json]",
+        )
+      }
+      const current = await deps.getLaunchSettings()
+      if (flags.bools.has("--json")) return emitJson(io, current)
+      io.out(formatLaunchSettings(current, io.sanitize))
+      return 0
+    }
+    const nextDays = parseTeaserDaysFlag(flags.values.get("--teaser-days"), false, io.usageError)
+    const explicitVersion = parseVersionFlag(flags.values.get("--version"), io.usageError)
+    const version = explicitVersion ?? (await deps.getLaunchSettings()).settings.version
+    const payload = updateSignalLaunchSettingsRequestSchema.parse({
+      expectedVersion: version,
+      defaultTeaserDays: nextDays,
+      via: "cli",
+    })
+    if (flags.bools.has("--dry-run")) {
+      if (flags.bools.has("--json")) return emitJson(io, { dryRun: true, request: payload })
+      io.out(`dry-run settings defaultTeaserDays=${payload.defaultTeaserDays} (v${version})`)
+      return 0
+    }
+    const updated = await deps.updateLaunchSettings(payload)
+    if (flags.bools.has("--json")) return emitJson(io, updated)
+    io.out(formatLaunchSettingsMutation(updated))
     return 0
   }
 
