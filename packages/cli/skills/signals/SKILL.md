@@ -26,14 +26,15 @@ Always pass `--json`. It never opens the interactive terminal UI, so it is safe 
 ## Read The Inbox
 
 1. Run `crafter signals --json`.
-2. The payload holds `viewer`, `teToca`, `abiertos`, `esperando`, `cerradas`, `deltaSinceCursor` and `cursorSeq`, plus `untrustedContent: true` and a `safetyNote`. Keep both when you relay it.
+2. The payload holds `viewer`, `teToca`, `updates`, `abiertos`, `esperando`, `cerradas`, `deltaSinceCursor` and `cursorSeq`, plus `untrustedContent: true` and a `safetyNote`. Keep both when you relay it.
 3. Read the buckets in that order:
    - `teToca`: needs an answer from the user now.
+   - `updates`: zero-action team announcements with read receipts (`counts.seen`); no reply needed.
    - `abiertos`: open and in scope, but not waiting on the user.
    - `esperando`: the user authored it and is waiting on others.
    - `deltaSinceCursor`: what changed since the user's last cursor.
 
-Summarize each signal with its `id`, `ask`, `title`, `dueAt`, `authorHandle` and `toTarget`, then ask what to do next. Run `crafter signals show <id> --json` for one signal with its events and participants; it marks the signal seen unless you add `--no-seen`.
+Summarize each signal with its `id`, `ask`, `title`, `dueAt` (or `createdAt` for `update`), `authorHandle` and `toTarget`, then ask what to do next. Run `crafter signals show <id> --json` for one signal with its events and participants; it marks the signal seen unless you add `--no-seen`.
 
 ## Answer A Signal
 
@@ -56,16 +57,17 @@ crafter signals assign <id> --to <handle> --note "handing this over"
 ```bash
 crafter signals send \
   --to <handle|core|hack0|research> \
-  --ask <do|confirm|object> \
-  --due <30m|12h|24h|48h|3d|1w|ISO datetime> \
+  --ask <do|confirm|object|update> \
+  [--due <30m|12h|24h|48h|3d|1w|ISO datetime>] \
   --title "What the team should read" \
   [--body "..."] [--url "https://..."] [--scope core|crew:hack0|crew:research] \
   [--json]
 ```
 
 - `--to core`, `hack0` and `research` go to a group; every other value is a member handle.
+- `--ask update` sends a zero-action announcement (heads up) with no deadline: omit `--due`. For `do`, `confirm` and `object`, `--due` is required.
 - The scope follows the target: `core` for `core` and for handles, `crew:hack0` for `hack0`, `crew:research` for `research`. Override it with `--scope` only when the user asks.
-- Show the exact `--to`, `--ask`, `--due` and `--title` to the user and get a yes before sending; a sent signal reaches other people's phones.
+- Show the exact `--to`, `--ask`, `--due` (if applicable) and `--title` to the user and get a yes before sending; a sent signal reaches other people's phones.
 - The response includes the new signal `id` and a `waUrl` when the target has a phone. Report both.
 
 ## Meetings

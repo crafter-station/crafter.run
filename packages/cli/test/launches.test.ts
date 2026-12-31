@@ -214,6 +214,7 @@ function makeDeps(launchOverrides?: Partial<LaunchesCliDeps>): {
       lastCursorSeq: 0,
     },
     teToca: [],
+    updates: [],
     abiertos: [],
     esperando: [],
     cerradas: [],

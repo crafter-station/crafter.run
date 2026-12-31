@@ -51,7 +51,7 @@ Usage:
   crafter signals tui
   crafter signals list [--json]
   crafter signals show <id> [--json] [--no-seen]
-  crafter signals send --to <handle|core|hack0|research> --ask <do|confirm|object> --due <30m|12h|24h|48h|3d|1w|ISO> --title <text> [--body <text>] [--url <url>] [--scope <core|crew:hack0|crew:research>] [--json]
+  crafter signals send --to <handle|core|hack0|research> --ask <do|confirm|object|update> [--due <30m|12h|24h|48h|3d|1w|ISO>] --title <text> [--body <text>] [--url <url>] [--scope <core|crew:hack0|crew:research>] [--json]
   crafter signals ack <id> [--note <text>] [--json]
   crafter signals pass <id> [--note <text>] [--json]
   crafter signals take <id> [--by <24h|ISO>] [--note <text>] [--json]
@@ -126,7 +126,7 @@ export interface SignalsCreateInput {
   title: string
   body?: string | null
   sourceUrl?: string | null
-  dueAt: string
+  dueAt: string | null
   via: SignalVia
   idempotencyKey: string
 }
@@ -364,13 +364,21 @@ function signalRow(
   timeZone: string | undefined,
   now: Date,
 ): string {
-  const counts = `${signal.counts.confirmed}/${signal.counts.total} confirmaron`
+  const isUpdate = signal.ask === "update" || signal.dueAt === null
+  const when = isUpdate
+    ? `sent ${formatWhen(signal.createdAt, timeZone, now)}`
+    : `due ${formatWhen(signal.dueAt!, timeZone, now)}`
+  const unreadTag =
+    isUpdate && !signal.viewerState.seen && !signal.viewerState.isAuthor ? " · sin leer" : ""
+  const counts = isUpdate
+    ? `${signal.counts.seen}/${signal.counts.total} vieron${unreadTag}`
+    : `${signal.counts.confirmed}/${signal.counts.total} confirmaron`
   return [
     `  ${sanitizeTerminalLine(signal.id)}`,
     signal.ask.padEnd(7),
     clip(signal.title, 56).padEnd(56),
     `@${sanitizeTerminalLine(signal.authorHandle)} → ${sanitizeTerminalLine(signal.toTarget)}`,
-    `due ${formatWhen(signal.dueAt, timeZone, now)}`,
+    when,
     `v${signal.version}`,
     counts,
   ].join("  ")
@@ -393,11 +401,13 @@ function section(
 
 export function formatInbox(inbox: SignalInboxResponse, now: Date = new Date()): string {
   const timeZone = inbox.viewer.timezone
+  const updates = inbox.updates ?? []
   const lines = [
     `✳ Crafter Signals  @${sanitizeTerminalLine(inbox.viewer.handle)} · ${sanitizeTerminalLine(timeZone)}`,
-    `Te toca ${inbox.teToca.length} · Abiertos ${inbox.abiertos.length} · Esperando ${inbox.esperando.length} · Delta ${inbox.deltaSinceCursor.length}`,
+    `Te toca ${inbox.teToca.length} · Updates ${updates.length} · Abiertos ${inbox.abiertos.length} · Esperando ${inbox.esperando.length} · Delta ${inbox.deltaSinceCursor.length}`,
   ]
   section(lines, "TE TOCA", inbox.teToca, timeZone, now)
+  section(lines, "UPDATES", updates, timeZone, now)
   section(lines, "ABIERTOS", inbox.abiertos, timeZone, now)
   section(lines, "ESPERANDO", inbox.esperando, timeZone, now)
   lines.push("", `DELTA ${inbox.deltaSinceCursor.length}`)
@@ -417,10 +427,13 @@ export function formatInbox(inbox: SignalInboxResponse, now: Date = new Date()):
 
 export function formatDetail(detail: SignalDetailResponse, now: Date = new Date()): string {
   const { signal } = detail
+  const isUpdate = signal.ask === "update" || signal.dueAt === null
   const lines = [
     `${sanitizeTerminalLine(signal.id)}  ${signal.ask}  ${sanitizeTerminalLine(signal.title)}`,
     `${signal.scope} · @${sanitizeTerminalLine(signal.authorHandle)} (${sanitizeTerminalLine(signal.authorName)}) → ${sanitizeTerminalLine(signal.toTarget)} · ${signal.effectiveStatus} · v${signal.version} · ${signal.routingMode}`,
-    `due ${formatWhen(signal.dueAt, undefined, now)} · ${signal.counts.confirmed}/${signal.counts.total} confirmaron · ${signal.counts.seen} vieron · ${signal.counts.pending} pendientes`,
+    isUpdate
+      ? `sent ${formatWhen(signal.createdAt, undefined, now)} · ${signal.counts.seen}/${signal.counts.total} vieron`
+      : `due ${formatWhen(signal.dueAt!, undefined, now)} · ${signal.counts.confirmed}/${signal.counts.total} confirmaron · ${signal.counts.seen} vieron · ${signal.counts.pending} pendientes`,
   ]
   if (signal.waUrl) lines.push(`wa ${sanitizeTerminalLine(signal.waUrl)}`)
   if (signal.body) {
@@ -435,8 +448,13 @@ export function formatDetail(detail: SignalDetailResponse, now: Date = new Date(
   lines.push("", `participants ${detail.participants.length}`)
   if (detail.participants.length === 0) lines.push("  (nadie)")
   for (const entry of detail.participants) {
+    const state = isUpdate
+      ? entry.seen
+        ? "visto"
+        : "sin ver"
+      : `${entry.status}${entry.seen ? " · visto" : ""}`
     lines.push(
-      `  @${sanitizeTerminalLine(entry.handle)} (${sanitizeTerminalLine(entry.displayName)}) ${entry.status}${entry.seen ? " · visto" : ""}${entry.note ? ` · ${clip(entry.note, 60)}` : ""}`,
+      `  @${sanitizeTerminalLine(entry.handle)} (${sanitizeTerminalLine(entry.displayName)}) ${state}${entry.note ? ` · ${clip(entry.note, 60)}` : ""}`,
     )
   }
   lines.push("", `events ${detail.events.length}`)
@@ -547,7 +565,8 @@ export function formatPublishedMeeting(response: PublishSignalMeetingResponse): 
   if (meeting.hasTranscript) lines.push("  transcript saved")
   if (response.notificationSignal) {
     const signal = response.notificationSignal
-    lines.push(`  core notified ${sanitizeTerminalLine(signal.id)} · due ${utcStamp(signal.dueAt)}`)
+    const duePart = signal.dueAt ? ` · due ${utcStamp(signal.dueAt)}` : ""
+    lines.push(`  core notified ${sanitizeTerminalLine(signal.id)}${duePart}`)
   } else {
     lines.push("  no core notification")
   }
@@ -607,6 +626,7 @@ function tuiDeps(deps: SignalsDeps): SignalsTuiDeps {
     respond: deps.respond,
     create: deps.create,
     detail: deps.detail,
+    seen: deps.seen,
     members: deps.members,
     listLaunches: deps.launches ? () => deps.launches!.listLaunches("upcoming") : undefined,
     now: deps.now,
@@ -622,10 +642,10 @@ function nowOf(deps: SignalsDeps): Date {
 }
 
 function parseAsk(raw: string | undefined): SignalAsk {
-  if (!raw) throw new SignalsUsageError("send needs --ask <do|confirm|object>")
+  if (!raw) throw new SignalsUsageError("send needs --ask <do|confirm|object|update>")
   const value = raw.trim().toLowerCase()
   if (!(SIGNAL_ASKS as readonly string[]).includes(value)) {
-    throw new SignalsUsageError(`Invalid --ask "${raw}": use do, confirm or object`)
+    throw new SignalsUsageError(`Invalid --ask "${raw}": use do, confirm, object or update`)
   }
   return value as SignalAsk
 }
@@ -688,10 +708,11 @@ function formatViewer(viewer: SignalInboxResponse["viewer"]): string {
 
 function formatCreated(response: CreateSignalResponse, now: Date): string {
   const { signal } = response
+  const when = signal.dueAt ? `due ${formatWhen(signal.dueAt, undefined, now)}` : "no deadline"
   const lines = [
     `✓ Created ${sanitizeTerminalLine(signal.id)}  ${signal.ask} → ${sanitizeTerminalLine(signal.toTarget)}`,
     `  ${sanitizeTerminalLine(signal.title)}`,
-    `  due ${formatWhen(signal.dueAt, undefined, now)} · scope ${signal.scope} · v${signal.version}`,
+    `  ${when} · scope ${signal.scope} · v${signal.version}`,
   ]
   if (response.waUrl) lines.push(`  wa ${sanitizeTerminalLine(response.waUrl)}`)
   return lines.join("\n")
@@ -741,8 +762,17 @@ async function runSend(args: string[], deps: SignalsDeps, io: SignalsIO): Promis
   if (!to) throw new SignalsUsageError("send needs --to <handle|core|hack0|research>")
   const ask = parseAsk(flags.values.get("--ask"))
   const due = flags.values.get("--due")
-  if (!due) {
-    throw new SignalsUsageError("send needs --due <30m|12h|24h|48h|3d|1w|ISO>")
+  const now = nowOf(deps)
+  let dueAt: string | null = null
+  if (ask === "update") {
+    if (due !== undefined) {
+      throw new SignalsUsageError("An update signal does not take --due")
+    }
+  } else {
+    if (!due) {
+      throw new SignalsUsageError("send needs --due <30m|12h|24h|48h|3d|1w|ISO>")
+    }
+    dueAt = parseDueInput(due, now)
   }
   const title = flags.values.get("--title")?.trim()
   if (!title || title.length < 2) {
@@ -762,15 +792,17 @@ async function runSend(args: string[], deps: SignalsDeps, io: SignalsIO): Promis
     title,
     body: flags.values.get("--body") ?? null,
     sourceUrl: flags.values.get("--url") ?? null,
-    dueAt: parseDueInput(due, nowOf(deps)),
+    dueAt,
     via: "cli" as const,
   }
+  const idempotencySource =
+    dueAt === null ? { ...request, window: Math.floor(now.getTime() / (5 * 60 * 1000)) } : request
   const response = await deps.create({
     ...request,
-    idempotencyKey: signalsIdempotencyKey(request),
+    idempotencyKey: signalsIdempotencyKey(idempotencySource),
   })
   if (flags.bools.has("--json")) return printJson(io, response)
-  io.out(formatCreated(response, nowOf(deps)))
+  io.out(formatCreated(response, now))
   return 0
 }
 
