@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- [#299](https://github.com/crafter-station/crafter.run/pull/299) [`81edf0a`](https://github.com/crafter-station/crafter.run/commit/81edf0acfebc981a7927486746b5f61df89a87e9) Thanks [@Railly](https://github.com/Railly)! - Add `--teaser-days` to `crafter signals launches create|edit` and add `crafter signals launches settings` to read or update the shared default teaser window for Signals and LaunchCard.
+
 ## 0.12.0
 
 ### Minor Changes
