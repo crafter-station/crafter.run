@@ -103,14 +103,30 @@ export function computeRoutingMode(toKind: SignalToKind, ask: SignalAsk): Signal
   return ask === "do" ? "anycast" : "multicast"
 }
 
+export const SIGNALS_BOT_ID = "bot:kekito"
+export const SIGNALS_BOT_HANDLE = "kekito"
+export const SIGNALS_BOT_NAME = "Kekito"
+
+export function isSignalsBot(id: string | null | undefined): boolean {
+  return id === SIGNALS_BOT_ID
+}
+
 /** Default visibility is the participants: author, owner, and audience. Scope is only a ceiling. */
 export function canSeeSignal(
   viewer: Pick<PolicyViewer, "clerkUserId" | "active" | "scopes">,
-  signal: Pick<PolicySignal, "authorId" | "ownerId" | "audienceIds" | "scope">,
+  signal: Pick<PolicySignal, "authorId" | "ownerId" | "audienceIds" | "scope"> & {
+    toKind?: string
+    toTarget?: string
+  },
 ): boolean {
   if (!viewer.active) return false
   if (!hasScope(viewer.scopes, signal.scope)) return false
   const id = viewer.clerkUserId
+  if (isSignalsBot(id))
+    return (
+      signal.scope === "core" &&
+      (signal.authorId === id || (signal.toKind === "group" && signal.toTarget === "core"))
+    )
   return id === signal.authorId || id === signal.ownerId || signal.audienceIds.includes(id)
 }
 
@@ -245,6 +261,7 @@ export function responseCounts(
 }
 
 function isParticipant(viewer: PolicyViewer, signal: PolicySignal): boolean {
+  if (isSignalsBot(viewer.clerkUserId)) return canSeeSignal(viewer, signal)
   return (
     viewer.clerkUserId === signal.authorId ||
     viewer.clerkUserId === signal.ownerId ||
@@ -298,6 +315,13 @@ const SYSTEM_SIGNAL_MEMBERS: Readonly<Record<string, PolicyMember>> = {
     active: false,
     scopes: ["core"],
   },
+  [SIGNALS_BOT_ID]: {
+    handle: SIGNALS_BOT_HANDLE,
+    displayName: SIGNALS_BOT_NAME,
+    phoneE164: null,
+    active: false,
+    scopes: ["core"],
+  },
 }
 
 export function resolvePolicyMember(
@@ -335,7 +359,7 @@ export function projectSignalSummary(
     ask: signal.ask,
     title: signal.title,
     body: signal.body,
-    sourceUrl: signal.sourceUrl,
+    sourceUrl: isSignalsBot(id) ? null : signal.sourceUrl,
     dueAt: signal.dueAt === null ? null : new Date(signal.dueAt).toISOString(),
     ownerHandle: signal.ownerId === null ? null : (owner?.handle ?? null),
     ownerName: signal.ownerId === null ? null : (owner?.displayName ?? null),
@@ -356,13 +380,15 @@ export function projectSignalSummary(
       isInAudience: signal.audienceIds.includes(id),
       needsAction: needsViewerAction(viewer, signal, events, effectiveStatus),
     },
-    waUrl: buildWaUrl(
-      waPhone(owner, signal.scope) ??
-        waPhone(directRecipient, signal.scope) ??
-        waPhone(author, signal.scope),
-      signal.title,
-      signalWebUrl(webBaseUrl, signal.id),
-    ),
+    waUrl: isSignalsBot(id)
+      ? null
+      : buildWaUrl(
+          waPhone(owner, signal.scope) ??
+            waPhone(directRecipient, signal.scope) ??
+            waPhone(author, signal.scope),
+          signal.title,
+          signalWebUrl(webBaseUrl, signal.id),
+        ),
     createdAt: new Date(signal.createdAt).toISOString(),
     updatedAt: new Date(signal.updatedAt).toISOString(),
   }
@@ -409,6 +435,11 @@ export function projectInbox(
       cerradas.push(summary)
       continue
     }
+    if (isSignalsBot(id)) {
+      if (signal.authorId === id) esperando.push(summary)
+      else abiertos.push(summary)
+      continue
+    }
     const openAnycast =
       signal.ask === "do" &&
       signal.toKind === "group" &&
@@ -426,12 +457,15 @@ export function projectInbox(
 
   const deltaSinceCursor: SignalDeltaItem[] = []
   for (const { signal, events } of signalsWithEvents) {
+    if (isSignalsBot(viewer.clerkUserId) && !canSeeSignal(viewer, signal)) continue
     const floor = Math.max(viewer.lastCursorSeq, viewerLastSeenSeq(viewer, events))
     for (const event of events) {
       if (event.kind === "seen") continue
       if (event.actorId === viewer.clerkUserId) continue
       if (event.seq <= floor) continue
-      const actor = membersByClerkId[event.actorId]
+      const actor = isSignalsBot(event.actorId)
+        ? resolvePolicyMember(membersByClerkId, event.actorId)
+        : membersByClerkId[event.actorId]
       deltaSinceCursor.push({
         seq: event.seq,
         signalId: signal.id,
@@ -447,7 +481,8 @@ export function projectInbox(
   deltaSinceCursor.sort((a, b) => b.seq - a.seq)
 
   let cursorSeq = viewer.lastCursorSeq
-  for (const { events } of signalsWithEvents) {
+  for (const { signal, events } of signalsWithEvents) {
+    if (isSignalsBot(viewer.clerkUserId) && !canSeeSignal(viewer, signal)) continue
     for (const event of events) cursorSeq = Math.max(cursorSeq, event.seq)
   }
 
@@ -535,7 +570,8 @@ export function validateSignalTransition(input: SignalTransitionInput): SignalTr
 
   switch (action) {
     case "cancel": {
-      if (!isAuthor) return fail(403, "forbidden", "Only the author can cancel a signal.")
+      if (!isAuthor && !(isSignalsBot(signal.authorId) && inAudience))
+        return fail(403, "forbidden", "Only the author can cancel a signal.")
       return { ok: true, patch: { status: "cancelled" }, event: event("cancel", note) }
     }
     case "assign": {

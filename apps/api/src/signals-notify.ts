@@ -23,6 +23,7 @@ import {
   computeEffectiveStatus,
   participantStatus,
   projectInbox,
+  resolvePolicyMember,
   projectSignalSummary,
   type PolicyEvent,
   type PolicyMember,
@@ -1545,7 +1546,7 @@ export async function dispatchScheduledNotifications(
           member,
           recipientId: ownerId,
           kind: "rescue_24h",
-          actorHandle: memberRecord[signal.authorId]?.handle,
+          actorHandle: resolvePolicyMember(memberRecord, signal.authorId)?.handle,
         })
         if (push.delivered > 0 || emailed) counts.rescuesSent += 1
       }
@@ -1578,7 +1579,7 @@ export async function dispatchScheduledNotifications(
               member,
               recipientId: member.clerkUserId,
               kind: "deadline_6h",
-              actorHandle: memberRecord[signal.authorId]?.handle,
+              actorHandle: resolvePolicyMember(memberRecord, signal.authorId)?.handle,
             })
           if (push.delivered > 0 || emailed) counts.deadlineNudgesSent += 1
         }

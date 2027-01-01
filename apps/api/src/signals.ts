@@ -44,14 +44,19 @@ import {
   sendWebPushToUser,
 } from "./signals-notify"
 import { RepositoryUnavailableError } from "./ships"
+import { SIGNALS_BOT_CHANNEL, SIGNALS_BOT_DAILY_LIMIT, SIGNALS_BOT_WINDOW_MS } from "./signals-bot"
 import {
   MAX_UPDATE_SIGNALS,
   MIN_OBJECT_DUE_MS,
+  SIGNALS_BOT_HANDLE,
+  SIGNALS_BOT_ID,
+  SIGNALS_BOT_NAME,
   buildWaUrl,
   canSeeSignal,
   canTargetMember,
   hasScope,
   isCoreMeetingSourceUrl,
+  isSignalsBot,
   participantStatus,
   projectInbox,
   projectSignalSummary,
@@ -126,7 +131,7 @@ export const SIGNAL_GROUPS: Readonly<Record<string, SignalScope>> = {
 
 export class SignalRequestError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 422 | 429,
     readonly code: string,
     message: string,
   ) {
@@ -331,9 +336,10 @@ export function profileFromClerkUser(user: ClerkUserLike): SignalClerkProfile | 
     (login === null ? undefined : CORE_ROSTER.find((member) => member.github === login)) ??
     (pinned === null ? undefined : CORE_ROSTER.find((member) => member.handle === pinned)) ??
     undefined
-  const handle =
+  const claimed =
     rosterMember?.handle ??
     toHandle(user.username ?? login, toHandle(`member-${user.id}`, "member"))
+  const handle = claimed === SIGNALS_BOT_HANDLE ? toHandle(`member-${user.id}`, "member") : claimed
   const displayName =
     rosterMember?.displayName ??
     user.fullName?.trim() ??
@@ -576,6 +582,37 @@ const SYSTEM_MEMBERS: Readonly<Record<string, MemberInfo>> = {
     active: false,
     scopes: ["core"],
   },
+  [SIGNALS_BOT_ID]: {
+    handle: SIGNALS_BOT_HANDLE,
+    displayName: SIGNALS_BOT_NAME,
+    phoneE164: null,
+    active: false,
+    scopes: ["core"],
+  },
+}
+
+export const signalsBotViewer: SignalViewerRecord = {
+  clerkUserId: SIGNALS_BOT_ID,
+  handle: SIGNALS_BOT_HANDLE,
+  displayName: SIGNALS_BOT_NAME,
+  role: "core",
+  scopes: ["core"],
+  phoneE164: null,
+  timezone: "America/Lima",
+  email: null,
+  emailMode: "off",
+  quietHoursEnabled: true,
+  quietStartHour: 22,
+  quietEndHour: 8,
+  hidePushPreview: false,
+  pushSubscriptionCount: 0,
+  active: true,
+  lastCursorSeq: 0,
+}
+
+function refuseSignalsBot(viewer: Pick<SignalViewerRecord, "clerkUserId">) {
+  if (isSignalsBot(viewer.clerkUserId))
+    throw new SignalRequestError(403, "forbidden", "This action is not available to the bot.")
 }
 
 async function loadMembers(db: Database, ids: readonly string[]): Promise<Map<string, MemberInfo>> {
@@ -630,7 +667,11 @@ export async function listSignalMembers(viewer: SignalViewerRecord): Promise<Sig
     .where(eq(teamMemberships.active, true))
     .orderBy(teamMemberships.handle)
   return rows
-    .filter((row) => sharesScope(viewer.scopes, scopesForRow(row)))
+    .filter((row) =>
+      isSignalsBot(viewer.clerkUserId)
+        ? canTargetMember("core", targetable(row))
+        : sharesScope(viewer.scopes, scopesForRow(row)),
+    )
     .map((row) => ({
       handle: row.handle,
       displayName: row.displayName,
@@ -685,11 +726,17 @@ export function viewerSignalsQuery(
   limit: number,
   askFilter?: "action" | "update",
 ) {
-  const conditions = [
-    inArray(signals.scope, allowedSignalScopes(viewer)),
-    inArray(signals.status, [...statuses]),
-    sql`(${signals.authorId} = ${viewer.clerkUserId} or ${signals.ownerId} = ${viewer.clerkUserId} or ${signals.audienceIds} @> ${JSON.stringify([viewer.clerkUserId])}::jsonb)`,
-  ]
+  const conditions = isSignalsBot(viewer.clerkUserId)
+    ? [
+        eq(signals.scope, "core"),
+        inArray(signals.status, [...statuses]),
+        sql`(${signals.authorId} = ${viewer.clerkUserId} or (${signals.toKind} = 'group' and ${signals.toTarget} = 'core'))`,
+      ]
+    : [
+        inArray(signals.scope, allowedSignalScopes(viewer)),
+        inArray(signals.status, [...statuses]),
+        sql`(${signals.authorId} = ${viewer.clerkUserId} or ${signals.ownerId} = ${viewer.clerkUserId} or ${signals.audienceIds} @> ${JSON.stringify([viewer.clerkUserId])}::jsonb)`,
+      ]
   if (askFilter === "update") conditions.push(eq(signals.ask, "update"))
   else if (askFilter === "action") conditions.push(ne(signals.ask, "update"))
   return db
@@ -746,6 +793,30 @@ export function respondStatement(input: RespondStatementInput) {
   `
 }
 
+async function recheckSignalsBotVisibility(
+  db: Database,
+  viewer: PolicyViewer,
+  visible: readonly PolicySignal[],
+): Promise<PolicySignal[]> {
+  if (visible.length === 0) return []
+  const rows = await db
+    .select()
+    .from(signals)
+    .where(
+      inArray(
+        signals.id,
+        visible.map((signal) => signal.id),
+      ),
+    )
+  const allowed = new Set(
+    rows
+      .map(toPolicySignal)
+      .filter((signal) => canSeeSignal(viewer, signal))
+      .map((signal) => signal.id),
+  )
+  return visible.filter((signal) => allowed.has(signal.id))
+}
+
 export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInboxResponse> {
   const db = getDb()
   const allowedScopes = allowedSignalScopes(viewer)
@@ -778,7 +849,10 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
     db,
     visible.map((signal) => signal.id),
   )
-  const loaded = visible.map((signal) => ({ signal, events: events.get(signal.id) ?? [] }))
+  const stillVisible = isSignalsBot(viewer.clerkUserId)
+    ? await recheckSignalsBotVisibility(db, policy, visible)
+    : visible
+  const loaded = stillVisible.map((signal) => ({ signal, events: events.get(signal.id) ?? [] }))
   const members = await loadMembers(db, signalMemberIds(loaded))
   const now = new Date()
 
@@ -799,6 +873,12 @@ export async function getSignalDetail(
   const signal = toPolicySignal(row)
   if (!canSeeSignal(policyViewer(viewer), signal)) return null
   const events = (await loadSignalEvents(db, [signal.id])).get(signal.id) ?? []
+  const forBot = isSignalsBot(viewer.clerkUserId)
+  if (
+    forBot &&
+    (await recheckSignalsBotVisibility(db, policyViewer(viewer), [signal])).length === 0
+  )
+    return null
   const members = await loadMembers(db, signalMemberIds([{ signal, events }]))
   const now = new Date()
   const url = signalWebUrl(webBaseUrl(), signal.id)
@@ -814,7 +894,7 @@ export async function getSignalDetail(
       seen: actorEvents.some((event) => event.kind === "seen"),
       note: response?.note ?? null,
       at: response === undefined ? null : new Date(response.createdAt).toISOString(),
-      waUrl: buildWaUrl(waPhone(member, signal.scope), signal.title, url),
+      waUrl: forBot ? null : buildWaUrl(waPhone(member, signal.scope), signal.title, url),
     }
   })
 
@@ -827,7 +907,9 @@ export async function getSignalDetail(
       webBaseUrl(),
       now,
     ),
-    events: events.map((event) => toSignalEvent(event, members)),
+    events: events.map((event) =>
+      toSignalEvent(forBot ? { ...event, metadata: null } : event, members),
+    ),
     participants,
     untrustedContent: true,
   }
@@ -1002,11 +1084,51 @@ async function resolveAudience(
   return { audienceIds, ownerId: null, toTarget: intent }
 }
 
+export function signalsBotCreateKey(
+  input: CreateSignalRequest,
+  idempotencyKey: string | null,
+): string {
+  if (!idempotencyKey)
+    throw new SignalRequestError(
+      400,
+      "idempotency_key_required",
+      "Provide an Idempotency-Key header of 8 to 200 characters.",
+    )
+  if (input.scope !== "core")
+    throw new SignalRequestError(
+      400,
+      "invalid_target",
+      'The bot can only create signals for the "core" group or one of its members.',
+    )
+  if (input.sourceUrl && isCoreMeetingSourceUrl(input.sourceUrl))
+    throw new SignalRequestError(
+      400,
+      "invalid_source_url",
+      "The bot cannot attach Core meeting links.",
+    )
+  return `bot:${idempotencyKey}`
+}
+
+export function signalsBotQuotaError() {
+  return new SignalRequestError(
+    429,
+    "rate_limited",
+    `The bot already created ${SIGNALS_BOT_DAILY_LIMIT} signals in the last 24 hours. Create this one on crafter.run/signals.`,
+  )
+}
+
+export function signalsBotQuotaGuard(authorId: string, now: Date) {
+  const since = new Date(now.getTime() - SIGNALS_BOT_WINDOW_MS).toISOString()
+  return sql`select 1 / (case when count(*) > ${SIGNALS_BOT_DAILY_LIMIT}::int then 0 else 1 end) as "allowed" from "signals" where "author_id" = ${authorId} and "created_at" >= ${since}::timestamptz`
+}
+
 export async function createSignal(
   viewer: SignalViewerRecord,
   input: CreateSignalRequest,
-  idempotencyKey: string | null = null,
+  requestKey: string | null = null,
 ): Promise<{ signal: SignalSummary; waUrl: string | null }> {
+  const fromBot = isSignalsBot(viewer.clerkUserId)
+  const idempotencyKey = fromBot ? signalsBotCreateKey(input, requestKey) : requestKey
   const db = getDb()
   const now = new Date()
   let dueAtIso: string | null = null
@@ -1050,37 +1172,50 @@ export async function createSignal(
 
   const audience = await resolveAudience(db, viewer, input)
   const id = signalId()
-  try {
-    await db.batch([
-      db.insert(signals).values({
-        id,
-        authorId: viewer.clerkUserId,
-        scope: input.scope,
-        audienceIds: audience.audienceIds,
+  const writes = [
+    db.insert(signals).values({
+      id,
+      authorId: viewer.clerkUserId,
+      scope: input.scope,
+      audienceIds: audience.audienceIds,
+      toKind: input.toKind,
+      toTarget: audience.toTarget,
+      ask: input.ask,
+      title: input.title,
+      body: input.body ?? null,
+      sourceUrl: input.sourceUrl ?? null,
+      dueAt: dueAtIso,
+      ownerId: audience.ownerId,
+      status: "open",
+      idempotencyKey,
+    }),
+    db.insert(signalEvents).values({
+      signalId: id,
+      actorId: viewer.clerkUserId,
+      kind: "created",
+      via: fromBot ? "mcp" : input.via,
+      metadata: {
+        ask: input.ask,
         toKind: input.toKind,
         toTarget: audience.toTarget,
-        ask: input.ask,
-        title: input.title,
-        body: input.body ?? null,
-        sourceUrl: input.sourceUrl ?? null,
-        dueAt: dueAtIso,
-        ownerId: audience.ownerId,
-        status: "open",
-        idempotencyKey,
-      }),
-      db.insert(signalEvents).values({
-        signalId: id,
-        actorId: viewer.clerkUserId,
-        kind: "created",
-        via: input.via,
-        metadata: { ask: input.ask, toKind: input.toKind, toTarget: audience.toTarget },
-      }),
-    ])
+        ...(fromBot ? { channel: SIGNALS_BOT_CHANNEL } : {}),
+      },
+    }),
+  ] as const
+  try {
+    if (fromBot)
+      await db.batch([
+        db.execute(sql`select pg_advisory_xact_lock(hashtext(${viewer.clerkUserId}))`),
+        ...writes,
+        db.execute(signalsBotQuotaGuard(viewer.clerkUserId, now)),
+      ])
+    else await db.batch(writes)
   } catch (error) {
     if (pgCode(error) === "23505" && idempotencyKey) {
       const replay = await findByIdempotencyKey(db, viewer.clerkUserId, idempotencyKey)
       if (replay) return replayCreatedSignal(db, viewer, replay, input, intent)
     }
+    if (fromBot && pgCode(error) === "22012") throw signalsBotQuotaError()
     throw error
   }
 
@@ -1105,6 +1240,7 @@ export async function respondToSignal(
   id: string,
   input: RespondSignalRequest,
 ): Promise<{ signal: SignalSummary; event: SignalEvent }> {
+  refuseSignalsBot(viewer)
   const db = getDb()
   const now = new Date()
   const [row] = await db.select().from(signals).where(eq(signals.id, id)).limit(1)
@@ -1222,6 +1358,7 @@ export async function markSignalSeen(
   id: string,
   via: SignalVia,
 ): Promise<number> {
+  refuseSignalsBot(viewer)
   const db = getDb()
   const [row] = await db.select().from(signals).where(eq(signals.id, id)).limit(1)
   if (!row) throw new SignalRequestError(404, "not_found", "Signal not found.")
@@ -1249,6 +1386,7 @@ export async function updateSignalViewer(
   viewer: SignalViewerRecord,
   input: UpdateSignalMeRequest,
 ): Promise<SignalViewer> {
+  refuseSignalsBot(viewer)
   const db = getDb()
   const changes: Partial<typeof teamMemberships.$inferInsert> = {
     updatedAt: new Date().toISOString(),
@@ -1322,6 +1460,7 @@ export async function subscribeSignalPush(
   viewer: SignalViewerRecord,
   input: SubscribeSignalPushRequest,
 ): Promise<{ ok: true; subscriptionCount: number }> {
+  refuseSignalsBot(viewer)
   const endpoint = normalizeAllowedPushEndpoint(input.endpoint)
   if (endpoint === null)
     throw new SignalRequestError(

@@ -41,6 +41,7 @@
 - Every 401 from `apps/api` carries a `WWW-Authenticate` header pointing at its RFC 9728 metadata, which names Clerk as the authorization server. `CLERK_OAUTH_ISSUER` overrides that issuer outside production.
 - `packages/cli` provides the `crafter` executable; run it locally with `bun run cli -- <command>`. Its OAuth credentials are stored in the operating-system credential store, never project files.
 - Record contract changes that affect other projects in `apps/api/CHANGELOG.md`.
+- Signals bot access (`apps/api/src/signals-bot.ts`): `SIGNALS_BOT_TOKEN_SHA256` holds comma-separated SHA-256 hashes of bot tokens; unset it and redeploy to revoke. `bun apps/api/scripts/signals-bot-token.ts <file>` writes a new token and prints its hash. The bot is the virtual author `bot:kekito` with no membership row, reaches only the routes wired to `signalsOrBotViewer`, and reads only `core` group signals plus its own. Keep `via` as `mcp`, because installed CLIs reject unknown values.
 - The public CLI's OAuth issuer and client are fixed production values. It must ignore all OAuth environment variables so updating the CLI repairs stale or conflicting local configuration automatically.
 - CLI changes must include a Changesets file. Follow `docs/cli-releases.md` for versioning, the generated release PR, npm publishing, verification, and recovery; do not manually bump or publish normal releases.
 - `packages/contracts` owns shared Zod API schemas. `packages/db` owns the Drizzle schema and the single migration history; do not create app-local migration folders.

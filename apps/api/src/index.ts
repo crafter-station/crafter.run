@@ -98,11 +98,14 @@ import {
   markSignalSeen,
   resolveSignalViewer,
   respondToSignal,
+  signalsBotViewer,
   sendSignalPushTest,
   subscribeSignalPush,
   unsubscribeSignalPush,
   updateSignalViewer,
+  type SignalViewerRecord,
 } from "./signals"
+import { isSignalsBotAuthorized, presentsSignalsBotToken } from "./signals-bot"
 import {
   consumeManualLaunchSyncLimit,
   createSignalLaunch,
@@ -406,11 +409,24 @@ async function authenticatedMember(request: Request) {
  * `/core` pages answer with, so an outsider cannot tell the surface exists.
  */
 async function signalsViewer(request: Request) {
+  if (presentsSignalsBotToken(request)) return { error: "unauthorized" as const }
   const auth = await authenticateUser(request)
   if (!auth) return { error: "unauthorized" as const }
   const viewer = await resolveSignalViewer(auth.clerkUserId)
   if (!viewer) return { error: "not_found" as const }
   return { auth, viewer }
+}
+
+async function signalsOrBotViewer(
+  request: Request,
+): Promise<
+  | { error: "unauthorized" }
+  | { error: "not_found" }
+  | { error?: undefined; viewer: SignalViewerRecord }
+> {
+  if (!presentsSignalsBotToken(request)) return signalsViewer(request)
+  if (!isSignalsBotAuthorized(request)) return { error: "unauthorized" as const }
+  return { viewer: signalsBotViewer }
 }
 
 const signalsMembershipRequired = "This account does not have Signals access."
@@ -1274,7 +1290,7 @@ app.get(
     },
   },
   async ({ req }) => {
-    const identity = await signalsViewer(req)
+    const identity = await signalsOrBotViewer(req)
     if (identity.error === "unauthorized")
       return errorResponse(req, 401, "unauthorized", "Authentication required.")
     if (identity.error === "not_found")
@@ -1518,7 +1534,7 @@ app.get(
     },
   },
   async ({ req }) => {
-    const identity = await signalsViewer(req)
+    const identity = await signalsOrBotViewer(req)
     if (identity.error === "unauthorized")
       return errorResponse(req, 401, "unauthorized", "Authentication required.")
     if (identity.error === "not_found")
@@ -1765,6 +1781,7 @@ app.post(
       403: errorSchema,
       404: errorSchema,
       409: errorSchema,
+      429: errorSchema,
       503: errorSchema,
     },
     meta: {
@@ -1775,7 +1792,7 @@ app.post(
     },
   },
   async ({ req, body: input }) => {
-    const identity = await signalsViewer(req)
+    const identity = await signalsOrBotViewer(req)
     if (identity.error === "unauthorized")
       return errorResponse(req, 401, "unauthorized", "Authentication required.")
     if (identity.error === "not_found")
@@ -1805,7 +1822,7 @@ app.get(
     },
   },
   async ({ req, params }) => {
-    const identity = await signalsViewer(req)
+    const identity = await signalsOrBotViewer(req)
     if (identity.error === "unauthorized")
       return errorResponse(req, 401, "unauthorized", "Authentication required.")
     if (identity.error === "not_found")
