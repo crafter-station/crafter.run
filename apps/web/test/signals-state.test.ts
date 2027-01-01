@@ -124,6 +124,15 @@ describe("signal answers", () => {
     expect(canCancelSignal(signal())).toBe(false)
     expect(canCancelSignal(signal({ viewerState: { isAuthor: true } }))).toBe(true)
   })
+
+  test("the audience can cancel a signal the bot filed", () => {
+    const filed = { authorHandle: "kekito" }
+    expect(canCancelSignal(signal(filed))).toBe(true)
+    expect(canCancelSignal(signal({ ...filed, effectiveStatus: "expired" }))).toBe(true)
+    expect(canCancelSignal(signal({ ...filed, effectiveStatus: "done" }))).toBe(false)
+    expect(canCancelSignal(signal({ ...filed, viewerState: { isInAudience: false } }))).toBe(false)
+    expect(canAssignSignal(signal({ ...filed, ask: "do" }))).toBe(false)
+  })
 })
 
 describe("signal deadlines", () => {

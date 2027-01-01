@@ -250,7 +250,11 @@ export function viewerAccessKey(
   return viewer ? `${viewer.handle}:${viewer.role}:${viewer.scopes.join(",")}` : ""
 }
 
+const SIGNALS_BOT_HANDLE = "kekito"
+
 export function canCancelSignal(signal: SignalSummary) {
+  if (signal.authorHandle === SIGNALS_BOT_HANDLE && signal.viewerState.isInAudience)
+    return isLiveSignal(signal)
   return signal.viewerState.isAuthor && isActiveSignal(signal)
 }
 
