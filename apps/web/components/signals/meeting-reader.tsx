@@ -1,6 +1,8 @@
-import { Fragment, memo, type ReactNode, useMemo } from "react"
+import { Fragment, memo, type ReactNode, useEffect, useMemo, useState } from "react"
 import {
+  Check,
   ClipboardList,
+  Copy,
   Info,
   Lightbulb,
   ListTodo,
@@ -64,6 +66,55 @@ export const MeetingReader = memo(function MeetingReader({
   return <div className="sig-prose">{renderBlocks(blocks, callouts)}</div>
 })
 
+/** A signal is typed like a chat message, so its line breaks count and its code can be copied. */
+export const SignalBody = memo(function SignalBody({
+  source,
+  copy,
+}: {
+  source: string
+  copy: SignalsCopy
+}) {
+  const blocks = useMemo(() => parseMeetingMarkdown(source, { hardBreaks: true }), [source])
+  return (
+    <div className="sig-prose">{renderBlocks(blocks, copy.hub.meetings.callouts, copy.code)}</div>
+  )
+})
+
+function CopyableCode({ value, copy }: { value: string; copy: SignalsCopy["code"] }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
+
+  useEffect(() => {
+    if (state === "idle") return
+    const timer = window.setTimeout(() => setState("idle"), 2000)
+    return () => window.clearTimeout(timer)
+  }, [state])
+
+  async function copyValue() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setState("copied")
+    } catch {
+      setState("failed")
+    }
+  }
+
+  return (
+    <div className="sig-code">
+      <button type="button" className="sig-code-copy" onClick={copyValue}>
+        {state === "copied" ? (
+          <Check size={15} aria-hidden="true" />
+        ) : (
+          <Copy size={15} aria-hidden="true" />
+        )}
+        <span aria-live="polite">{copy[state]}</span>
+      </button>
+      <pre tabIndex={0}>
+        <code>{value}</code>
+      </pre>
+    </div>
+  )
+}
+
 /** One paragraph of plain text with its bold and its links, for a summary. */
 export function InlineMarkdown({ nodes }: { nodes: Inline[] }) {
   return <>{renderInline(nodes)}</>
@@ -105,6 +156,7 @@ function renderInline(nodes: Inline[]): ReactNode {
 function renderBlocks(
   blocks: Block[],
   callouts: SignalsCopy["hub"]["meetings"]["callouts"],
+  codeCopy?: SignalsCopy["code"],
 ): ReactNode {
   return blocks.map((block, index) => {
     switch (block.type) {
@@ -124,13 +176,17 @@ function renderBlocks(
       case "rule":
         return <hr key={index} />
       case "code":
-        return (
+        return codeCopy ? (
+          <CopyableCode key={index} value={block.value} copy={codeCopy} />
+        ) : (
           <pre key={index} tabIndex={0}>
             <code>{block.value}</code>
           </pre>
         )
       case "quote":
-        return <blockquote key={index}>{renderBlocks(block.children, callouts)}</blockquote>
+        return (
+          <blockquote key={index}>{renderBlocks(block.children, callouts, codeCopy)}</blockquote>
+        )
       case "list": {
         const items = block.items.map((item, position) => (
           <li key={position} data-task={item.checked === null ? undefined : ""}>
@@ -139,7 +195,7 @@ function renderBlocks(
             )}
             <div>
               {renderInline(item.content)}
-              {renderBlocks(item.children, callouts)}
+              {renderBlocks(item.children, callouts, codeCopy)}
             </div>
           </li>
         ))
@@ -203,7 +259,7 @@ function renderBlocks(
               <Icon size={17} aria-hidden="true" />
               {block.title || callouts[kind]}
             </p>
-            {renderBlocks(block.children, callouts)}
+            {renderBlocks(block.children, callouts, codeCopy)}
           </aside>
         )
       }

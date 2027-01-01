@@ -14,7 +14,8 @@ import {
   parseInline,
   parseMeetingMarkdown,
 } from "../components/signals/meeting-markdown"
-import { MeetingReader } from "../components/signals/meeting-reader"
+import { MeetingReader, SignalBody } from "../components/signals/meeting-reader"
+import { signalsCopy } from "../lib/signals-copy"
 import { hubCopy } from "../lib/signals-hub-copy"
 
 const html = (source: string) =>
@@ -217,4 +218,27 @@ test("the copied Markdown carries the title, the facts and the chosen view", () 
   expect(meetingDocument(meeting, "transcript", ["23 dic"], "Transcripción")).toBe(
     "# Cierre · Transcripción\n\n23 dic\n\nHola\n",
   )
+})
+
+describe("signal bodies", () => {
+  const body = (source: string) =>
+    renderToStaticMarkup(<SignalBody source={source} copy={signalsCopy.es} />)
+
+  test("plain messages keep the line breaks they were typed with", () => {
+    expect(body("uno\ndos\n\ntres")).toContain("<p>uno<br/>dos</p><p>tres</p>")
+    expect(html("uno\ndos")).toContain("<p>uno dos</p>")
+  })
+
+  test("a fenced prompt stays literal and can be copied", () => {
+    const out = body("Copia:\n```text\nLee **esto**:\n\nhttps://crafter.run\n```\nListo")
+    expect(out).toContain("<code>Lee **esto**:\n\nhttps://crafter.run</code>")
+    expect(out).toContain("Copiar</span></button>")
+    expect(out).toContain("<p>Listo</p>")
+    expect(html("```\nx\n```")).not.toContain("<button")
+  })
+
+  test("markup in a message stays text", () => {
+    const out = body("<img src=x onerror=alert(1)>\n[ver](javascript:alert(1))")
+    expect(out).not.toMatch(/<(img|a) /)
+  })
 })

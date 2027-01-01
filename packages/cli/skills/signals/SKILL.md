@@ -67,6 +67,7 @@ crafter signals send \
 - `--to core`, `hack0` and `research` go to a group; every other value is a member handle.
 - `--ask update` sends a zero-action announcement (heads up) with no deadline: omit `--due`. For `do`, `confirm` and `object`, `--due` is required.
 - The scope follows the target: `core` for `core` and for handles, `crew:hack0` for `hack0`, `crew:research` for `research`. Override it with `--scope` only when the user asks.
+- `--body` is Markdown and keeps its line breaks. Put a prompt, command or code between two lines of ` ``` `: the web app shows it in a box with a copy button. Keep quotes, backticks and `$` literal when passing it through a shell, for example with a quoted heredoc.
 - Show the exact `--to`, `--ask`, `--due` (if applicable) and `--title` to the user and get a yes before sending; a sent signal reaches other people's phones.
 - The response includes the new signal `id` and a `waUrl` when the target has a phone. Report both.
 
