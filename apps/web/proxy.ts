@@ -1,8 +1,9 @@
 import { clerkMiddleware } from "@clerk/nextjs/server"
-import { NextResponse, type NextRequest } from "next/server"
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server"
 
 import { BLOG_POST_PATH, blogPostMarkdownRoute } from "@/lib/blog-paths"
 import { CHANGELOG_ENTRY_PATH, changelogEntryMarkdownRoute } from "@/lib/changelog-paths"
+import { resolveCommunityChatRedirect } from "@/lib/community"
 import { defaultLocale, isLocale, LOCALE_HEADER, locales, type Locale } from "@/lib/i18n"
 
 /**
@@ -36,7 +37,7 @@ function preferredLocale(request: NextRequest): Locale {
 /** Pages that need a session. Signed out, they answer with a real redirect instead of a streamed page. */
 const SIGNED_IN_PATH = /^\/[a-z]{2}\/(ships\/new|onboarding|settings\/profile)\/?$/
 
-export const proxy = clerkMiddleware(async (auth, request: NextRequest) => {
+const clerkProxy = clerkMiddleware(async (auth, request: NextRequest) => {
   const { pathname } = request.nextUrl
   const firstSegment = pathname.split("/").filter(Boolean)[0]
 
@@ -92,6 +93,24 @@ export const proxy = clerkMiddleware(async (auth, request: NextRequest) => {
   response.headers.set("Vary", "Accept-Language")
   return response
 })
+
+export function proxy(request: NextRequest, event: NextFetchEvent) {
+  const communityRedirect = resolveCommunityChatRedirect({
+    host:
+      request.headers.get("x-forwarded-host") ??
+      request.headers.get("host") ??
+      request.nextUrl.host,
+    pathname: request.nextUrl.pathname,
+    target: process.env.COMMUNITY_WHATSAPP_URL,
+  })
+  if (communityRedirect) {
+    const response = NextResponse.redirect(communityRedirect, 307)
+    response.headers.set("Cache-Control", "no-store")
+    return response
+  }
+
+  return clerkProxy(request, event)
+}
 
 export const config = {
   matcher: [
