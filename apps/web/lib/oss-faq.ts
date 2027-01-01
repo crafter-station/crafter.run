@@ -1,4 +1,5 @@
 import type { FaqEntry } from "@/components/faq-section"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import type { Locale } from "@/lib/i18n"
 
 type Stats = { repos: number; stars: number; issues: number }
@@ -31,7 +32,7 @@ const copy: Record<Locale, OssFaqCopy> = {
         question: "How can I contribute to open source from Peru?",
         answer:
           "Pick a repository below, read its README, and look through its open issues. A clear bug report or a better example already counts. Then say hi in the community chat to find a reviewer.",
-        href: "https://crafters.chat",
+        href: COMMUNITY_CHAT_URL,
         cta: "Join the community",
       },
       {
@@ -63,7 +64,7 @@ const copy: Record<Locale, OssFaqCopy> = {
         question: "¿Cómo contribuyo a proyectos open source desde Perú?",
         answer:
           "Elige un repositorio de esta página, lee su README y revisa sus issues abiertos. Un buen reporte de bug o un mejor ejemplo ya cuenta. Luego preséntate en el chat de la comunidad para encontrar quién te revise.",
-        href: "https://crafters.chat",
+        href: COMMUNITY_CHAT_URL,
         cta: "Únete a la comunidad",
       },
       {
@@ -95,7 +96,7 @@ const copy: Record<Locale, OssFaqCopy> = {
         question: "Como contribuir com open source a partir do Peru?",
         answer:
           "Escolha um repositório nesta página, leia o README e veja as issues abertas. Um bom relato de bug ou um exemplo melhor já conta. Depois, apresente-se no chat da comunidade para encontrar quem revise.",
-        href: "https://crafters.chat",
+        href: COMMUNITY_CHAT_URL,
         cta: "Entre na comunidade",
       },
       {
@@ -127,7 +128,7 @@ const copy: Record<Locale, OssFaqCopy> = {
         question: "在秘鲁如何参与开源贡献？",
         answer:
           "在本页挑一个仓库，阅读 README 并浏览开放的 issue。一份清晰的 bug 报告或更好的示例就是有价值的贡献。然后在社区聊天中打个招呼，找人帮你审阅。",
-        href: "https://crafters.chat",
+        href: COMMUNITY_CHAT_URL,
         cta: "加入社区",
       },
       {
@@ -158,7 +159,7 @@ const copy: Record<Locale, OssFaqCopy> = {
         question: "ペルーからオープンソースにコントリビュートするには？",
         answer:
           "このページのリポジトリを選び、README を読んで、オープンな issue を見てみましょう。わかりやすいバグ報告やより良いサンプルも立派な貢献です。そのあとコミュニティのチャットで声をかけて、レビュアーを見つけてください。",
-        href: "https://crafters.chat",
+        href: COMMUNITY_CHAT_URL,
         cta: "コミュニティに参加",
       },
       {

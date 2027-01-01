@@ -238,7 +238,7 @@
   - The header is a full-bleed `.journal-band` in the brand gold (`--band`, default `#f4d56d`, with `--band-ink` `#20221d`) holding the breadcrumb, title, summary, byline, date and reading time. There is no metadata rail; the body runs at 72ch and 19px.
   - The band carries `data-chrome-band`. `components/blog/band-chrome.tsx` marks each fixed sidebar, social rail and rail CTA item with `data-on-band` while it sits over the band, so its ink switches per item. Any new fixed chrome needs a selector in that list.
   - h2/h3 in the body use Crafter Sans Text Bold (700). Bucle has a single weight; never synthesize bold on it. The h1 stays in Bucle.
-  - Journal pages show a fixed "Join the community" button above the social rail, linking to `https://crafters.chat` (the WhatsApp community). There is no `/community` route.
+  - Journal pages show a fixed "Join the community" button above the social rail, linking to `https://chat.crafter.run` (the WhatsApp community; `https://crafter.run/chat` and `/:lang/chat` redirect to the same invite via `COMMUNITY_WHATSAPP_URL`). There is no `/community` route.
   - After the body: `EventPromo`, then `BlogCta` with the RSS and markdown links.
 - Hero artwork: optional `image: "/blog/<slug>/hero.webp"` renders inside the band. Set `band: "#rrggbb"` to the artwork's background so the two meet without a seam. House style is editorial ink: hand-drawn black linework with flat fills on gold, near-black ink, cream and one muted sage accent, with no text in the image. Generate at 1536x1024 (a timeout under 900 s fails at that size), then convert:
 

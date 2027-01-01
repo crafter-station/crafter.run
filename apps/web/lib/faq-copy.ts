@@ -1,10 +1,11 @@
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import type { Locale } from "@/lib/i18n"
 
 export const faqDestinations = {
   crafter: "/universe",
   open: "/oss",
-  community: "https://crafters.chat",
-  skills: "https://crafters.chat",
+  community: COMMUNITY_CHAT_URL,
+  skills: COMMUNITY_CHAT_URL,
   contribute: "/oss",
   core: "/contact",
   areas: "/universe",

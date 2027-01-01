@@ -1,4 +1,5 @@
 import { activeTeamMembers, alumniTeamMembers } from "@/lib/team"
+import { COMMUNITY_CHAT_HOST, COMMUNITY_CHAT_URL } from "@/lib/community"
 import { defaultLocale, type Locale } from "@/lib/i18n"
 
 type LocalizedString = Record<Locale, string>
@@ -112,7 +113,7 @@ export const ecosystem = [
       zh: "一个以 WhatsApp 为主的网络，汇聚 1000+ 位在拉美各地构建的工程师、设计师、创始人、产品、增长和市场人。",
       ja: "ラテンアメリカ各地で開発する1000人以上のエンジニア、デザイナー、ファウンダー、プロダクト、グロース、マーケティング担当が集まる WhatsApp ファーストのネットワーク。",
     },
-    href: "https://crafters.chat",
+    href: COMMUNITY_CHAT_URL,
   },
   {
     title: { en: "Events", es: "Eventos", pt: "Eventos", zh: "活动", ja: "イベント" },
@@ -182,11 +183,11 @@ export function getEcosystem(locale: Locale = defaultLocale) {
 
 export const communityOffers = [
   {
-    en: "Join the WhatsApp community at crafters.chat",
-    es: "Únete a la comunidad de WhatsApp en crafters.chat",
-    pt: "Entre na comunidade do WhatsApp em crafters.chat",
-    zh: "加入 crafters.chat 上的 WhatsApp 社区",
-    ja: "crafters.chat の WhatsApp コミュニティに参加する",
+    en: `Join the WhatsApp community at ${COMMUNITY_CHAT_HOST}`,
+    es: `Únete a la comunidad de WhatsApp en ${COMMUNITY_CHAT_HOST}`,
+    pt: `Entre na comunidade do WhatsApp em ${COMMUNITY_CHAT_HOST}`,
+    zh: `加入 ${COMMUNITY_CHAT_HOST} 上的 WhatsApp 社区`,
+    ja: `${COMMUNITY_CHAT_HOST} の WhatsApp コミュニティに参加する`,
   },
   {
     en: "Join workshops, hackathons, and community gatherings",
@@ -402,7 +403,7 @@ export const socials = [
   { label: "Instagram", href: "https://instagram.com/crafter.station/" },
   { label: "YouTube", href: "https://www.youtube.com/@crafterstation" },
   { label: "Discord", href: "https://discord.gg/NRDWrGnxTU" },
-  { label: "WhatsApp", href: "https://crafters.chat" },
+  { label: "WhatsApp", href: COMMUNITY_CHAT_URL },
   { label: "Luma", href: "https://luma.com/hack0" },
   { label: "Research", href: "https://research.crafter.ing/" },
 ] as const

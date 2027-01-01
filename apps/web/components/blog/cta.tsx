@@ -2,6 +2,7 @@ import { Rss } from "lucide-react"
 import Link from "next/link"
 import type { BlogCopy } from "@/components/blog/copy"
 import { blogFeedPath } from "@/lib/blog-paths"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { type Locale, withLocale } from "@/lib/i18n"
 
 export function BlogCta({
@@ -21,7 +22,7 @@ export function BlogCta({
       <div className="journal-invitation-links">
         <a
           className="home-action-link"
-          href="https://crafters.chat"
+          href={COMMUNITY_CHAT_URL}
           target="_blank"
           rel="noopener noreferrer"
         >

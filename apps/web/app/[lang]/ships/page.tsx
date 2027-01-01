@@ -8,6 +8,7 @@ import { PublishWays } from "@/components/ships/publish-ways"
 import { ShipCard } from "@/components/ships/ship-card"
 import { FeaturedShip } from "@/components/ships/ship-featured"
 import { ShipsPulse } from "@/components/ships/ships-pulse"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { isLocale, locales } from "@/lib/i18n"
 import { baseUrl, pageMetadata } from "@/lib/seo"
 import { buildActivity } from "@/lib/ship-activity"
@@ -120,7 +121,7 @@ export default async function ShipsPage({
                 {t("publish")}
               </Link>
               <a
-                href="https://crafters.chat"
+                href={COMMUNITY_CHAT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hero-cta-ghost"

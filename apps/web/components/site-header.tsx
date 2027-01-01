@@ -18,6 +18,7 @@ import { OPEN_PALETTE_EVENT, PaletteHint } from "@/components/command-palette"
 import { SiteWordmark } from "@/components/site-wordmark"
 import { ThemeSwitcher, ThemeToggle } from "@/components/theme-switcher"
 import { StationSocials } from "@/components/station-socials"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { type Locale, withLocale } from "@/lib/i18n"
 import { commandPaletteCopy } from "@/lib/command-palette-copy"
 import { navCopy } from "@/lib/navigation-copy"
@@ -106,7 +107,7 @@ export function SiteHeader({
         {!compact && (
           <a
             className="station-rail-cta"
-            href="https://crafters.chat"
+            href={COMMUNITY_CHAT_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
