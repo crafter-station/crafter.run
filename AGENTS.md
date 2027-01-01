@@ -40,6 +40,7 @@
 - `apps/api` exposes `/health`, `/openapi.json`, `/.well-known/oauth-protected-resource`, and versioned routes under `/v1`; it requires `DATABASE_URL` for data routes and accepts comma-separated browser origins through `WEB_ORIGINS`.
 - Every 401 from `apps/api` carries a `WWW-Authenticate` header pointing at its RFC 9728 metadata, which names Clerk as the authorization server. `CLERK_OAUTH_ISSUER` overrides that issuer outside production.
 - `packages/cli` provides the `crafter` executable; run it locally with `bun run cli -- <command>`. Its OAuth credentials are stored in the operating-system credential store, never project files.
+- Record contract changes that affect other projects in `apps/api/CHANGELOG.md`.
 - The public CLI's OAuth issuer and client are fixed production values. It must ignore all OAuth environment variables so updating the CLI repairs stale or conflicting local configuration automatically.
 - CLI changes must include a Changesets file. Follow `docs/cli-releases.md` for versioning, the generated release PR, npm publishing, verification, and recovery; do not manually bump or publish normal releases.
 - `packages/contracts` owns shared Zod API schemas. `packages/db` owns the Drizzle schema and the single migration history; do not create app-local migration folders.
