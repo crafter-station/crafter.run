@@ -36,10 +36,10 @@
     },
     "communityQr": {
       "eyebrow": "コミュニティに参加",
-      "title": "スキャンして crafters.chat に参加。",
+      "title": "スキャンして chat.crafter.run に参加。",
       "description": "プロダクトをシップし、コラボレーターを見つけ、イベントを共有し、公開の場で開発するラテンアメリカのビルダーのための、WhatsApp ファーストのホームです。",
-      "cta": "crafters.chat を開く",
-      "alt": "crafters.chat の QR コード"
+      "cta": "chat.crafter.run を開く",
+      "alt": "chat.crafter.run の QR コード"
     },
     "instagram": {
       "eyebrow": "フォローする",

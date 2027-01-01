@@ -36,10 +36,10 @@
     },
     "communityQr": {
       "eyebrow": "Join the community",
-      "title": "Scan to join crafters.chat.",
+      "title": "Scan to join chat.crafter.run.",
       "description": "The WhatsApp-first home for LatAm builders shipping products, finding collaborators, sharing events, and building in public.",
-      "cta": "Open crafters.chat",
-      "alt": "QR code for crafters.chat"
+      "cta": "Open chat.crafter.run",
+      "alt": "QR code for chat.crafter.run"
     },
     "instagram": {
       "eyebrow": "Follow along",

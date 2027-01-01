@@ -3,6 +3,7 @@ import { LocalizedLink } from "@/components/localized-link"
 import { SiteWordmark } from "@/components/site-wordmark"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import type { Locale } from "@/lib/i18n"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { navCopy } from "@/lib/navigation-copy"
 import { navSections, siteConfig } from "@/lib/site"
 import { stationCopy } from "@/lib/station-copy"
@@ -39,7 +40,7 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
         { label: s.docs, href: "/docs" },
         { label: s.visualSystem, href: "/brand" },
         { label: workbenchCopy[locale].navLabel, href: "/workbench" },
-        { label: nav.communityCta, href: "https://crafters.chat", external: true },
+        { label: nav.communityCta, href: COMMUNITY_CHAT_URL, external: true },
         { label: "llms.txt", href: "/llms.txt", external: true },
       ],
     },

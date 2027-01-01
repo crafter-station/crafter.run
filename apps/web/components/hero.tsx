@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { type Locale, withLocale } from "@/lib/i18n"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { siteConfig } from "@/lib/site"
 import { stationCopy } from "@/lib/station-copy"
 import { bucleCopy } from "@/lib/bucle-copy"
@@ -67,7 +68,7 @@ export async function HeroContent({
         <p>{b.hero}</p>
         <div className="hero-actions">
           <a
-            href="https://crafters.chat"
+            href={COMMUNITY_CHAT_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="hero-cta"

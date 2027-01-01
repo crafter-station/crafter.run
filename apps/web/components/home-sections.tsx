@@ -10,6 +10,7 @@ import {
   getResearchLinks,
   getStats,
 } from "@/lib/site"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { type Locale } from "@/lib/i18n"
 
 export async function ProofStats({ locale }: { locale: Locale }) {
@@ -107,7 +108,7 @@ export async function CommunityPreview({ locale }: { locale: Locale }) {
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
-              href="https://crafters.chat"
+              href={COMMUNITY_CHAT_URL}
               className="group"
               target="_blank"
               rel="noopener noreferrer"
@@ -214,7 +215,7 @@ export async function CommunityQrCode({ locale }: { locale: Locale }) {
             {t("description")}
           </p>
           <Link
-            href="https://crafters.chat"
+            href={COMMUNITY_CHAT_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="group mt-8 inline-block"
@@ -224,7 +225,7 @@ export async function CommunityQrCode({ locale }: { locale: Locale }) {
         </div>
         <div className="flex items-center justify-center border-t border-line p-8 md:border-l md:border-t-0 md:p-10">
           <div className="bg-white p-4">
-            <img src="/crafters-chat-qr.svg" alt={t("alt")} className="size-48" loading="lazy" />
+            <img src="/chat-crafter-run-qr.svg" alt={t("alt")} className="size-48" loading="lazy" />
           </div>
         </div>
       </div>

@@ -36,10 +36,10 @@
     },
     "communityQr": {
       "eyebrow": "加入社区",
-      "title": "扫码加入 crafters.chat。",
+      "title": "扫码加入 chat.crafter.run。",
       "description": "这是拉美 builder 以 WhatsApp 为主的大本营：在这里 ship 产品、寻找协作者、分享活动并公开构建。",
-      "cta": "打开 crafters.chat",
-      "alt": "crafters.chat 的二维码"
+      "cta": "打开 chat.crafter.run",
+      "alt": "chat.crafter.run 的二维码"
     },
     "instagram": {
       "eyebrow": "关注我们",

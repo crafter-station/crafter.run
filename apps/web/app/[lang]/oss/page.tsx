@@ -7,6 +7,7 @@ import { FaqSection } from "@/components/faq-section"
 import { HomeHead } from "@/components/home-head"
 import { StatTiles } from "@/components/stat-tiles"
 import { JsonLd } from "@/components/json-ld"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { isLocale, withLocale } from "@/lib/i18n"
 import { getOssRepos } from "@/lib/oss"
 import { ossFaq } from "@/lib/oss-faq"
@@ -163,7 +164,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
               {t("programCta")}
             </Link>
             <Link
-              href="https://crafters.chat"
+              href={COMMUNITY_CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="home-secondary-link"

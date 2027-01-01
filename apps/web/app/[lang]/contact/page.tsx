@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { Container, SectionGap } from "@/components/grid-container"
 import { StationPageHero } from "@/components/station-page-hero"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { isLocale, locales, withLocale } from "@/lib/i18n"
 import { getParticipationPaths, participationCopy } from "@/lib/participation-copy"
 import { pageMetadata } from "@/lib/seo"
@@ -58,7 +59,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <a
               className="hero-cta"
-              href="https://crafters.chat"
+              href={COMMUNITY_CHAT_URL}
               target="_blank"
               rel="noopener noreferrer"
             >

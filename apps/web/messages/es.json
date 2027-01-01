@@ -36,10 +36,10 @@
     },
     "communityQr": {
       "eyebrow": "Únete a la comunidad",
-      "title": "Escanea para unirte a crafters.chat.",
+      "title": "Escanea para unirte a chat.crafter.run.",
       "description": "El hogar WhatsApp-first para builders de LatAm que shipean productos, encuentran colaboradores, comparten eventos y construyen en público.",
-      "cta": "Abrir crafters.chat",
-      "alt": "Código QR para crafters.chat"
+      "cta": "Abrir chat.crafter.run",
+      "alt": "Código QR para chat.crafter.run"
     },
     "instagram": {
       "eyebrow": "Sigue la comunidad",

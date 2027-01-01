@@ -6,6 +6,7 @@ import { CrafterStationLogo } from "@/components/crafter-station-logo"
 import { NetworkArtwork } from "@/components/crafter-network"
 import { UniverseArtwork } from "@/components/universe-artwork"
 import { JsonLd } from "@/components/json-ld"
+import { COMMUNITY_CHAT_URL } from "@/lib/community"
 import { getNetwork } from "@/lib/network"
 import { universeCopy } from "@/lib/universe-copy"
 import { isLocale, locales, withLocale } from "@/lib/i18n"
@@ -121,7 +122,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <div className="universe-area-grid home-frame">
             {areas.map((area, index) => {
               const copy = t.areas[area.id]
-              const primaryHref = area.id === "station" ? "https://crafters.chat" : area.href
+              const primaryHref = area.id === "station" ? COMMUNITY_CHAT_URL : area.href
               const secondaryPath =
                 area.id === "research"
                   ? "https://github.com/crafter-research"
