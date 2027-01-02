@@ -44,7 +44,7 @@ import {
   updateSignalMeRequestSchema,
   upsertMemberRequestSchema,
 } from "@crafter/contracts"
-import { api, publicApi } from "./api"
+import { api, apiForm, apiRaw, publicApi } from "./api"
 import { login, logout, openBrowser } from "./auth"
 import { runChangelog } from "./changelog"
 import { normalizeCommand } from "./commands"
@@ -57,6 +57,7 @@ import {
   isInteractiveTerminal,
   sanitizeTerminalLine,
 } from "./signals"
+import { attachmentsApiDeps } from "./signals-attachments"
 import { mailApiDeps } from "./signals-mail"
 import { treasuryApiDeps } from "./signals-treasury"
 import { runSkills } from "./skills"
@@ -90,7 +91,7 @@ Usage:
   crafter changelog check <dir> [--json]
   crafter changelog submit <dir> [--confirm]
   crafter signals [--json] [--plain]
-  crafter signals tui | list | show <id> | send | ack | pass | take | done | object | cancel | assign | members | me
+  crafter signals tui | list | show <id> | send | attach | pull | detach | ack | pass | take | done | object | cancel | assign | members | me
   crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
   crafter signals inventory [list | show <slug> | verify <slug>]
   crafter signals launches [list | show <slug> | create | edit <slug> | publish|pause|drop|restore|ship <slug> | settings | sync | runs]
@@ -395,6 +396,7 @@ async function main(args: string[]): Promise<void> {
           },
           mail: mailApiDeps(api),
           treasury: treasuryApiDeps(api),
+          attachments: attachmentsApiDeps(api, apiForm, apiRaw),
           updateMe: async (input) =>
             signalMeResponseSchema.parse(
               await api("/v1/signals/me", {
