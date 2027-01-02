@@ -158,6 +158,33 @@ Agents draft and test. A person decides whether to send.
 - If `sending.enabled` is `false`, drafts still work but tests and sends are refused.
 - Only one campaign can go out every 3 days.
 
+## Treasury (Core Only)
+
+Read the Crafter Commons Treasury (`Crafter Commons, LLC` shared fund, provenance by member, and contribution-weighted resource requests):
+
+```bash
+crafter signals treasury --json
+crafter signals treasury ledger --limit 50 --json
+```
+
+Propose a resource allocation (any active Core member) or cast a weighted vote (settled contributors):
+
+```bash
+crafter signals treasury request --amount 30.00 --title "AI Gateway credits" --purpose "Shared eval runs for Q1" --category ai_credits --json
+crafter signals treasury vote <req_id> --approve --note "Useful for Petdex + Muelle" --json
+```
+
+Admin-only ledger recording and disbursement (all writes dry-run unless `--confirm` is passed):
+
+```bash
+crafter signals treasury record --kind inflow --amount 47.00 --net 470.00 --initiative agent-hacking-ed02 --rule individual_90_10 --source stripe --by railly --confirm --json
+crafter signals treasury settle <entry_id> --amount 47.00 --net 470.00 --confirm --json
+crafter signals treasury disburse <req_id> --source mercury --ref <receipt> --confirm --json
+```
+
+- Never pass `--confirm` without explicit human authorization.
+- Treasury Weight grants internal Core budget voting power only, never LLC equity or shares.
+
 ## Profile And Roster
 
 - `crafter signals me --json` shows the viewer. `crafter signals me --phone +51... --tz America/Lima --json` updates the phone number and time zone that deadlines and WhatsApp links use.
