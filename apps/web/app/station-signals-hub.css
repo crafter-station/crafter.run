@@ -1692,9 +1692,25 @@
 
 /* ---------------------------------------------------------------- Treasury */
 
+.sig-tr-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+@media (min-width: 1080px) {
+  .sig-tr-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--sig-fill-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 .sig-tr-wrap {
   display: grid;
   gap: 24px;
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 20px 20px 88px;
