@@ -360,447 +360,450 @@ export function SignalsTreasury({
     <>
       {rail(facts)}
 
-      <div className="sig-tr-wrap" data-section="treasury">
-        {resource.loading && !data ? (
-          <SectionSkeleton rows={5} />
-        ) : resource.error && !data ? (
-          <SectionMessage
-            title={t.failed}
-            body={copy.failedBody}
-            action={copy.retry}
-            onAction={() => void resource.refresh()}
-          />
-        ) : data ? (
-          <>
-            <header className="sig-tr-head">
-              <div>
-                <p className="sig-tr-eyebrow">{data.entity.name}</p>
-                <h2 className="sig-tr-title">{t.title}</h2>
-              </div>
-              <div className="sig-tr-actions">
-                <button
-                  type="button"
-                  className="sig-button"
-                  data-tone="primary"
-                  onClick={() => {
-                    setFormError(null)
-                    setRequestOpen(true)
-                  }}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  {t.requestAction}
-                </button>
-                {canRecord ? (
+      <div className="sig-tr-scroll" data-section="treasury">
+        <div className="sig-tr-wrap">
+          {resource.loading && !data ? (
+            <SectionSkeleton rows={5} />
+          ) : resource.error && !data ? (
+            <SectionMessage
+              title={t.failed}
+              body={copy.failedBody}
+              action={copy.retry}
+              onAction={() => void resource.refresh()}
+            />
+          ) : data ? (
+            <>
+              <header className="sig-tr-head">
+                <div>
+                  <p className="sig-tr-eyebrow">{data.entity.name}</p>
+                  <h2 className="sig-tr-title">{t.title}</h2>
+                </div>
+                <div className="sig-tr-actions">
                   <button
                     type="button"
                     className="sig-button"
+                    data-tone="primary"
                     onClick={() => {
                       setFormError(null)
-                      setRecordOpen(true)
+                      setRequestOpen(true)
                     }}
                   >
-                    {t.recordAction}
+                    <Plus size={16} aria-hidden="true" />
+                    {t.requestAction}
                   </button>
-                ) : null}
-              </div>
-            </header>
-
-            <section className="sig-tr-kpis" aria-label={t.title}>
-              <article className="sig-tr-kpi" data-emphasis="primary">
-                <span className="sig-tr-kpi-label">{t.available}</span>
-                <strong className="sig-tr-kpi-value sig-num">
-                  {fmtUsd(data.totals.availableUsdCents)}
-                </strong>
-                <div className="sig-tr-kpi-meta sig-num">
-                  <span>{t.balance(fmtUsd(data.totals.balanceUsdCents))}</span>
-                  {data.totals.committedUsdCents > 0 ? (
-                    <span>{t.committed(fmtUsd(data.totals.committedUsdCents))}</span>
-                  ) : null}
-                  {data.totals.pendingInflowUsdCents > 0 ? (
-                    <span className="sig-tr-pill" data-tone="pending">
-                      {t.pendingInflow(fmtUsd(data.totals.pendingInflowUsdCents))}
-                    </span>
+                  {canRecord ? (
+                    <button
+                      type="button"
+                      className="sig-button"
+                      onClick={() => {
+                        setFormError(null)
+                        setRecordOpen(true)
+                      }}
+                    >
+                      {t.recordAction}
+                    </button>
                   ) : null}
                 </div>
-                {data.stripeLive ? (
-                  <p className="sig-tr-kpi-foot sig-num">
-                    {t.stripeLive(
-                      fmtUsd(data.stripeLive.availableUsdCents),
-                      fmtUsd(data.stripeLive.pendingUsdCents),
-                    )}
+              </header>
+
+              <section className="sig-tr-kpis" aria-label={t.title}>
+                <article className="sig-tr-kpi" data-emphasis="primary">
+                  <span className="sig-tr-kpi-label">{t.available}</span>
+                  <strong className="sig-tr-kpi-value sig-num">
+                    {fmtUsd(data.totals.availableUsdCents)}
+                  </strong>
+                  <div className="sig-tr-kpi-meta sig-num">
+                    <span>{t.balance(fmtUsd(data.totals.balanceUsdCents))}</span>
+                    {data.totals.committedUsdCents > 0 ? (
+                      <span>{t.committed(fmtUsd(data.totals.committedUsdCents))}</span>
+                    ) : null}
+                    {data.totals.pendingInflowUsdCents > 0 ? (
+                      <span className="sig-tr-pill" data-tone="pending">
+                        {t.pendingInflow(fmtUsd(data.totals.pendingInflowUsdCents))}
+                      </span>
+                    ) : null}
+                  </div>
+                  {data.stripeLive ? (
+                    <p className="sig-tr-kpi-foot sig-num">
+                      {t.stripeLive(
+                        fmtUsd(data.stripeLive.availableUsdCents),
+                        fmtUsd(data.stripeLive.pendingUsdCents),
+                      )}
+                    </p>
+                  ) : null}
+                </article>
+
+                <article className="sig-tr-kpi">
+                  <span className="sig-tr-kpi-label">{t.ecosystemVolume}</span>
+                  <strong className="sig-tr-kpi-value sig-num">
+                    {fmtUsd(data.totals.ecosystemVolumeUsdCents)}
+                  </strong>
+                  <div className="sig-tr-kpi-meta">
+                    <span>{t.ecosystemSub}</span>
+                    {data.totals.pendingEcosystemVolumeUsdCents > 0 ? (
+                      <span className="sig-tr-pill sig-num" data-tone="pending">
+                        {t.pendingVolume(fmtUsd(data.totals.pendingEcosystemVolumeUsdCents))}
+                      </span>
+                    ) : null}
+                  </div>
+                </article>
+
+                <article className="sig-tr-kpi">
+                  <span className="sig-tr-kpi-label">{t.yourWeight}</span>
+                  <strong className="sig-tr-kpi-value sig-num">
+                    {fmtPct(data.viewer.weightShareBps)}
+                  </strong>
+                  <p className="sig-tr-kpi-meta">
+                    {data.viewer.weightUsdCents > 0
+                      ? `${fmtUsd(data.viewer.weightUsdCents)} · ${t.weightExplain}`
+                      : t.weightZero}
                   </p>
-                ) : null}
-              </article>
+                </article>
+              </section>
 
-              <article className="sig-tr-kpi">
-                <span className="sig-tr-kpi-label">{t.ecosystemVolume}</span>
-                <strong className="sig-tr-kpi-value sig-num">
-                  {fmtUsd(data.totals.ecosystemVolumeUsdCents)}
-                </strong>
-                <div className="sig-tr-kpi-meta">
-                  <span>{t.ecosystemSub}</span>
-                  {data.totals.pendingEcosystemVolumeUsdCents > 0 ? (
-                    <span className="sig-tr-pill sig-num" data-tone="pending">
-                      {t.pendingVolume(fmtUsd(data.totals.pendingEcosystemVolumeUsdCents))}
-                    </span>
-                  ) : null}
+              <section className="sig-tr-block">
+                <div className="sig-tr-block-head">
+                  <h3>{t.scoreboardTitle}</h3>
+                  <p>{t.scoreboardSub}</p>
                 </div>
-              </article>
+                <div className="sig-tr-table-wrap">
+                  <table className="sig-tr-table">
+                    <thead>
+                      <tr>
+                        <th>{t.colMember}</th>
+                        <th>{t.colInitiatives}</th>
+                        <th className="sig-tr-right">{t.colVolume}</th>
+                        <th className="sig-tr-right">{t.colContributed}</th>
+                        <th className="sig-tr-right">{t.colWeight}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.contributors.map((member) => {
+                        const isZero =
+                          member.contributedUsdCents === 0 &&
+                          member.pendingContributedUsdCents === 0
+                        return (
+                          <tr
+                            key={member.handle}
+                            data-zero={isZero || undefined}
+                            data-me={member.handle === viewer.handle || undefined}
+                          >
+                            <td>
+                              <span className="sig-tr-member-name">{member.displayName}</span>
+                              <span className="sig-tr-handle">@{member.handle}</span>
+                            </td>
+                            <td>
+                              {member.initiatives.length > 0 ? (
+                                <div className="sig-tr-chips">
+                                  {member.initiatives.map((slug) => (
+                                    <span key={slug} className="sig-tr-chip">
+                                      {slug}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="sig-tr-muted">{t.noInitiatives}</span>
+                              )}
+                            </td>
+                            <td className="sig-tr-right sig-num">
+                              <div>{fmtUsd(member.ecosystemVolumeUsdCents)}</div>
+                              {member.pendingEcosystemVolumeUsdCents > 0 ? (
+                                <div className="sig-tr-sub-pending">
+                                  {t.pendingTag(fmtUsd(member.pendingEcosystemVolumeUsdCents))}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="sig-tr-right sig-num">
+                              <strong className={isZero ? "sig-tr-zero-amt" : undefined}>
+                                {fmtUsd(member.contributedUsdCents)}
+                              </strong>
+                              {member.pendingContributedUsdCents > 0 ? (
+                                <div className="sig-tr-sub-pending">
+                                  {t.pendingTag(fmtUsd(member.pendingContributedUsdCents))}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="sig-tr-right sig-num">
+                              <div className="sig-tr-weight-cell">
+                                <span>{fmtPct(member.weightShareBps)}</span>
+                                <div className="sig-tr-bar" aria-hidden="true">
+                                  <span
+                                    style={{
+                                      width: `${Math.min(100, member.weightShareBps / 100)}%`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
 
-              <article className="sig-tr-kpi">
-                <span className="sig-tr-kpi-label">{t.yourWeight}</span>
-                <strong className="sig-tr-kpi-value sig-num">
-                  {fmtPct(data.viewer.weightShareBps)}
-                </strong>
-                <p className="sig-tr-kpi-meta">
-                  {data.viewer.weightUsdCents > 0
-                    ? `${fmtUsd(data.viewer.weightUsdCents)} · ${t.weightExplain}`
-                    : t.weightZero}
-                </p>
-              </article>
-            </section>
+              <div className="sig-tr-grid">
+                <section className="sig-tr-block">
+                  <div className="sig-tr-block-head">
+                    <h3>{t.requestsTitle}</h3>
+                  </div>
+                  {data.requests.length === 0 ? (
+                    <p className="sig-tr-empty">{t.requestsEmpty}</p>
+                  ) : (
+                    <ul className="sig-tr-requests">
+                      {data.requests.map((req) => {
+                        const safeUrl = safeHttps(req.evidenceUrl)
+                        const isBusy = busyId === req.id
+                        const canVote =
+                          req.status === "open" &&
+                          req.totalWeightSnapshotUsdCents > 0 &&
+                          data.viewer.weightUsdCents > 0
+                        const canCancel =
+                          (req.status === "open" &&
+                            (req.requesterHandle === viewer.handle || canRecord)) ||
+                          (req.status === "approved" && canRecord)
+                        return (
+                          <li key={req.id} className="sig-tr-req" data-status={req.status}>
+                            <div className="sig-tr-req-top">
+                              <div>
+                                <div className="sig-tr-req-badges">
+                                  <span className="sig-tr-pill" data-tone={req.status}>
+                                    {t.requestStatuses[req.status]}
+                                  </span>
+                                  <span className="sig-tr-chip">{t.categories[req.category]}</span>
+                                  <span className="sig-tr-handle">@{req.requesterHandle}</span>
+                                </div>
+                                <h4>{req.title}</h4>
+                              </div>
+                              <strong className="sig-tr-req-amt sig-num">
+                                {fmtUsd(req.amountUsdCents)}
+                              </strong>
+                            </div>
 
-            <section className="sig-tr-block">
-              <div className="sig-tr-block-head">
-                <h3>{t.scoreboardTitle}</h3>
-                <p>{t.scoreboardSub}</p>
-              </div>
-              <div className="sig-tr-table-wrap">
-                <table className="sig-tr-table">
-                  <thead>
-                    <tr>
-                      <th>{t.colMember}</th>
-                      <th>{t.colInitiatives}</th>
-                      <th className="sig-tr-right">{t.colVolume}</th>
-                      <th className="sig-tr-right">{t.colContributed}</th>
-                      <th className="sig-tr-right">{t.colWeight}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.contributors.map((member) => {
-                      const isZero =
-                        member.contributedUsdCents === 0 && member.pendingContributedUsdCents === 0
-                      return (
-                        <tr
-                          key={member.handle}
-                          data-zero={isZero || undefined}
-                          data-me={member.handle === viewer.handle || undefined}
-                        >
-                          <td>
-                            <span className="sig-tr-member-name">{member.displayName}</span>
-                            <span className="sig-tr-handle">@{member.handle}</span>
-                          </td>
-                          <td>
-                            {member.initiatives.length > 0 ? (
-                              <div className="sig-tr-chips">
-                                {member.initiatives.map((slug) => (
-                                  <span key={slug} className="sig-tr-chip">
-                                    {slug}
+                            <p className="sig-tr-req-purpose">{req.purpose}</p>
+
+                            {req.totalWeightSnapshotUsdCents > 0 ? (
+                              <div className="sig-tr-quorum">
+                                <div className="sig-tr-quorum-bar" aria-hidden="true">
+                                  <span
+                                    data-vote="approve"
+                                    style={{
+                                      width: `${Math.min(100, req.approveShareBps / 100)}%`,
+                                    }}
+                                  />
+                                  <span
+                                    data-vote="reject"
+                                    style={{
+                                      width: `${Math.min(100, req.rejectShareBps / 100)}%`,
+                                    }}
+                                  />
+                                </div>
+                                <span className="sig-tr-quorum-label sig-num">
+                                  {t.quorum(
+                                    fmtUsd(req.approveWeightUsdCents),
+                                    fmtUsd(req.requiredWeightUsdCents),
+                                    fmtPct(req.approveShareBps),
+                                  )}
+                                </span>
+                              </div>
+                            ) : (
+                              <p className="sig-tr-hint">{t.noSettledHint}</p>
+                            )}
+
+                            {req.votes.length > 0 ? (
+                              <div className="sig-tr-votes">
+                                {req.votes.map((v) => (
+                                  <span
+                                    key={v.memberHandle}
+                                    className="sig-tr-vote-chip sig-num"
+                                    data-vote={v.vote}
+                                  >
+                                    @{v.memberHandle} · {fmtUsd(v.weightUsdCents)}
                                   </span>
                                 ))}
                               </div>
-                            ) : (
-                              <span className="sig-tr-muted">{t.noInitiatives}</span>
-                            )}
-                          </td>
-                          <td className="sig-tr-right sig-num">
-                            <div>{fmtUsd(member.ecosystemVolumeUsdCents)}</div>
-                            {member.pendingEcosystemVolumeUsdCents > 0 ? (
-                              <div className="sig-tr-sub-pending">
-                                {t.pendingTag(fmtUsd(member.pendingEcosystemVolumeUsdCents))}
-                              </div>
                             ) : null}
-                          </td>
-                          <td className="sig-tr-right sig-num">
-                            <strong className={isZero ? "sig-tr-zero-amt" : undefined}>
-                              {fmtUsd(member.contributedUsdCents)}
-                            </strong>
-                            {member.pendingContributedUsdCents > 0 ? (
-                              <div className="sig-tr-sub-pending">
-                                {t.pendingTag(fmtUsd(member.pendingContributedUsdCents))}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="sig-tr-right sig-num">
-                            <div className="sig-tr-weight-cell">
-                              <span>{fmtPct(member.weightShareBps)}</span>
-                              <div className="sig-tr-bar" aria-hidden="true">
-                                <span
-                                  style={{
-                                    width: `${Math.min(100, member.weightShareBps / 100)}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
 
-            <div className="sig-tr-grid">
-              <section className="sig-tr-block">
-                <div className="sig-tr-block-head">
-                  <h3>{t.requestsTitle}</h3>
-                </div>
-                {data.requests.length === 0 ? (
-                  <p className="sig-tr-empty">{t.requestsEmpty}</p>
-                ) : (
-                  <ul className="sig-tr-requests">
-                    {data.requests.map((req) => {
-                      const safeUrl = safeHttps(req.evidenceUrl)
-                      const isBusy = busyId === req.id
-                      const canVote =
-                        req.status === "open" &&
-                        req.totalWeightSnapshotUsdCents > 0 &&
-                        data.viewer.weightUsdCents > 0
-                      const canCancel =
-                        (req.status === "open" &&
-                          (req.requesterHandle === viewer.handle || canRecord)) ||
-                        (req.status === "approved" && canRecord)
-                      return (
-                        <li key={req.id} className="sig-tr-req" data-status={req.status}>
-                          <div className="sig-tr-req-top">
-                            <div>
-                              <div className="sig-tr-req-badges">
-                                <span className="sig-tr-pill" data-tone={req.status}>
-                                  {t.requestStatuses[req.status]}
-                                </span>
-                                <span className="sig-tr-chip">{t.categories[req.category]}</span>
-                                <span className="sig-tr-handle">@{req.requesterHandle}</span>
-                              </div>
-                              <h4>{req.title}</h4>
-                            </div>
-                            <strong className="sig-tr-req-amt sig-num">
-                              {fmtUsd(req.amountUsdCents)}
-                            </strong>
-                          </div>
+                            <div className="sig-tr-req-actions">
+                              {canVote ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="sig-button"
+                                    data-tone={req.viewerVote === "approve" ? "primary" : undefined}
+                                    disabled={isBusy}
+                                    onClick={() => void castVote(req.id, "approve")}
+                                  >
+                                    <ThumbsUp size={14} aria-hidden="true" />
+                                    {req.viewerVote === "approve" ? t.votedApprove : t.approve}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="sig-button"
+                                    disabled={isBusy}
+                                    onClick={() => void castVote(req.id, "reject")}
+                                  >
+                                    <ThumbsDown size={14} aria-hidden="true" />
+                                    {req.viewerVote === "reject" ? t.votedReject : t.reject}
+                                  </button>
+                                </>
+                              ) : req.status === "open" && data.viewer.weightUsdCents === 0 ? (
+                                <span className="sig-tr-hint">{t.noWeightHint}</span>
+                              ) : null}
 
-                          <p className="sig-tr-req-purpose">{req.purpose}</p>
-
-                          {req.totalWeightSnapshotUsdCents > 0 ? (
-                            <div className="sig-tr-quorum">
-                              <div className="sig-tr-quorum-bar" aria-hidden="true">
-                                <span
-                                  data-vote="approve"
-                                  style={{
-                                    width: `${Math.min(100, req.approveShareBps / 100)}%`,
-                                  }}
-                                />
-                                <span
-                                  data-vote="reject"
-                                  style={{
-                                    width: `${Math.min(100, req.rejectShareBps / 100)}%`,
-                                  }}
-                                />
-                              </div>
-                              <span className="sig-tr-quorum-label sig-num">
-                                {t.quorum(
-                                  fmtUsd(req.approveWeightUsdCents),
-                                  fmtUsd(req.requiredWeightUsdCents),
-                                  fmtPct(req.approveShareBps),
-                                )}
-                              </span>
-                            </div>
-                          ) : (
-                            <p className="sig-tr-hint">{t.noSettledHint}</p>
-                          )}
-
-                          {req.votes.length > 0 ? (
-                            <div className="sig-tr-votes">
-                              {req.votes.map((v) => (
-                                <span
-                                  key={v.memberHandle}
-                                  className="sig-tr-vote-chip sig-num"
-                                  data-vote={v.vote}
-                                >
-                                  @{v.memberHandle} · {fmtUsd(v.weightUsdCents)}
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-
-                          <div className="sig-tr-req-actions">
-                            {canVote ? (
-                              <>
+                              {req.status === "approved" && canRecord ? (
                                 <button
                                   type="button"
                                   className="sig-button"
-                                  data-tone={req.viewerVote === "approve" ? "primary" : undefined}
+                                  data-tone="primary"
                                   disabled={isBusy}
-                                  onClick={() => void castVote(req.id, "approve")}
-                                >
-                                  <ThumbsUp size={14} aria-hidden="true" />
-                                  {req.viewerVote === "approve" ? t.votedApprove : t.approve}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="sig-button"
-                                  disabled={isBusy}
-                                  onClick={() => void castVote(req.id, "reject")}
-                                >
-                                  <ThumbsDown size={14} aria-hidden="true" />
-                                  {req.viewerVote === "reject" ? t.votedReject : t.reject}
-                                </button>
-                              </>
-                            ) : req.status === "open" && data.viewer.weightUsdCents === 0 ? (
-                              <span className="sig-tr-hint">{t.noWeightHint}</span>
-                            ) : null}
-
-                            {req.status === "approved" && canRecord ? (
-                              <button
-                                type="button"
-                                className="sig-button"
-                                data-tone="primary"
-                                disabled={isBusy}
-                                onClick={() => void runDisburse(req.id)}
-                              >
-                                <Check size={14} aria-hidden="true" />
-                                {t.disburse}
-                              </button>
-                            ) : null}
-
-                            {canCancel ? (
-                              <button
-                                type="button"
-                                className="sig-button"
-                                disabled={isBusy}
-                                onClick={() => void runCancel(req.id)}
-                              >
-                                <X size={14} aria-hidden="true" />
-                                {t.cancel}
-                              </button>
-                            ) : null}
-
-                            {req.signalId ? (
-                              <button
-                                type="button"
-                                className="sig-link-button"
-                                onClick={() => onOpenSignal(req.signalId!)}
-                              >
-                                {t.openSignal}
-                              </button>
-                            ) : null}
-
-                            {safeUrl ? (
-                              <a
-                                className="sig-link-button"
-                                href={safeUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {t.evidence}
-                                <ArrowUpRight size={14} aria-hidden="true" />
-                              </a>
-                            ) : null}
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              <section className="sig-tr-block">
-                <div className="sig-tr-block-head sig-tr-block-head-row">
-                  <h3>{t.ledgerTitle}</h3>
-                  <label className="sig-tr-search">
-                    <Search size={15} aria-hidden="true" />
-                    <input
-                      ref={searchRef}
-                      type="search"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t.ledgerSearch}
-                    />
-                  </label>
-                </div>
-                {filteredEntries.length === 0 ? (
-                  <p className="sig-tr-empty">{t.ledgerEmpty}</p>
-                ) : (
-                  <ul className="sig-tr-ledger">
-                    {filteredEntries.map((entry) => {
-                      const positive = entry.amountUsdCents > 0
-                      return (
-                        <li
-                          key={entry.id}
-                          className="sig-tr-entry"
-                          data-status={entry.status}
-                          data-kind={entry.kind}
-                        >
-                          <div className="sig-tr-entry-top">
-                            <div className="sig-tr-entry-id">
-                              {positive ? (
-                                <ArrowUpRight size={16} aria-hidden="true" />
-                              ) : (
-                                <ArrowDownRight size={16} aria-hidden="true" />
-                              )}
-                              <strong>{entry.initiative}</strong>
-                              <span className="sig-tr-pill" data-tone={entry.status}>
-                                {t.entryStatuses[entry.status]}
-                              </span>
-                            </div>
-                            <strong
-                              className="sig-tr-entry-amt sig-num"
-                              data-sign={positive ? "pos" : "neg"}
-                            >
-                              {positive ? "+" : ""}
-                              {fmtUsd(entry.amountUsdCents)}
-                            </strong>
-                          </div>
-
-                          <div className="sig-tr-entry-meta">
-                            <span>{t.rules[entry.rule]}</span>
-                            <span>{t.sources[entry.source]}</span>
-                            {entry.initiativeNetUsdCents > 0 ? (
-                              <span className="sig-num">
-                                {t.volumeTag(fmtUsd(entry.initiativeNetUsdCents))}
-                              </span>
-                            ) : null}
-                            {entry.credits.map((c) => (
-                              <span key={c.memberHandle} className="sig-tr-handle">
-                                @{c.memberHandle}
-                              </span>
-                            ))}
-                            <time className="sig-num">{entry.occurredAt.slice(0, 10)}</time>
-                          </div>
-
-                          {entry.note ? <p className="sig-tr-entry-note">{entry.note}</p> : null}
-
-                          {entry.evidenceRef || (entry.status === "pending" && canRecord) ? (
-                            <div className="sig-tr-entry-foot">
-                              {entry.evidenceRef ? (
-                                <span className="sig-tr-ref">
-                                  {t.evidence}: {entry.evidenceRef}
-                                </span>
-                              ) : (
-                                <span />
-                              )}
-                              {entry.status === "pending" && canRecord ? (
-                                <button
-                                  type="button"
-                                  className="sig-button"
-                                  disabled={busyId === entry.id}
-                                  onClick={() => void runSettle(entry.id)}
+                                  onClick={() => void runDisburse(req.id)}
                                 >
                                   <Check size={14} aria-hidden="true" />
-                                  {t.settle}
+                                  {t.disburse}
                                 </button>
                               ) : null}
+
+                              {canCancel ? (
+                                <button
+                                  type="button"
+                                  className="sig-button"
+                                  disabled={isBusy}
+                                  onClick={() => void runCancel(req.id)}
+                                >
+                                  <X size={14} aria-hidden="true" />
+                                  {t.cancel}
+                                </button>
+                              ) : null}
+
+                              {req.signalId ? (
+                                <button
+                                  type="button"
+                                  className="sig-link-button"
+                                  onClick={() => onOpenSignal(req.signalId!)}
+                                >
+                                  {t.openSignal}
+                                </button>
+                              ) : null}
+
+                              {safeUrl ? (
+                                <a
+                                  className="sig-link-button"
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {t.evidence}
+                                  <ArrowUpRight size={14} aria-hidden="true" />
+                                </a>
+                              ) : null}
                             </div>
-                          ) : null}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            </div>
-          </>
-        ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="sig-tr-block">
+                  <div className="sig-tr-block-head sig-tr-block-head-row">
+                    <h3>{t.ledgerTitle}</h3>
+                    <label className="sig-tr-search">
+                      <Search size={15} aria-hidden="true" />
+                      <input
+                        ref={searchRef}
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={t.ledgerSearch}
+                      />
+                    </label>
+                  </div>
+                  {filteredEntries.length === 0 ? (
+                    <p className="sig-tr-empty">{t.ledgerEmpty}</p>
+                  ) : (
+                    <ul className="sig-tr-ledger">
+                      {filteredEntries.map((entry) => {
+                        const positive = entry.amountUsdCents > 0
+                        return (
+                          <li
+                            key={entry.id}
+                            className="sig-tr-entry"
+                            data-status={entry.status}
+                            data-kind={entry.kind}
+                          >
+                            <div className="sig-tr-entry-top">
+                              <div className="sig-tr-entry-id">
+                                {positive ? (
+                                  <ArrowUpRight size={16} aria-hidden="true" />
+                                ) : (
+                                  <ArrowDownRight size={16} aria-hidden="true" />
+                                )}
+                                <strong>{entry.initiative}</strong>
+                                <span className="sig-tr-pill" data-tone={entry.status}>
+                                  {t.entryStatuses[entry.status]}
+                                </span>
+                              </div>
+                              <strong
+                                className="sig-tr-entry-amt sig-num"
+                                data-sign={positive ? "pos" : "neg"}
+                              >
+                                {positive ? "+" : ""}
+                                {fmtUsd(entry.amountUsdCents)}
+                              </strong>
+                            </div>
+
+                            <div className="sig-tr-entry-meta">
+                              <span>{t.rules[entry.rule]}</span>
+                              <span>{t.sources[entry.source]}</span>
+                              {entry.initiativeNetUsdCents > 0 ? (
+                                <span className="sig-num">
+                                  {t.volumeTag(fmtUsd(entry.initiativeNetUsdCents))}
+                                </span>
+                              ) : null}
+                              {entry.credits.map((c) => (
+                                <span key={c.memberHandle} className="sig-tr-handle">
+                                  @{c.memberHandle}
+                                </span>
+                              ))}
+                              <time className="sig-num">{entry.occurredAt.slice(0, 10)}</time>
+                            </div>
+
+                            {entry.note ? <p className="sig-tr-entry-note">{entry.note}</p> : null}
+
+                            {entry.evidenceRef || (entry.status === "pending" && canRecord) ? (
+                              <div className="sig-tr-entry-foot">
+                                {entry.evidenceRef ? (
+                                  <span className="sig-tr-ref">
+                                    {t.evidence}: {entry.evidenceRef}
+                                  </span>
+                                ) : (
+                                  <span />
+                                )}
+                                {entry.status === "pending" && canRecord ? (
+                                  <button
+                                    type="button"
+                                    className="sig-button"
+                                    disabled={busyId === entry.id}
+                                    onClick={() => void runSettle(entry.id)}
+                                  >
+                                    <Check size={14} aria-hidden="true" />
+                                    {t.settle}
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
       <SignalSheet
