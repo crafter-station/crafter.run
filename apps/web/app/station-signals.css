@@ -1011,10 +1011,15 @@
 }
 /* Room for the button after the last word: it only adds a line when the two would meet. */
 .sig-prose .sig-code pre code::after {
-  content: "";
+  content: attr(data-room);
   display: inline-block;
-  width: 104px;
+  max-width: 100%;
   height: 1px;
+  padding-left: 41px;
+  overflow: hidden;
+  font: 500 14px/1 var(--font-sans);
+  white-space: nowrap;
+  visibility: hidden;
 }
 .sig-code-copy {
   position: absolute;
@@ -1023,13 +1028,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 10px;
+  /* No taller than the last line, so the one above stays clear. */
+  height: 26px;
+  max-width: calc(100% - 16px);
+  padding: 0 10px;
   border-radius: 8px;
   background: var(--sig-fill-strong);
   color: var(--sig-ink);
-  font-size: 14px;
-  font-weight: 500;
+  font: 500 14px/1 var(--font-sans);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .sig-code-copy::before {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
 }
 .sig-field-hint {
   color: var(--sig-faint);

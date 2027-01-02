@@ -98,10 +98,12 @@ function CopyableCode({ value, copy }: { value: string; copy: SignalsCopy["code"
     }
   }
 
+  const longest = Object.values(copy).reduce((a, b) => (b.length > a.length ? b : a))
+
   return (
     <div className="sig-code">
       <pre tabIndex={0}>
-        <code>{value}</code>
+        <code data-room={longest}>{value}</code>
       </pre>
       <button type="button" className="sig-code-copy" onClick={copyValue}>
         {state === "copied" ? (

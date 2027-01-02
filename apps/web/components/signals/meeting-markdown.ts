@@ -212,18 +212,24 @@ export function inlineText(nodes: Inline[]): string {
 
 /* ----------------------------------------------------------------- Blocks */
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
+// `.` stops at U+2028, which a line can hold, and then `(.*)$` backtracks: hence the `s` flag.
+const FENCE = /^ {0,3}(`{3,}|~{3,})/
+const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/s
 const RULE = /^ {0,3}(?:(?:-\s{0,3}){3,}|(?:\*\s{0,3}){3,}|(?:_\s{0,3}){3,})$/
 const QUOTE = /^ {0,3}>/
-const ITEM = /^(\s{0,40})([-*+]|\d{1,9}[.)])\s+(.*)$/
-const CALLOUT = /^\[!([\w-]{1,30})\][+-]?[ \t]*(.*)$/
+const ITEM = /^(\s{0,40})([-*+]|\d{1,9}[.)])\s+(.*)$/s
+const CALLOUT = /^\[!([\w-]{1,30})\][+-]?[ \t]*(.*)$/s
 
-/** Three backticks that close on their own line are inline code, not the start of a block. */
-function openFence(line: string) {
+/**
+ * Three backticks that close on their own line are inline code, not the start of a block. In a
+ * chat that line can be code already, so there only a run as long as the fence closes it.
+ */
+function openFence(line: string, chat: boolean) {
   const hit = FENCE.exec(line)
-  if (!hit || (hit[1][0] === "`" && hit[2].includes("`"))) return null
-  const info = hit[2].trim()
+  if (!hit) return null
+  const rest = line.slice(hit[0].length)
+  if (hit[1][0] === "`" && rest.includes(chat ? hit[1] : "`")) return null
+  const info = rest.trim()
   return { mark: hit[1], info, lang: /^[\w+-]{0,40}/.exec(info)![0] }
 }
 
@@ -249,7 +255,7 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
       continue
     }
 
-    const fence = openFence(line)
+    const fence = openFence(line, budget.chat)
     if (fence) {
       // In a chat, more than a language after the fence is already the first line of the text.
       const inlined = budget.chat && fence.info !== fence.lang
@@ -311,7 +317,7 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
 
     const paragraph = [line]
     at += 1
-    while (at < lines.length && lines[at].trim() && !startsBlock(lines, at))
+    while (at < lines.length && lines[at].trim() && !startsBlock(lines, at, budget.chat))
       paragraph.push(lines[at++])
     blocks.push({
       type: "paragraph",
@@ -332,10 +338,10 @@ function joinLines(lines: string[], chat: boolean) {
     .join("")
 }
 
-function startsBlock(lines: string[], at: number) {
+function startsBlock(lines: string[], at: number, chat: boolean) {
   const line = lines[at]
   return (
-    openFence(line) !== null ||
+    openFence(line, chat) !== null ||
     HEADING.test(line) ||
     RULE.test(line) ||
     QUOTE.test(line) ||
@@ -433,14 +439,14 @@ function parseList(
         if (!after?.trim() || indentOf(/^\s*/.exec(after)![0]) <= base + 1) break
         nested.push("")
       } else if (indent > base + 1) nested.push(line)
-      else if (!nested.length && !startsBlock(lines, at)) text.push(line)
+      else if (!nested.length && !startsBlock(lines, at, budget.chat)) text.push(line)
       else break
       at += 1
     }
 
     // Plain indented lines right under an item are the rest of its sentence.
     let own = 0
-    while (own < nested.length && nested[own].trim() && !startsBlock(nested, own))
+    while (own < nested.length && nested[own].trim() && !startsBlock(nested, own, budget.chat))
       text.push(nested[own++])
     const under = nested.slice(own)
     const pad = under.reduce(

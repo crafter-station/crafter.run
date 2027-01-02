@@ -231,7 +231,7 @@ describe("signal bodies", () => {
 
   test("a fenced prompt stays literal and can be copied", () => {
     const out = body("Copia:\n```text\nLee **esto**:\n\nhttps://crafter.run\n```\nListo")
-    expect(out).toContain("<code>Lee **esto**:\n\nhttps://crafter.run</code>")
+    expect(out).toContain(">Lee **esto**:\n\nhttps://crafter.run</code></pre>")
     expect(out).toContain("Copiar</span></button>")
     expect(out).toContain("<p>Listo</p>")
     expect(html("```\nx\n```")).not.toContain("<button")
@@ -247,12 +247,26 @@ describe("signal bodies", () => {
     expect(out).toContain("<code>npm install</code><br/><code>npm run dev</code><br/>Listo")
     expect(out).not.toContain("<pre")
     expect(body("```Lee esto\ny sigue\n```\nListo")).toContain(
-      "<code>Lee esto\ny sigue</code></pre><button",
+      ">Lee esto\ny sigue</code></pre><button",
     )
-    expect(body("```https://crafter.run\n```")).toContain("<code>https://crafter.run</code>")
+    expect(body("```https://crafter.run\n```")).toContain(">https://crafter.run</code></pre>")
+    expect(
+      parseMeetingMarkdown("Mira:\n```const x = `a`\n```\nListo", { chat: true }),
+    ).toMatchObject([
+      { type: "paragraph" },
+      { type: "code", value: "const x = `a`" },
+      { type: "paragraph" },
+    ])
     expect(parseMeetingMarkdown("```js title=x\n1\n```")).toEqual([
       { type: "code", lang: "js", value: "1" },
     ])
+  })
+
+  test("a line separator never makes a long line slow", () => {
+    const start = performance.now()
+    for (const run of ["`".repeat(100_000), `# ${" ".repeat(100_000)}`, `- ${" ".repeat(100_000)}`])
+      parseMeetingMarkdown(`${run}x\u2028y`, { chat: true })
+    expect(performance.now() - start).toBeLessThan(1500)
   })
 
   test("characters that are not Markdown survive", () => {
