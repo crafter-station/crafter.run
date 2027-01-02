@@ -241,4 +241,46 @@ describe("signal bodies", () => {
     const out = body("<img src=x onerror=alert(1)>\n[ver](javascript:alert(1))")
     expect(out).not.toMatch(/<(img|a) /)
   })
+
+  test("text next to the opening fence is kept", () => {
+    const out = body("Corre ```npm install```\n```npm run dev```\nListo")
+    expect(out).toContain("<code>npm install</code><br/><code>npm run dev</code><br/>Listo")
+    expect(out).not.toContain("<pre")
+    expect(body("```Lee esto\ny sigue\n```\nListo")).toContain(
+      "<code>Lee esto\ny sigue</code></pre><button",
+    )
+    expect(body("```https://crafter.run\n```")).toContain("<code>https://crafter.run</code>")
+    expect(parseMeetingMarkdown("```js title=x\n1\n```")).toEqual([
+      { type: "code", lang: "js", value: "1" },
+    ])
+  })
+
+  test("characters that are not Markdown survive", () => {
+    for (const source of [
+      "__init__",
+      "x.__init__()",
+      "a==b==c",
+      "[guía](/es/docs)",
+      "[x](nota.md)",
+    ])
+      expect(body(source), source).toBe(`<div class="sig-prose"><p>${source}</p></div>`)
+    expect(body("C:\\repo\\\nsigue")).toContain("<p>C:\\repo\\<br/>sigue</p>")
+    expect(body("**uno\ndos** y __muy importante__")).toContain(
+      "<strong>uno<br/>dos</strong> y <strong>muy importante</strong>",
+    )
+    expect(body("esto ==importa==")).toContain("<mark>importa</mark>")
+  })
+
+  test("a link never holds another link", () => {
+    const out = body("[**https://a.com**](https://b.com)")
+    expect(out.match(/<a /g)).toHaveLength(1)
+    expect(out).toContain('href="https://b.com/"')
+    expect(out).toContain("<strong>https://a.com</strong></a>")
+  })
+
+  test("a flowchart in a message stays copyable code", () => {
+    const out = body('```mermaid\nflowchart TD\n  a["Uno"] --- b["Dos"]\n```')
+    expect(out).toContain("flowchart TD")
+    expect(out).toContain("sig-code-copy")
+  })
 })

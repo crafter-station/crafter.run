@@ -1005,16 +1005,20 @@
 .sig-code {
   position: relative;
 }
-.sig-prose .sig-code pre {
-  padding-top: 46px;
-}
 .sig-prose .sig-code pre code {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+/* Room for the button after the last word: it only adds a line when the two would meet. */
+.sig-prose .sig-code pre code::after {
+  content: "";
+  display: inline-block;
+  width: 104px;
+  height: 1px;
+}
 .sig-code-copy {
   position: absolute;
-  top: 8px;
+  bottom: 8px;
   right: 8px;
   display: inline-flex;
   align-items: center;
