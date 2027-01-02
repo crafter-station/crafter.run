@@ -129,6 +129,8 @@ const copy: Record<
     total: string
     top: string
     perks: string
+    launches: string
+    launchesCta: string
     footer: string
     unsubscribe: string
   }
@@ -148,6 +150,8 @@ const copy: Record<
     total: "commits all time",
     top: "Most commits this week",
     perks: "You will get first access to Crafter Perks when it opens.",
+    launches: "Crafter Launches, one email a week about what we ship next.",
+    launchesCta: "Get the weekly email",
     footer: "You get this because you signed up at crafter.run.",
     unsubscribe: "Unsubscribe",
   },
@@ -166,6 +170,8 @@ const copy: Record<
     total: "commits en total",
     top: "Más commits esta semana",
     perks: "Tendrás acceso anticipado a Crafter Perks cuando abra.",
+    launches: "Crafter Launches, un correo a la semana con los próximos lanzamientos.",
+    launchesCta: "Recibir el correo semanal",
     footer: "Recibes esto porque te suscribiste en crafter.run.",
     unsubscribe: "Darme de baja",
   },
@@ -184,6 +190,8 @@ const copy: Record<
     total: "commits no total",
     top: "Mais commits nesta semana",
     perks: "Você terá acesso antecipado ao Crafter Perks quando ele abrir.",
+    launches: "Crafter Launches, um e-mail por semana com o que vamos lançar.",
+    launchesCta: "Receber o e-mail semanal",
     footer: "Você recebe isto porque se inscreveu em crafter.run.",
     unsubscribe: "Cancelar inscrição",
   },
@@ -202,6 +210,8 @@ const copy: Record<
     total: "累计提交",
     top: "本周提交最多",
     perks: "Crafter Perks 开放时，你将优先使用。",
+    launches: "Crafter Launches，每周一封邮件，介绍我们接下来要发布的内容。",
+    launchesCta: "订阅每周邮件",
     footer: "你收到这封邮件，是因为你在 crafter.run 订阅了。",
     unsubscribe: "退订",
   },
@@ -220,6 +230,8 @@ const copy: Record<
     total: "累計コミット",
     top: "今週のコミット上位",
     perks: "Crafter Perks が始まったら、先行アクセスをお届けします。",
+    launches: "Crafter Launches は、次に公開するものを毎週1通でお知らせします。",
+    launchesCta: "週1通のメールを受け取る",
     footer: "crafter.run で登録したためこのメールをお送りしています。",
     unsubscribe: "配信停止",
   },
@@ -254,6 +266,7 @@ export function renderDigest(input: {
   const t = copy[locale]
   const label = monthLabel(month, locale)
   const changelog = `${SITE}/${locale}/changelog`
+  const launches = `${SITE}/${locale}/launches?ref=crafter-digest`
   const ink = "#1f1b24"
   const muted = "#5c5666"
   const accent = "#76618f"
@@ -308,6 +321,7 @@ ${metrics.weekTop.length ? `<p style="margin:14px 0 0 0;font:14px/1.6 ${sans};co
 ${entries.length ? entryHtml : `<tr><td style="padding:0 0 28px 0;font:16px/1.6 ${sans};color:${muted};">${t.empty}</td></tr>`}
 <tr><td style="padding:0 0 28px 0;"><a href="${changelog}" style="font:600 16px/1.4 ${sans};color:${accent};">${t.all} &rarr;</a></td></tr>
 ${metricsHtml}
+<tr><td style="padding:0 0 20px 0;font:15px/1.6 ${sans};color:${ink};">${t.launches} <a href="${launches}" style="color:${accent};">${t.launchesCta} &rarr;</a></td></tr>
 <tr><td style="padding:20px;background:#eeeaf3;border-radius:6px;font:15px/1.6 ${sans};color:${ink};">${t.perks}</td></tr>
 <tr><td style="padding:24px 0 0 0;font:13px/1.6 ${sans};color:${muted};">${t.footer} <a href="${UNSUBSCRIBE}" style="color:${muted};">${t.unsubscribe}</a></td></tr>
 </table>
@@ -343,6 +357,9 @@ ${metricsHtml}
           "",
         ]
       : []),
+    t.launches,
+    `${t.launchesCta}: ${launches}`,
+    "",
     t.perks,
     "",
     `${t.footer} ${t.unsubscribe}: ${UNSUBSCRIBE}`,

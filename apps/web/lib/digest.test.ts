@@ -89,6 +89,22 @@ describe("renderDigest", () => {
       )
     }
   })
+
+  test("every locale links to its own launches page", () => {
+    for (const locale of ["en", "es", "pt", "zh", "ja"] as const) {
+      const out = renderDigest({ month: "2026-11", locale, entries, metrics })
+      const href = `https://crafter.run/${locale}/launches?ref=crafter-digest`
+      expect(out.html).toContain(`href="${href}"`)
+      expect(out.text).toContain(href)
+    }
+  })
+
+  test("the launches row sits above the perks row", () => {
+    const launchesAt = out.html.indexOf("https://crafter.run/es/launches?ref=crafter-digest")
+    const perksAt = out.html.indexOf("acceso anticipado a Crafter Perks")
+    expect(launchesAt).toBeGreaterThan(-1)
+    expect(perksAt).toBeGreaterThan(launchesAt)
+  })
 })
 
 describe("readEntries", () => {
