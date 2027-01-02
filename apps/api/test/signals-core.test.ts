@@ -1,5 +1,8 @@
-import { describe, expect, test } from "bun:test"
-import { upsertSignalAssetRequestSchema } from "@crafter/contracts"
+import { describe, expect, spyOn, test } from "bun:test"
+import {
+  signalInventoryListResponseSchema,
+  upsertSignalAssetRequestSchema,
+} from "@crafter/contracts"
 import type { teamAssets } from "@crafter/db/schema"
 
 import app from "../src/index"
@@ -10,6 +13,7 @@ import {
   isCoreSignalViewer,
   matchesMeetingSourceUrl,
   projectAssetForViewer,
+  projectAssetsForViewer,
 } from "../src/signals-core"
 
 type AssetRow = typeof teamAssets.$inferSelect
@@ -120,6 +124,70 @@ describe("Core Signals access", () => {
     })
     expect(asset).not.toHaveProperty("id")
     expect(asset).not.toHaveProperty("createdAt")
+  })
+})
+
+describe("Inventory list tolerance", () => {
+  test("keeps the good rows on both sides of a legacy row and logs fields only", () => {
+    const logged = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const assets = projectAssetsForViewer(core, [
+        assetRow,
+        { ...assetRow, slug: "x", name: "Legacy" },
+        { ...assetRow, slug: "notion", name: "Notion" },
+      ])
+
+      expect(assets.map((asset) => asset.slug)).toEqual(["figma", "notion"])
+      const parsed = signalInventoryListResponseSchema.parse({
+        assets,
+        canEdit: true,
+        untrustedContent: true,
+      })
+      expect(parsed.assets.map((asset) => asset.slug)).toEqual(["figma", "notion"])
+
+      expect(logged).toHaveBeenCalledTimes(1)
+      expect(logged.mock.calls[0]?.[0]).toBe("inventory_row_invalid")
+      expect(logged.mock.calls[0]?.[1]).toEqual({ paths: ["slug"] })
+      // The row identity is Core-only, so not even the slug may reach the log.
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("Legacy")
+      expect(JSON.stringify(logged.mock.calls)).not.toContain('"x"')
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
+  test("an unreadable timestamp skips that row instead of crashing the list", () => {
+    const logged = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const assets = projectAssetsForViewer(core, [
+        assetRow,
+        { ...assetRow, slug: "stale", updatedAt: new Date(Number.NaN) as unknown as string },
+        { ...assetRow, slug: "notion", name: "Notion" },
+      ])
+
+      expect(assets.map((asset) => asset.slug)).toEqual(["figma", "notion"])
+      expect(logged).toHaveBeenCalledTimes(1)
+      expect(logged.mock.calls[0]?.[1]).toEqual({ paths: ["row"] })
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
+  test("a fully valid list logs nothing", () => {
+    const logged = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      expect(projectAssetsForViewer(crew, [assetRow]).map((asset) => asset.slug)).toEqual(["figma"])
+      expect(logged).not.toHaveBeenCalled()
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
+  test("Crew still loses the password-manager reference through the list projection", () => {
+    const [forCrew] = projectAssetsForViewer(crew, [{ ...assetRow, visibility: "crew" }])
+    const [forCore] = projectAssetsForViewer(core, [{ ...assetRow, visibility: "crew" }])
+    expect(forCrew?.secretRef).toBeNull()
+    expect(forCore?.secretRef).toBe("1Password / Core vault")
   })
 })
 
