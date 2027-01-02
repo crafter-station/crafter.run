@@ -48,3 +48,28 @@ export async function requestSignals<T>(
   }
   return body as T
 }
+
+/** Fetches a private binary response (such as an attachment <= 4 MiB) with Bearer auth. */
+export async function requestSignalsBlob(
+  path: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<Blob> {
+  const response = await fetch(new URL(path, apiUrl), {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...init.headers,
+    },
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new SignalsApiError(
+      body?.error?.message ?? `Signals API returned ${response.status}.`,
+      response.status,
+      body?.error?.code ?? null,
+    )
+  }
+  return response.blob()
+}

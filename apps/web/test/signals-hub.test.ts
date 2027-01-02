@@ -1,9 +1,19 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { type SignalScope, upsertSignalAssetRequestSchema } from "@crafter/contracts"
+import {
+  SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES,
+  SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
+  type SignalScope,
+  upsertSignalAssetRequestSchema,
+} from "@crafter/contracts"
 
 import { directSendScopes, isCoreRecipient } from "../components/signals/new-signal-drawer"
+import {
+  attachmentUploadMode,
+  isInlinePreviewableAttachment,
+  safeThumbnailBlob,
+} from "../components/signals/signal-attachments"
 import { viewerAccessKey } from "../components/signals/signal-state"
 import { locales } from "../lib/i18n"
 import { signalsCopy } from "../lib/signals-copy"
@@ -398,5 +408,85 @@ describe("launches routes and form", () => {
         5,
       ),
     ).toBe(3)
+  })
+})
+
+describe("signal attachments UI helpers and copy", () => {
+  test("attachments copy has key parity and native translations across all 5 locales", () => {
+    const expectedKeys = Object.keys(signalsCopy.es.attachments).sort()
+    for (const locale of locales) {
+      expect(Object.keys(signalsCopy[locale].attachments).sort(), locale).toEqual(expectedKeys)
+      if (locale === "es") continue
+      expect(signalsCopy[locale].attachments.add, locale).not.toBe(signalsCopy.es.attachments.add)
+      expect(signalsCopy[locale].attachments.untrusted, locale).not.toBe(
+        signalsCopy.es.attachments.untrusted,
+      )
+      expect(signalsCopy[locale].attachments.tooLarge(50), locale).not.toBe(
+        signalsCopy.es.attachments.tooLarge(50),
+      )
+      if (locale !== "en") {
+        expect(signalsCopy[locale].attachments.add, locale).not.toBe(signalsCopy.en.attachments.add)
+        expect(signalsCopy[locale].attachments.untrusted, locale).not.toBe(
+          signalsCopy.en.attachments.untrusted,
+        )
+        expect(signalsCopy[locale].attachments.tooLarge(50), locale).not.toBe(
+          signalsCopy.en.attachments.tooLarge(50),
+        )
+      }
+    }
+  })
+
+  test("upload mode splits cleanly at the 3.5 MiB threshold and preview allowlist blocks SVG/PDF/>4 MiB", () => {
+    expect(attachmentUploadMode(SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES)).toBe("direct")
+    expect(attachmentUploadMode(SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES + 1)).toBe("client")
+
+    expect(
+      isInlinePreviewableAttachment({
+        inlineSafe: true,
+        kind: "image",
+        sizeBytes: SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
+        mimeType: "image/png",
+      }),
+    ).toBe(true)
+    expect(
+      isInlinePreviewableAttachment({
+        inlineSafe: true,
+        kind: "image",
+        sizeBytes: SIGNAL_ATTACHMENT_PROXY_MAX_BYTES + 1,
+        mimeType: "image/png",
+      }),
+    ).toBe(false)
+    expect(
+      isInlinePreviewableAttachment({
+        inlineSafe: false,
+        kind: "image",
+        sizeBytes: 512,
+        mimeType: "image/svg+xml",
+      }),
+    ).toBe(false)
+    expect(
+      isInlinePreviewableAttachment({
+        inlineSafe: true,
+        kind: "image",
+        sizeBytes: 512,
+        mimeType: "image/svg+xml",
+      }),
+    ).toBe(false)
+    expect(
+      isInlinePreviewableAttachment({
+        inlineSafe: false,
+        kind: "pdf",
+        sizeBytes: 512,
+        mimeType: "application/pdf",
+      }),
+    ).toBe(false)
+
+    expect(safeThumbnailBlob(new Uint8Array([1, 2]), "image/png").type).toBe("image/png")
+    expect(safeThumbnailBlob(new Uint8Array([1, 2]), "image/svg+xml").type).toBe(
+      "application/octet-stream",
+    )
+    expect(safeThumbnailBlob(new Uint8Array([1, 2]), "text/html").type).toBe(
+      "application/octet-stream",
+    )
   })
 })

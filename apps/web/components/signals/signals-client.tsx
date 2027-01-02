@@ -2,10 +2,16 @@
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type {
+  CreateSignalAttachmentUploadResponse,
   CreateSignalRequest,
   CreateSignalResponse,
+  DeleteSignalAttachmentResponse,
   RespondSignalResponse,
   SignalAsset,
+  SignalAttachment,
+  SignalAttachmentContext,
+  SignalAttachmentDownloadUrlResponse,
+  SignalAttachmentResponse,
   SignalDetailResponse,
   SignalInboxResponse,
   SignalLaunchSummary,
@@ -20,6 +26,7 @@ import type {
   SignalViewer,
   UpdateSignalMeRequest,
 } from "@crafter/contracts"
+import { put as putBlobClient } from "@vercel/blob/client"
 import { useAuth } from "@clerk/nextjs"
 import { createToaster, Toast, ToastRegion, ToastTitle } from "@ui-sdk/react/toast"
 import { Check, Megaphone, Search, Terminal, TriangleAlert, X } from "lucide-react"
@@ -28,6 +35,11 @@ import { useSearchParams } from "next/navigation"
 
 import { AgentOnboardingSheet } from "@/components/signals/agent-onboarding-sheet"
 import { type ComposerPrefill, NewSignalDrawer } from "@/components/signals/new-signal-drawer"
+import {
+  attachmentUploadMode,
+  hashFileSha256,
+  type AttachmentUploadFn,
+} from "@/components/signals/signal-attachments"
 import { SignalCard, type SignalOpenOptions } from "@/components/signals/signal-card"
 import { type HubTarget, SignalDetail } from "@/components/signals/signal-detail"
 import { SignalSettingsDialog } from "@/components/signals/signal-settings-dialog"
@@ -43,6 +55,7 @@ import {
 } from "@/components/signals/signal-state"
 import {
   requestSignals,
+  requestSignalsBlob,
   SignalsApiError,
   SignalsSessionError,
 } from "@/components/signals/signals-api"
@@ -288,6 +301,33 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       }
       try {
         const data = await requestSignals<T>(path, token, init)
+        if (gen !== sessionGenRef.current) throw new SignalsSessionError(copy.signedOutBody)
+        return data
+      } catch (cause) {
+        if (gen !== sessionGenRef.current) throw new SignalsSessionError(copy.signedOutBody)
+        if (cause instanceof SignalsApiError && cause.status === 401) {
+          clearPrivateState()
+          setView("signed-out")
+          throw new SignalsSessionError(copy.signedOutBody)
+        }
+        throw cause
+      }
+    },
+    [clearPrivateState, copy, getToken],
+  )
+
+  const callBlob = useCallback(
+    async (path: string, init?: RequestInit): Promise<Blob> => {
+      const gen = sessionGenRef.current
+      const token = await getToken()
+      if (gen !== sessionGenRef.current) throw new SignalsSessionError(copy.signedOutBody)
+      if (!token) {
+        clearPrivateState()
+        setView("signed-out")
+        throw new SignalsSessionError(copy.signedOutBody)
+      }
+      try {
+        const data = await requestSignalsBlob(path, token, init)
         if (gen !== sessionGenRef.current) throw new SignalsSessionError(copy.signedOutBody)
         return data
       } catch (cause) {
@@ -934,6 +974,98 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     [copy, locale, toaster],
   )
 
+  const uploadAttachment: AttachmentUploadFn = useCallback(
+    async (
+      signalId: string,
+      file: File,
+      context: SignalAttachmentContext,
+      options?: { idempotencyKey?: string; onProgress?: (pct: number) => void },
+    ): Promise<SignalAttachment> => {
+      const sha256 = await hashFileSha256(file)
+      const headers = options?.idempotencyKey
+        ? { "Idempotency-Key": options.idempotencyKey }
+        : undefined
+      let attachment: SignalAttachment
+      if (attachmentUploadMode(file.size) === "direct") {
+        const form = new FormData()
+        form.append("file", file)
+        form.append("context", context)
+        form.append("via", "web")
+        form.append("sha256", sha256)
+        const res = await call<SignalAttachmentResponse>(
+          `/v1/signals/${encodeURIComponent(signalId)}/attachments`,
+          { method: "POST", body: form, headers },
+        )
+        attachment = res.attachment
+      } else {
+        const intent = await call<CreateSignalAttachmentUploadResponse>(
+          `/v1/signals/${encodeURIComponent(signalId)}/attachments/uploads`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              name: file.name,
+              sizeBytes: file.size,
+              sha256,
+              context,
+              via: "web",
+            }),
+          },
+        )
+        if (intent.state === "ready") {
+          attachment = intent.attachment
+        } else {
+          await putBlobClient(intent.pathname, file, {
+            access: "private",
+            token: intent.clientToken,
+            contentType: intent.contentType,
+            multipart: intent.multipart,
+            onUploadProgress: (progress) => options?.onProgress?.(progress.percentage),
+          })
+          const done = await call<SignalAttachmentResponse>(
+            `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(intent.attachmentId)}/complete`,
+            { method: "POST" },
+          )
+          attachment = done.attachment
+        }
+      }
+      if (context !== "send") toaster.success(copy.attachments.uploaded)
+      void loadDetail(signalId)
+      void load({ silent: true, fresh: true })
+      return attachment
+    },
+    [call, copy.attachments.uploaded, load, loadDetail, toaster],
+  )
+
+  const deleteAttachment = useCallback(
+    async (signalId: string, attachmentId: string): Promise<boolean> => {
+      try {
+        await call<DeleteSignalAttachmentResponse>(
+          `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(attachmentId)}`,
+          { method: "DELETE" },
+        )
+        toaster.success(copy.attachments.deleted)
+        void loadDetail(signalId)
+        void load({ silent: true, fresh: true })
+        return true
+      } catch (cause) {
+        if (cause instanceof SignalsSessionError) return false
+        toaster.error(cause instanceof SignalsApiError ? cause.message : copy.failedBody)
+        return false
+      }
+    },
+    [call, copy, load, loadDetail, toaster],
+  )
+
+  const attachmentDownloadUrl = useCallback(
+    (signalId: string, attachmentId: string) =>
+      call<SignalAttachmentDownloadUrlResponse>(
+        `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(attachmentId)}/download-url`,
+        { method: "POST" },
+      ),
+    [call],
+  )
+
   const focusSearch = useCallback(() => {
     setSearchOpen(true)
     window.requestAnimationFrame(() => searchField.current?.focus())
@@ -1235,6 +1367,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       onCopyLink={(id) => void copyLink(id)}
       hubTarget={hubTarget(signal)}
       onOpenHub={openHub}
+      fetchBlob={callBlob}
+      onUploadAttachment={uploadAttachment}
+      onDeleteAttachment={deleteAttachment}
+      onAttachmentDownloadUrl={attachmentDownloadUrl}
     />
   )
 
@@ -1788,6 +1924,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         initialIntent={composerIntent}
         prefill={composerPrefill}
         create={create}
+        uploadAttachment={uploadAttachment}
         copyLink={copyLink}
       />
       <AgentOnboardingSheet
