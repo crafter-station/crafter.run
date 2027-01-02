@@ -1,7 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto"
 
 import {
+  MAIL_LIST_DEFAULT_LIMIT,
+  MAIL_LIST_MAX_LIMIT,
   apiErrorResponseSchema,
+  createMailCampaignRequestSchema,
   createShipDraftRequestSchema,
   createShipUpdateRequestSchema,
   createSignalLaunchRequestSchema,
@@ -19,6 +22,19 @@ import {
   listOwnedShipsResponseSchema,
   listShipVotesResponseSchema,
   listShipsResponseSchema,
+  mailCampaignDetailResponseSchema,
+  mailCampaignIdSchema,
+  mailCampaignListResponseSchema,
+  mailCampaignResponseSchema,
+  mailConfirmRequestSchema,
+  mailConfirmResponseSchema,
+  mailDeliveryResponseSchema,
+  mailDraftResponseSchema,
+  mailStatusResponseSchema,
+  mailSubscribeRequestSchema,
+  mailSubscribeResponseSchema,
+  mailTestResponseSchema,
+  mailVersionRequestSchema,
   meResponseSchema,
   memberResponseSchema,
   publicLaunchesFeedResponseSchema,
@@ -57,6 +73,7 @@ import {
   signalPushTestResponseSchema,
   subscribeSignalPushRequestSchema,
   unsubscribeSignalPushRequestSchema,
+  updateMailCampaignRequestSchema,
   updateShipDraftRequestSchema,
   updatePublishedShipRequestSchema,
   updateSignalLaunchRequestSchema,
@@ -82,6 +99,23 @@ import { z } from "zod"
 import { defaultShipsPageSize, maxShipsPageSize, nextOffset } from "./activity"
 import { authenticateUser } from "./auth"
 import { abandonIdempotency, completeIdempotency, reserveIdempotency } from "./idempotency"
+import {
+  MailError,
+  confirmMailSubscription,
+  controlMailCampaign,
+  createMailCampaign,
+  draftMailCampaign,
+  getMailCampaign,
+  getMailDelivery,
+  getMailStatus,
+  listMailCampaigns,
+  mailDenied,
+  requireMailSender,
+  sendMailCampaign,
+  subscribeToMail,
+  testMailCampaign,
+  updateMailCampaign,
+} from "./mail"
 import { moderateShip } from "./moderation"
 import { consumeMutationLimit } from "./rate-limit"
 import { isTrustedPublisher, notifyShipReview, publishStatus } from "./review"
@@ -332,7 +366,7 @@ export function hasPgErrorCode(error: unknown, code: string): boolean {
 
 /** Map any thrown value onto the wire error a handler should return. */
 export function mapFailure(error: unknown) {
-  if (error instanceof SignalRequestError) {
+  if (error instanceof SignalRequestError || error instanceof MailError) {
     return { status: error.status, code: error.code, message: error.message }
   }
   if (hasPgErrorCode(error, "23505")) {
@@ -360,6 +394,8 @@ const errorMiddleware: Middleware = async ({ req, next }) => {
   try {
     return await next()
   } catch (error) {
+    if (error instanceof MailError && error.unconfigured)
+      return errorResponse(req, error.status, error.code, error.message)
     const failure = mapFailure(error)
     const requestId = getOrCreateRequestId(req)
     // Structured only: driver errors can carry SQL parameters such as phone numbers or notes.
@@ -1770,6 +1806,235 @@ app.post(
   },
 )
 
+function mailJson(payload: unknown, status = 200) {
+  return Response.json(payload, { status, headers: { "Cache-Control": "no-store" } })
+}
+
+function requireMailServer(req: Request): Response | null {
+  const authorized = cronAuthorized(req)
+  if (authorized === null)
+    return errorResponse(req, 503, "mail_unavailable", "Mail is unavailable right now.")
+  if (!authorized)
+    return errorResponse(req, 401, "unauthorized", "A valid CRON_SECRET is required.")
+  return null
+}
+
+async function readMailBody(req: Request): Promise<unknown> {
+  try {
+    return await req.json()
+  } catch {
+    return null
+  }
+}
+
+const mailServerRoute = { rawBody: true, bodyLimitBytes: 16 * 1024 }
+
+app.post(
+  "/v1/mail/subscribe",
+  {
+    ...mailServerRoute,
+    responses: {
+      202: mailSubscribeResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      429: errorSchema,
+      503: errorSchema,
+    },
+    meta: { name: "subscribeToMail", tags: ["Mail"], internal: true },
+  },
+  async ({ req }) => {
+    const denied = requireMailServer(req)
+    if (denied) return denied
+    const input = mailSubscribeRequestSchema.safeParse(await readMailBody(req))
+    if (!input.success)
+      return errorResponse(
+        req,
+        400,
+        "validation_error",
+        input.error.issues
+          .map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`)
+          .join("; "),
+      )
+    return mailJson(await subscribeToMail(input.data), 202)
+  },
+)
+
+app.post(
+  "/v1/mail/confirm",
+  {
+    ...mailServerRoute,
+    responses: {
+      200: mailConfirmResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      410: errorSchema,
+      503: errorSchema,
+    },
+    meta: { name: "confirmMailSubscription", tags: ["Mail"], internal: true },
+  },
+  async ({ req }) => {
+    const denied = requireMailServer(req)
+    if (denied) return denied
+    const input = mailConfirmRequestSchema.safeParse(await readMailBody(req))
+    return mailJson(await confirmMailSubscription(input.success ? input.data.token : null))
+  },
+)
+
+app.get(
+  "/v1/mail/delivery",
+  {
+    responses: { 200: mailDeliveryResponseSchema, 401: errorSchema, 503: errorSchema },
+    meta: { name: "getMailDelivery", tags: ["Mail"], internal: true },
+  },
+  async ({ req }) => requireMailServer(req) ?? mailJson(await getMailDelivery()),
+)
+
+const mailCampaignParams = z.object({ id: mailCampaignIdSchema })
+const mailReadErrors = { 400: errorSchema, 401: errorSchema, 404: errorSchema, 503: errorSchema }
+const mailWriteErrors = { ...mailReadErrors, 403: errorSchema, 409: errorSchema, 429: errorSchema }
+
+function mailMeta(name: string, summary: string) {
+  return { name, summary, tags: ["Mail"], security: bearerSecurity }
+}
+
+async function withMailSender(
+  req: Request,
+  access: "read" | "write",
+  run: (
+    config: ReturnType<typeof requireMailSender>,
+    viewer: SignalViewerRecord,
+  ) => Promise<Response>,
+) {
+  const identity = await signalsViewer(req)
+  if (identity.error === "unauthorized")
+    return errorResponse(req, 401, "unauthorized", "Authentication required.")
+  if (identity.error === "not_found") throw mailDenied(access)
+  return run(requireMailSender(identity.viewer, access), identity.viewer)
+}
+
+app.get(
+  "/v1/signals/mail",
+  {
+    responses: { 200: mailStatusResponseSchema, ...mailReadErrors },
+    meta: mailMeta("getMailStatus", "Sending state, subscriber counts and recent campaigns"),
+  },
+  ({ req }) => withMailSender(req, "read", async (config) => mailJson(await getMailStatus(config))),
+)
+
+app.get(
+  "/v1/signals/mail/campaigns",
+  {
+    responses: { 200: mailCampaignListResponseSchema, ...mailReadErrors },
+    meta: mailMeta("listMailCampaigns", "Launches email campaigns, newest first"),
+  },
+  ({ req }) =>
+    withMailSender(req, "read", async (config) => {
+      const raw = new URL(req.url).searchParams.get("limit")
+      const limit = raw === null ? MAIL_LIST_DEFAULT_LIMIT : /^\d+$/.test(raw) ? Number(raw) : 0
+      if (limit < 1 || limit > MAIL_LIST_MAX_LIMIT)
+        return errorResponse(
+          req,
+          400,
+          "validation_error",
+          `limit must be an integer from 1 to ${MAIL_LIST_MAX_LIMIT}.`,
+        )
+      return mailJson(await listMailCampaigns(config, limit))
+    }),
+)
+
+app.post(
+  "/v1/signals/mail/campaigns",
+  {
+    body: createMailCampaignRequestSchema.optional(),
+    responses: {
+      200: mailDraftResponseSchema,
+      201: mailCampaignResponseSchema,
+      ...mailWriteErrors,
+    },
+    meta: mailMeta("createMailCampaign", "Draft a campaign prefilled from upcoming launches"),
+  },
+  ({ req, body }) =>
+    withMailSender(req, "write", async (config, viewer) => {
+      const input = body ?? { locale: "es" as const }
+      const draft = await draftMailCampaign(input)
+      if (input.dryRun) return mailJson({ draft })
+      return mailJson(await createMailCampaign(config, viewer.handle, draft), 201)
+    }),
+)
+
+app.get(
+  "/v1/signals/mail/campaigns/:id",
+  {
+    params: mailCampaignParams,
+    responses: { 200: mailCampaignDetailResponseSchema, ...mailReadErrors },
+    meta: mailMeta("getMailCampaign", "One campaign with its rendered preview"),
+  },
+  ({ req, params }) =>
+    withMailSender(req, "read", async (config) =>
+      mailJson(await getMailCampaign(config, params.id)),
+    ),
+)
+
+app.patch(
+  "/v1/signals/mail/campaigns/:id",
+  {
+    params: mailCampaignParams,
+    body: updateMailCampaignRequestSchema,
+    responses: { 200: mailCampaignResponseSchema, ...mailWriteErrors },
+    meta: mailMeta("updateMailCampaign", "Edit a draft campaign"),
+  },
+  ({ req, params, body }) =>
+    withMailSender(req, "write", async (config, viewer) =>
+      mailJson(await updateMailCampaign(config, viewer.handle, params.id, body)),
+    ),
+)
+
+app.post(
+  "/v1/signals/mail/campaigns/:id/test",
+  {
+    params: mailCampaignParams,
+    body: mailVersionRequestSchema,
+    responses: { 200: mailTestResponseSchema, ...mailWriteErrors },
+    meta: mailMeta("testMailCampaign", "Send a test of this version to your own email"),
+  },
+  ({ req, params, body }) =>
+    withMailSender(req, "write", async (config, viewer) =>
+      mailJson(await testMailCampaign(config, viewer, params.id, body.version)),
+    ),
+)
+
+app.post(
+  "/v1/signals/mail/campaigns/:id/send",
+  {
+    params: mailCampaignParams,
+    body: mailVersionRequestSchema,
+    responses: { 202: mailCampaignResponseSchema, ...mailWriteErrors },
+    meta: mailMeta("sendMailCampaign", "Send a tested version to every confirmed subscriber"),
+  },
+  ({ req, params, body }) =>
+    withMailSender(req, "write", async (config, viewer) =>
+      mailJson(await sendMailCampaign(config, viewer.handle, params.id, body.version), 202),
+    ),
+)
+
+for (const [action, name, summary] of [
+  ["cancel", "cancelMailCampaign", "Cancel a draft or stop a campaign"],
+  ["resume", "resumeMailCampaign", "Resume a paused campaign"],
+] as const) {
+  app.post(
+    `/v1/signals/mail/campaigns/:id/${action}`,
+    {
+      params: mailCampaignParams,
+      responses: { 200: mailCampaignResponseSchema, ...mailWriteErrors },
+      meta: mailMeta(name, summary),
+    },
+    ({ req, params }) =>
+      withMailSender(req, "write", async (config, viewer) =>
+        mailJson(await controlMailCampaign(config, viewer.handle, params.id, action)),
+      ),
+  )
+}
+
 app.post(
   "/v1/signals",
   {
@@ -2484,6 +2749,7 @@ const openapi = openapiHandlers(app.build(), {
     { name: "Members", description: "Crafter profiles and the current member." },
     { name: "Signals", description: "Private coordination signals for the Core and Crew." },
     { name: "Launches", description: "Product launches for Signals and LaunchCard." },
+    { name: "Mail", description: "Weekly launches email for authorized senders." },
     { name: "Meta", description: "Health and discovery." },
   ],
 })

@@ -4,6 +4,19 @@ Contract changes in `api.crafter.run` that affect other projects. Newest first. 
 
 ## 2027-01-01
 
+### Weekly launches email
+
+`/v1/signals/mail` manages the weekly opt-in email about upcoming launches. Only authorized Core senders can use it. Other members get `404` on reads and `403` on writes.
+
+- `GET /v1/signals/mail` returns the sending state, subscriber counts and recent campaigns.
+- `GET /v1/signals/mail/campaigns?limit=` lists campaigns and `GET /v1/signals/mail/campaigns/:id` returns one with its preview.
+- `POST /v1/signals/mail/campaigns` creates a draft prefilled from the public launches feed. `dryRun: true` returns the draft without saving it. With no launches and no `body` it answers `409 no_launches`.
+- `PATCH .../:id`, `POST .../:id/test` and `POST .../:id/send` take the `version` you reviewed. Tests go only to the caller's own email. A version must be tested before it can be sent.
+- `POST .../:id/cancel` and `POST .../:id/resume` stop or continue a campaign.
+- `503 mail_unavailable` means the mail service is off or unreachable.
+
+Action needed: none for existing clients.
+
 ### Signals bot access
 
 A team bot can call Signals with its own bearer token. Signals it files have `authorHandle: "kekito"`.
