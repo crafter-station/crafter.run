@@ -1,5 +1,15 @@
 # @crafter/cli
 
+## 0.16.0
+
+### Minor Changes
+
+- [#312](https://github.com/crafter-station/crafter.run/pull/312) [`8bef0a3`](https://github.com/crafter-station/crafter.run/commit/8bef0a34e6a8e52986278c3e878390bfc11489a0) Thanks [@Railly](https://github.com/Railly)! - Add `crafter signals treasury` commands for the private Core Crafter Commons Treasury ledger, contributor provenance scoreboard and contribution-weighted resource requests.
+
+### Patch Changes
+
+- [#303](https://github.com/crafter-station/crafter.run/pull/303) [`c5615fa`](https://github.com/crafter-station/crafter.run/commit/c5615fa278e872b8db664620cf2a3634db00cb8e) Thanks [@CristianOlivera1](https://github.com/CristianOlivera1)! - Document Markdown signal bodies in the bundled `signals` skill, so agents send prompts and code as fenced blocks that the web app can copy.
+
 ## 0.15.0
 
 ### Minor Changes
