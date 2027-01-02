@@ -4,6 +4,18 @@ Contract changes in `api.crafter.run` that affect other projects. Newest first. 
 
 ## 2027-01-02
 
+### Private Signal Attachments
+
+Signals now support private file and image attachments stored in a dedicated private Vercel Blob store (`SIGNALS_BLOB_READ_WRITE_TOKEN`, isolated from the public Ship store). All attachment endpoints require an active Core or Crew member session and reject bot tokens (`401`).
+
+- `SignalSummary` adds `attachmentCount` (default `0`; always `0` for bot viewers) and `GET /v1/signals/:id` adds `attachments[]` (default `[]`; always `[]` for bot viewers). Existing enums (`SIGNAL_EVENT_KINDS`, `SIGNAL_VIAS`, `SIGNAL_INPUT_VIAS`) are unchanged so older CLIs keep working.
+- `POST /v1/signals/:id/attachments` accepts direct multipart uploads up to 3.5 MiB (`Idempotency-Key` supported); larger files receive `413 use_client_upload`.
+- `POST /v1/signals/:id/attachments/uploads` and `POST /v1/signals/:id/attachments/:attachmentId/complete` reserve a single-pathname client upload token (up to 50 MiB) and verify size, content type, SHA-256 and magic bytes server-side before marking the row ready.
+- `GET /v1/signals/:id/attachments/:attachmentId/content` streams files up to 4 MiB with sandboxed headers (`Content-Disposition: attachment`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private, no-store`). Larger files use `POST /v1/signals/:id/attachments/:attachmentId/download-url` (120-second single-path signed GET URL).
+- `DELETE /v1/signals/:id/attachments/:attachmentId` lets the uploader or signal author remove a file. `POST /v1/signals/cron/dispatch` adds `attachmentsSwept` (default `0`) to sweep expired pending uploads and retry Blob deletions.
+
+Action needed: apply migration `0042_signals_attachments` and configure `SIGNALS_BLOB_READ_WRITE_TOKEN` (dedicated private Blob store) on `apps/api` before deploying.
+
 ### Crafter Commons Treasury
 
 `/v1/signals/treasury` exposes the private Core-only provenance ledger, contributor scoreboard and contribution-weighted resource requests for the shared Crafter Commons Treasury (`Crafter Commons, LLC`). Non-Core members and bots receive `404` on reads and `403` on writes.

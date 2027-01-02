@@ -28,6 +28,7 @@ const routeFamilies: readonly RouteFamily[] = [
 
 const dynamicSegmentPatterns: readonly RegExp[] = [
   /sig_[a-z0-9]{6,24}/gi,
+  /sat_[a-z0-9]{16}/gi,
   /lch_[a-z0-9]{6,24}/gi,
   /cmp_[a-f0-9]{16}/gi,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,

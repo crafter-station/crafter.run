@@ -3,12 +3,16 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import {
   MAIL_LIST_DEFAULT_LIMIT,
   MAIL_LIST_MAX_LIMIT,
+  SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
   TREASURY_LEDGER_DEFAULT_LIMIT,
   TREASURY_LEDGER_MAX_LIMIT,
   apiErrorResponseSchema,
   createMailCampaignRequestSchema,
+  createSignalAttachmentUploadRequestSchema,
+  createSignalAttachmentUploadResponseSchema,
   createTreasuryEntryRequestSchema,
   createTreasuryRequestSchema,
+  deleteSignalAttachmentResponseSchema,
   disburseTreasuryRequestSchema,
   settleTreasuryEntryRequestSchema,
   treasuryEntryIdSchema,
@@ -66,9 +70,15 @@ import {
   setShipVoteRequestSchema,
   signalAssetResponseSchema,
   signalAssetSlugSchema,
+  signalAttachmentContextSchema,
+  signalAttachmentDownloadUrlResponseSchema,
+  signalAttachmentIdSchema,
+  signalAttachmentResponseSchema,
+  signalAttachmentSha256Schema,
   signalCronDispatchResponseSchema,
   signalDetailResponseSchema,
   signalIdSchema,
+  signalInputViaSchema,
   signalInboxResponseSchema,
   signalInventoryListResponseSchema,
   signalLaunchDetailResponseSchema,
@@ -112,6 +122,16 @@ import { z } from "zod"
 import { defaultShipsPageSize, maxShipsPageSize, nextOffset } from "./activity"
 import { authenticateUser } from "./auth"
 import { abandonIdempotency, completeIdempotency, reserveIdempotency } from "./idempotency"
+import {
+  completeSignalAttachmentUpload,
+  createSignalAttachmentDownloadUrl,
+  createSignalAttachmentUploadIntent,
+  deleteSignalAttachment,
+  getSignalAttachmentContent,
+  requireSignalsBlobToken,
+  sweepSignalAttachments,
+  uploadSignalAttachmentDirect,
+} from "./signals-attachments"
 import {
   MailError,
   confirmMailSubscription,
@@ -1833,6 +1853,13 @@ app.post(
     if (dryRun === null)
       return errorResponse(req, 400, "validation_error", "dryRun must be 1, true, 0 or false.")
     const result = await dispatchScheduledNotifications(getDb(), { dryRun, now: new Date() })
+    try {
+      result.attachmentsSwept = await sweepSignalAttachments(getDb(), { dryRun, now: new Date() })
+    } catch (error) {
+      console.error("signals_attachments_sweep_failed", {
+        name: error instanceof Error ? error.name : undefined,
+      })
+    }
     return Response.json(signalCronDispatchResponseSchema.parse(result))
   },
 )
@@ -2351,6 +2378,246 @@ app.post(
       return errorResponse(req, 404, "not_found", signalsMembershipRequired)
     const cursorSeq = await markSignalSeen(identity.viewer, params.id, body?.via ?? "web")
     return Response.json(seenSignalResponseSchema.parse({ ok: true, cursorSeq }))
+  },
+)
+
+const signalAttachmentParams = z.object({
+  id: signalIdSchema,
+  attachmentId: signalAttachmentIdSchema,
+})
+
+app.post(
+  "/v1/signals/:id/attachments",
+  {
+    params: signalParams,
+    rawBody: true,
+    bodyLimitBytes: SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
+    meta: { internal: true },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    requireSignalsBlobToken()
+    let form: FormData
+    try {
+      form = await req.formData()
+    } catch (error) {
+      if (error instanceof HyperError) {
+        return errorResponse(req, error.status, error.code ?? "payload_too_large", error.message)
+      }
+      if (error instanceof TypeError) {
+        return errorResponse(req, 400, "validation_error", "Send a multipart form with a file.")
+      }
+      throw error
+    }
+    const file = form.get("file")
+    if (!(file instanceof File)) {
+      return errorResponse(req, 400, "validation_error", "Attach a valid file.")
+    }
+    const rawContext = form.get("context")
+    const parsedContext = signalAttachmentContextSchema.safeParse(
+      typeof rawContext === "string" && rawContext.trim() ? rawContext.trim() : "attach",
+    )
+    if (!parsedContext.success) {
+      return errorResponse(req, 400, "validation_error", "Invalid attachment context.")
+    }
+    const rawVia = form.get("via")
+    const parsedVia = signalInputViaSchema.safeParse(
+      typeof rawVia === "string" && rawVia.trim() ? rawVia.trim() : "web",
+    )
+    if (!parsedVia.success) {
+      return errorResponse(req, 400, "validation_error", "Invalid attachment source.")
+    }
+    const rawSha = form.get("sha256")
+    let expectedSha256: string | null = null
+    if (typeof rawSha === "string" && rawSha.trim()) {
+      const parsedSha = signalAttachmentSha256Schema.safeParse(rawSha)
+      if (!parsedSha.success) {
+        return errorResponse(req, 400, "validation_error", "Invalid SHA-256 hex digest.")
+      }
+      expectedSha256 = parsedSha.data
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const { attachment, replayed } = await uploadSignalAttachmentDirect(
+      identity.viewer,
+      params.id,
+      {
+        fileName: file.name || "file",
+        bytes,
+        context: parsedContext.data,
+        via: parsedVia.data,
+        expectedSha256,
+        idempotencyKey: idempotencyKey(req),
+      },
+    )
+    return Response.json(
+      signalAttachmentResponseSchema.parse({ attachment, untrustedContent: true }),
+      { status: replayed ? 200 : 201 },
+    )
+  },
+)
+
+app.post(
+  "/v1/signals/:id/attachments/uploads",
+  {
+    params: signalParams,
+    body: createSignalAttachmentUploadRequestSchema,
+    responses: {
+      200: createSignalAttachmentUploadResponseSchema,
+      201: createSignalAttachmentUploadResponseSchema,
+      400: errorSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      429: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "createSignalAttachmentUpload",
+      summary: "Reserve a private Blob upload slot for a signal attachment",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params, body: input }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const { status, body } = await createSignalAttachmentUploadIntent(
+      identity.viewer,
+      params.id,
+      input,
+      idempotencyKey(req),
+    )
+    return Response.json(createSignalAttachmentUploadResponseSchema.parse(body), {
+      status,
+      headers: { "Cache-Control": "no-store" },
+    })
+  },
+)
+
+app.post(
+  "/v1/signals/:id/attachments/:attachmentId/complete",
+  {
+    params: signalAttachmentParams,
+    responses: {
+      200: signalAttachmentResponseSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      409: errorSchema,
+      422: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "completeSignalAttachmentUpload",
+      summary: "Verify and finalize a client-uploaded signal attachment",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await completeSignalAttachmentUpload(
+      identity.viewer,
+      params.id,
+      params.attachmentId,
+    )
+    return Response.json(signalAttachmentResponseSchema.parse(result))
+  },
+)
+
+app.get(
+  "/v1/signals/:id/attachments/:attachmentId/content",
+  {
+    params: signalAttachmentParams,
+    meta: { internal: true },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const { stream, headers } = await getSignalAttachmentContent(
+      identity.viewer,
+      params.id,
+      params.attachmentId,
+    )
+    return new Response(stream, { status: 200, headers })
+  },
+)
+
+app.post(
+  "/v1/signals/:id/attachments/:attachmentId/download-url",
+  {
+    params: signalAttachmentParams,
+    responses: {
+      200: signalAttachmentDownloadUrlResponseSchema,
+      401: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "createSignalAttachmentDownloadUrl",
+      summary: "Issue a short-lived signed download URL for a private signal attachment",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await createSignalAttachmentDownloadUrl(
+      identity.viewer,
+      params.id,
+      params.attachmentId,
+    )
+    return Response.json(signalAttachmentDownloadUrlResponseSchema.parse(result), {
+      headers: { "Cache-Control": "no-store" },
+    })
+  },
+)
+
+app.delete(
+  "/v1/signals/:id/attachments/:attachmentId",
+  {
+    params: signalAttachmentParams,
+    responses: {
+      200: deleteSignalAttachmentResponseSchema,
+      401: errorSchema,
+      403: errorSchema,
+      404: errorSchema,
+      503: errorSchema,
+    },
+    meta: {
+      name: "deleteSignalAttachment",
+      summary: "Remove an attachment from a signal",
+      tags: ["Signals"],
+      security: bearerSecurity,
+    },
+  },
+  async ({ req, params }) => {
+    const identity = await signalsViewer(req)
+    if (identity.error === "unauthorized")
+      return errorResponse(req, 401, "unauthorized", "Authentication required.")
+    if (identity.error === "not_found")
+      return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const result = await deleteSignalAttachment(identity.viewer, params.id, params.attachmentId)
+    return Response.json(deleteSignalAttachmentResponseSchema.parse(result))
   },
 )
 
