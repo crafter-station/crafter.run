@@ -2,6 +2,22 @@
 
 Contract changes in `api.crafter.run` that affect other projects. Newest first. The full schema is at `https://api.crafter.run/openapi.json`. Record contract changes only: no secrets, environment values, member data or unfixed security issues.
 
+## 2027-01-02
+
+### Crafter Commons Treasury
+
+`/v1/signals/treasury` exposes the private Core-only provenance ledger, contributor scoreboard and contribution-weighted resource requests for the shared Crafter Commons Treasury (`Crafter Commons, LLC`). Non-Core members and bots receive `404` on reads and `403` on writes.
+
+- `GET /v1/signals/treasury` returns totals (ecosystem volume, settled balance, committed, available, pending inflows), per-member Core provenance including `$0` rows, open/recent resource requests and ledger entries.
+- `GET /v1/signals/treasury/entries?limit=` lists append-only ledger entries.
+- `POST /v1/signals/treasury/entries` (supports `Idempotency-Key` header) and `POST /v1/signals/treasury/entries/:id/settle` are restricted to explicitly configured Treasury admins (`TREASURY_ADMIN_IDS` immutable Clerk user IDs, failing closed when unset).
+- `POST /v1/signals/treasury/requests` allows any active Core member to propose a budget allocation, freezes the active Core electorate and weights atomically, and optionally emits a generic `update` Signal to `core`.
+- `POST /v1/signals/treasury/requests/:id/vote` atomically records a contribution-weighted vote (`approve` | `reject`) against the frozen electorate, checks uncommitted available balance on approval, and auto-decides at strict majority (`> 50%`).
+- `POST /v1/signals/treasury/requests/:id/disburse` atomically records the outflow and marks an `approved` request `disbursed` (admin only, balance-checked).
+- `POST /v1/signals/treasury/requests/:id/cancel` lets the requester (while open) or a Treasury admin cancel a request.
+
+Action needed: apply migration `0041_signals_treasury` before deploying.
+
 ## 2027-01-01
 
 ### Weekly launches email
