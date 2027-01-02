@@ -78,6 +78,7 @@ export type OnboardingCopy = {
     salaryTogether: string
   }
   agent: { toggle: string; title: string; body: string; copy: string; copied: string }
+  launchesOptIn: { label: string; hint: string }
   settings: {
     public: string
     location: string
@@ -188,6 +189,10 @@ export const onboardingCopy: Record<Locale, OnboardingCopy> = {
       copy: "Copy prompt",
       copied: "Copied",
     },
+    launchesOptIn: {
+      label: "Email me the weekly launches",
+      hint: "One email a week. Unsubscribe anytime. Your profile is saved either way.",
+    },
     settings: {
       public: "Public profile",
       location: "Places",
@@ -297,6 +302,10 @@ export const onboardingCopy: Record<Locale, OnboardingCopy> = {
       copy: "Copiar prompt",
       copied: "Copiado",
     },
+    launchesOptIn: {
+      label: "Envíame los lanzamientos cada semana",
+      hint: "Un correo a la semana. Puedes darte de baja cuando quieras. Tu perfil se guarda igual.",
+    },
     settings: {
       public: "Perfil público",
       location: "Lugares",
@@ -404,6 +413,10 @@ export const onboardingCopy: Record<Locale, OnboardingCopy> = {
       body: "Cole isto no Claude Code, no Codex ou em qualquer agente de código. Ele monta seu perfil com a CLI da Crafter e espera seu OK.",
       copy: "Copiar prompt",
       copied: "Copiado",
+    },
+    launchesOptIn: {
+      label: "Me envie os lançamentos toda semana",
+      hint: "Um e-mail por semana. Cancele quando quiser. Seu perfil é salvo de qualquer forma.",
     },
     settings: {
       public: "Perfil público",
@@ -514,6 +527,10 @@ export const onboardingCopy: Record<Locale, OnboardingCopy> = {
       copy: "复制提示词",
       copied: "已复制",
     },
+    launchesOptIn: {
+      label: "把每周发布发到我的邮箱",
+      hint: "每周一封邮件，随时退订。无论是否勾选，资料都会保存。",
+    },
     settings: {
       public: "公开资料",
       location: "地点",
@@ -621,6 +638,10 @@ export const onboardingCopy: Record<Locale, OnboardingCopy> = {
       body: "これを Claude Code、Codex、または任意のコーディングエージェントに貼り付けてください。Crafter CLI でプロフィールを作り、あなたの OK を待ちます。",
       copy: "プロンプトをコピー",
       copied: "コピーしました",
+    },
+    launchesOptIn: {
+      label: "リリース情報をメールで受け取る",
+      hint: "週1通、いつでも配信停止できます。どちらでもプロフィールは保存されます。",
     },
     settings: {
       public: "公開プロフィール",

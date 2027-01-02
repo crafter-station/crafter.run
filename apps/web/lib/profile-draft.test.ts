@@ -133,3 +133,23 @@ describe("webmcp fill", () => {
     expect(result.rejected).toHaveLength(2)
   })
 })
+
+describe("launches opt-in stays out of the profile", () => {
+  test("the draft, the PUT body and the WebMCP fill ignore it", () => {
+    const draft = emptyDraft()
+    expect(Object.keys(draft).filter((key) => /launch/i.test(key))).toEqual([])
+
+    const request = draftToRequest(draft, null)
+    expect(JSON.stringify(request)).not.toMatch(/launch/i)
+
+    // An agent may send the field; it applies the profile fields and drops the opt-in.
+    const filled = applyProfileFields(draft, {
+      launchesOptIn: true,
+      handle: "ada",
+      displayName: "Ada",
+    })
+    expect(filled.applied.sort()).toEqual(["displayName", "handle"])
+    expect(filled.rejected).toEqual([])
+    expect(JSON.stringify(filled.draft)).not.toMatch(/launch/i)
+  })
+})

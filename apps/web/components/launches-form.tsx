@@ -1,6 +1,7 @@
 "use client"
 
 import { type FormEvent, useId, useState } from "react"
+import { useLaunchesPrefill } from "@/components/launches-prefill"
 import type { Locale } from "@/lib/i18n"
 import {
   type SubscribeOutcome,
@@ -11,6 +12,10 @@ import type { LaunchesFormCopy } from "@/lib/launches-mail-copy"
 
 export function LaunchesForm({ locale, copy }: { locale: Locale; copy: LaunchesFormCopy }) {
   const id = useId()
+  // Derived, not copied: signing out clears the field instead of leaving a stale Clerk address behind.
+  const prefill = useLaunchesPrefill()
+  const [manualEmail, setManualEmail] = useState<string | null>(null)
+  const email = manualEmail ?? prefill ?? ""
   const [state, setState] = useState<"idle" | "submitting" | SubscribeOutcome>("idle")
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,6 +60,8 @@ export function LaunchesForm({ locale, copy }: { locale: Locale; copy: LaunchesF
           inputMode="email"
           autoComplete="email"
           required
+          value={email}
+          onChange={(event) => setManualEmail(event.target.value)}
           placeholder={copy.emailPlaceholder}
           aria-invalid={state === "invalid"}
           aria-describedby={`${id}-status ${id}-consent`}

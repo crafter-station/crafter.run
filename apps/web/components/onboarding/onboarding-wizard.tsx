@@ -29,6 +29,7 @@ import { HandleField } from "@/components/onboarding/handle-field"
 import { PlacePicker } from "@/components/onboarding/place-picker"
 import { useHandleStatus } from "@/components/onboarding/use-handle-status"
 import { onboardingCopy, fill, profileAgentPrompt } from "@/lib/onboarding-copy"
+import { launchesMailCopy } from "@/lib/launches-mail-copy"
 import { registerOnboardingTools } from "@/lib/onboarding-webmcp"
 import {
   draftToRequest,
@@ -67,11 +68,13 @@ export function OnboardingWizard({
   initial,
   source,
   avatarUrl,
+  launchesEmail = null,
 }: {
   locale: Locale
   initial: ProfileDraft
   source: "github" | "account" | "none"
   avatarUrl: string | null
+  launchesEmail?: string | null
 }) {
   const copy = onboardingCopy[locale]
   const { getToken } = useAuth()
@@ -81,6 +84,8 @@ export function OnboardingWizard({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [attention, setAttention] = useState(false)
+  // Kept out of the draft on purpose: the launches opt-in is not part of the profile WebMCP writes.
+  const [launchesOptIn, setLaunchesOptIn] = useState(false)
   const [showMore, setShowMore] = useState(Boolean(initial.links.gitlab || initial.links.website2))
   const handleStatus = useHandleStatus(draft.handle)
   const submitRef = useRef<HTMLButtonElement>(null)
@@ -152,6 +157,16 @@ export function OnboardingWizard({
         method: "PUT",
         body: JSON.stringify(draftToRequest(draft, avatarUrl)),
       })
+      // Opt-in only, and never awaited: a failure here must not block onboarding.
+      if (launchesOptIn && launchesEmail)
+        void fetch("/api/launches/subscribe", {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: launchesEmail, locale, ref: "onboarding" }),
+        }).catch((err) => {
+          console.warn("Launches opt-in request failed", err)
+        })
       router.push(`/${locale}/ships/new`)
       router.refresh()
     } catch (cause) {
@@ -342,6 +357,22 @@ export function OnboardingWizard({
                 showMore={showMore}
                 onMore={() => setShowMore(true)}
               />
+              {launchesEmail ? (
+                <section className="ob-section" aria-label={copy.launchesOptIn.label}>
+                  <label className="ob-check">
+                    <input
+                      type="checkbox"
+                      checked={launchesOptIn}
+                      onChange={(event) => setLaunchesOptIn(event.target.checked)}
+                      disabled={pending}
+                    />
+                    <span>{copy.launchesOptIn.label}</span>
+                  </label>
+                  <p className="ob-hint">{launchesEmail}</p>
+                  <p className="ob-hint">{launchesMailCopy[locale].form.consent}</p>
+                  <p className="ob-hint">{copy.launchesOptIn.hint}</p>
+                </section>
+              ) : null}
             </>
           ) : null}
         </div>
