@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto"
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -31,7 +39,7 @@ function sha(bytes: Uint8Array): string {
 
 const dirs: string[] = []
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "crafter-att-test-"))
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "crafter-att-test-")))
   dirs.push(dir)
   return dir
 }
@@ -245,7 +253,8 @@ describe("crafter signals attach, send --attach and partial failures", () => {
     expect(parsed.safetyNote).toBe(SIGNALS_SAFETY_NOTE)
     expect(parsed.uploaded).toHaveLength(1)
     expect(parsed.failed).toHaveLength(1)
-    expect(parsed.retryHint).toContain("crafter signals attach")
+    expect(parsed.retryHint).toBeUndefined()
+    expect(parsed.retryArgv).toEqual(["crafter", "signals", "attach", baseSignal.id, bad])
   })
 
   test("routes files > 3.5 MiB through createUpload -> uploadToBlob -> completeUpload", async () => {

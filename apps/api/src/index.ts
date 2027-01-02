@@ -2550,7 +2550,11 @@ app.get(
     if (identity.error === "not_found")
       return errorResponse(req, 404, "not_found", signalsMembershipRequired)
     const rawIntent = new URL(req.url).searchParams.get("intent")
-    const intent = rawIntent === "preview" ? "preview" : "download"
+    if (rawIntent !== null && rawIntent !== "preview" && rawIntent !== "download") {
+      return errorResponse(req, 400, "validation_error", "intent must be preview or download.")
+    }
+    // Missing intent defaults to preview so accidental/prefetched GETs never burn retention.
+    const intent = rawIntent === "download" ? "download" : "preview"
     const { stream, headers } = await getSignalAttachmentContent(
       identity.viewer,
       params.id,

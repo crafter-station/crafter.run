@@ -127,9 +127,74 @@ function containsNul(bytes: Uint8Array): boolean {
   return false
 }
 
+const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "mif1", "msf1", "heis", "heim"])
+const MP4_BRANDS = new Set([
+  "isom",
+  "iso2",
+  "iso3",
+  "iso4",
+  "iso5",
+  "iso6",
+  "mp41",
+  "mp42",
+  "M4A ",
+  "M4V ",
+  "M4B ",
+  "avc1",
+  "qt  ",
+  "dash",
+  "MSNV",
+  "f4v ",
+  "3gp4",
+  "3gp5",
+  "3gp6",
+])
+
+function readAscii4(bytes: Uint8Array, offset: number): string | null {
+  if (bytes.length < offset + 4) return null
+  return String.fromCharCode(
+    bytes[offset]!,
+    bytes[offset + 1]!,
+    bytes[offset + 2]!,
+    bytes[offset + 3]!,
+  )
+}
+
+function looksLikeSvgRoot(headBytes: Uint8Array): boolean {
+  if (containsNul(headBytes)) return false
+  const start =
+    headBytes.length >= 3 && headBytes[0] === 0xef && headBytes[1] === 0xbb && headBytes[2] === 0xbf
+      ? 3
+      : 0
+  let text = new TextDecoder("utf-8").decode(headBytes.subarray(start)).trimStart()
+  // Skip XML declaration, comments, or DOCTYPE without resolving entities.
+  for (let i = 0; i < 8; i += 1) {
+    if (text.startsWith("<?xml")) {
+      const end = text.indexOf("?>")
+      if (end < 0) return false
+      text = text.slice(end + 2).trimStart()
+      continue
+    }
+    if (text.startsWith("<!--")) {
+      const end = text.indexOf("-->")
+      if (end < 0) return false
+      text = text.slice(end + 3).trimStart()
+      continue
+    }
+    if (/^<!doctype\b/i.test(text)) {
+      const end = text.indexOf(">")
+      if (end < 0) return false
+      text = text.slice(end + 1).trimStart()
+      continue
+    }
+    break
+  }
+  return /^<svg(?=[\s/>])/i.test(text)
+}
+
 /**
- * Verifies file bytes match the declared extension's authoritative magic signature.
- * Client-supplied MIME headers are ignored.
+ * Verifies file bytes match the declared extension's magic signature.
+ * Client-supplied MIME headers are ignored. Office OOXML formats validate the ZIP container header.
  */
 export function verifyAttachmentMagicBytes(
   spec: SignalAttachmentTypeSpec,
@@ -146,21 +211,14 @@ export function verifyAttachmentMagicBytes(
       return hasAscii(headBytes, "RIFF", 0) && hasAscii(headBytes, "WEBP", 8)
     case "gif":
       return hasAscii(headBytes, "GIF87a", 0) || hasAscii(headBytes, "GIF89a", 0)
-    case "svg": {
-      if (containsNul(headBytes)) return false
-      const start =
-        headBytes.length >= 3 &&
-        headBytes[0] === 0xef &&
-        headBytes[1] === 0xbb &&
-        headBytes[2] === 0xbf
-          ? 3
-          : 0
-      const decoded = new TextDecoder("utf-8").decode(headBytes.subarray(start)).trimStart()
-      return decoded.startsWith("<")
-    }
+    case "svg":
+      return looksLikeSvgRoot(headBytes)
     case "heic":
-    case "heif":
-      return hasAscii(headBytes, "ftyp", 4)
+    case "heif": {
+      if (!hasAscii(headBytes, "ftyp", 4)) return false
+      const brand = readAscii4(headBytes, 8)
+      return brand !== null && HEIF_BRANDS.has(brand.toLowerCase())
+    }
     case "pdf":
       return hasAscii(headBytes, "%PDF-", 0)
     case "zip":
@@ -173,8 +231,11 @@ export function verifyAttachmentMagicBytes(
     case "pptx":
       return hasPrefix(headBytes, [0x50, 0x4b, 0x03, 0x04])
     case "mp4":
-    case "m4a":
-      return hasAscii(headBytes, "ftyp", 4)
+    case "m4a": {
+      if (!hasAscii(headBytes, "ftyp", 4)) return false
+      const brand = readAscii4(headBytes, 8)
+      return brand !== null && MP4_BRANDS.has(brand)
+    }
     case "mov":
       return (
         hasAscii(headBytes, "ftyp", 4) ||
@@ -283,12 +344,28 @@ export function isAttachmentPurgeDue(
   return new Date(purgeAfter).getTime() <= now.getTime()
 }
 
+export function expectedAttachmentRecipients(
+  signal: Pick<PolicySignal, "authorId" | "ownerId" | "audienceIds">,
+  uploaderId: string,
+): string[] {
+  const expected = new Set<string>([
+    signal.authorId,
+    ...signal.audienceIds,
+    ...(signal.ownerId ? [signal.ownerId] : []),
+  ])
+  expected.delete(uploaderId)
+  for (const id of [...expected]) {
+    if (isSignalsBot(id)) expected.delete(id)
+  }
+  return [...expected]
+}
+
 /**
  * Computes updated downloader list and next `purgeAfter` after an explicit download.
  * - Uploader checking their own upload never burns the file for recipients.
- * - Once every expected recipient (author/owner/audience excluding uploader) downloads it,
- *   `purgeAfter` shortens to `min(currentPurgeAfter, now + 15m)` so active transfers finish
- *   cleanly and the next cron tick removes the private Blob.
+ * - Bot identities are excluded because the bot cannot read attachments.
+ * - Once every expected recipient downloads it, `purgeAfter` shortens to
+ *   `min(currentPurgeAfter, now + 15m)` so active transfers finish cleanly.
  */
 export function computePostDownloadPurge(params: {
   signal: Pick<PolicySignal, "authorId" | "ownerId" | "audienceIds">
@@ -302,15 +379,9 @@ export function computePostDownloadPurge(params: {
     ? new Date(params.currentPurgeAfter).getTime()
     : params.now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS
   const existingSet = new Set(params.existingDownloadedBy)
+  const expectedRecipients = expectedAttachmentRecipients(params.signal, params.uploaderId)
 
-  const expectedRecipients = new Set<string>([
-    params.signal.authorId,
-    ...params.signal.audienceIds,
-    ...(params.signal.ownerId ? [params.signal.ownerId] : []),
-  ])
-  expectedRecipients.delete(params.uploaderId)
-
-  if (expectedRecipients.size > 0 && params.downloaderId === params.uploaderId) {
+  if (expectedRecipients.length > 0 && params.downloaderId === params.uploaderId) {
     return {
       downloadedByIds: [...existingSet],
       purgeAfter: new Date(defaultPurgeMs).toISOString(),
@@ -322,8 +393,8 @@ export function computePostDownloadPurge(params: {
   existingSet.add(params.downloaderId)
 
   const allDownloaded =
-    expectedRecipients.size === 0 ||
-    [...expectedRecipients].every((recipientId) => existingSet.has(recipientId))
+    expectedRecipients.length === 0 ||
+    expectedRecipients.every((recipientId) => existingSet.has(recipientId))
   const nextPurgeMs = allDownloaded
     ? Math.min(defaultPurgeMs, params.now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS)
     : defaultPurgeMs

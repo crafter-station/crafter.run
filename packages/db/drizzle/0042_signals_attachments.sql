@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS "signal_attachments" (
 	CONSTRAINT "signal_attachments_sha256_check" CHECK ("signal_attachments"."sha256" ~ '^[0-9a-f]{64}$'),
 	CONSTRAINT "signal_attachments_mime_check" CHECK (char_length("signal_attachments"."mime_type") between 3 and 120 and char_length("signal_attachments"."stored_content_type") between 3 and 120),
 	CONSTRAINT "signal_attachments_blob_url_check" CHECK ("signal_attachments"."blob_url" is null or "signal_attachments"."blob_url" ~ '^https://[a-z0-9.-]+\.blob\.vercel-storage\.com/'),
-	CONSTRAINT "signal_attachments_ready_check" CHECK ("signal_attachments"."status" <> 'ready' or ("signal_attachments"."blob_url" is not null and "signal_attachments"."completed_at" is not null)),
+	CONSTRAINT "signal_attachments_ready_check" CHECK ("signal_attachments"."status" <> 'ready' or ("signal_attachments"."blob_url" is not null and "signal_attachments"."completed_at" is not null and "signal_attachments"."purge_after" is not null)),
 	CONSTRAINT "signal_attachments_deleted_check" CHECK (("signal_attachments"."status" = 'deleted') = ("signal_attachments"."deleted_at" is not null and "signal_attachments"."deleted_by" is not null)),
 	CONSTRAINT "signal_attachments_inline_check" CHECK (not "signal_attachments"."inline_safe" or "signal_attachments"."mime_type" in ('image/png', 'image/jpeg', 'image/webp', 'image/gif')),
 	CONSTRAINT "signal_attachments_preview_check" CHECK ("signal_attachments"."preview_text" is null or ("signal_attachments"."kind" = 'text' and char_length("signal_attachments"."preview_text") <= 16000)),

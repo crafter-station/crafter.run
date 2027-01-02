@@ -394,6 +394,10 @@ export const createSignalAttachmentUploadResponseSchema = z.discriminatedUnion("
     multipart: z.boolean(),
   }),
   z.object({
+    state: z.literal("complete"),
+    attachmentId: signalAttachmentIdSchema,
+  }),
+  z.object({
     state: z.literal("ready"),
     attachment: signalAttachmentSchema,
     untrustedContent: z.literal(true),

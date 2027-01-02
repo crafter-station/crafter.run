@@ -1167,7 +1167,7 @@ export const signalAttachments = pgTable(
     ),
     check(
       "signal_attachments_ready_check",
-      sql`${table.status} <> 'ready' or (${table.blobUrl} is not null and ${table.completedAt} is not null)`,
+      sql`${table.status} <> 'ready' or (${table.blobUrl} is not null and ${table.completedAt} is not null and ${table.purgeAfter} is not null)`,
     ),
     check(
       "signal_attachments_deleted_check",

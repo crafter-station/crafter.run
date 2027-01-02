@@ -199,6 +199,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const seenInFlightRef = useRef(new Set<string>())
   const seenConfirmedRef = useRef(new Set<string>())
   const refetched = useRef(new Set<string>())
+  const uploadAbortsRef = useRef(new Set<AbortController>())
   const autoOpened = useRef(false)
   const focusHandled = useRef<string | null>(null)
   const loaded = useRef(false)
@@ -243,6 +244,8 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     seenInFlightRef.current.clear()
     seenConfirmedRef.current.clear()
     refetched.current.clear()
+    for (const controller of uploadAbortsRef.current) controller.abort()
+    uploadAbortsRef.current.clear()
     revealing.current = null
   }, [selectSignal, toaster])
 
@@ -981,7 +984,17 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       context: SignalAttachmentContext,
       options?: { idempotencyKey?: string; onProgress?: (pct: number) => void },
     ): Promise<SignalAttachment> => {
+      const gen = sessionGenRef.current
+      const access = accessKeyRef.current
+      const assertSameSession = () => {
+        if (gen !== sessionGenRef.current || access !== accessKeyRef.current) {
+          throw new SignalsSessionError(copy.signedOutBody)
+        }
+      }
+
       const sha256 = await hashFileSha256(file)
+      assertSameSession()
+
       const headers = options?.idempotencyKey
         ? { "Idempotency-Key": options.idempotencyKey }
         : undefined
@@ -996,6 +1009,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           `/v1/signals/${encodeURIComponent(signalId)}/attachments`,
           { method: "POST", body: form, headers },
         )
+        assertSameSession()
         attachment = res.attachment
       } else {
         const intent = await call<CreateSignalAttachmentUploadResponse>(
@@ -1012,20 +1026,32 @@ export function SignalsClient({ locale }: { locale: Locale }) {
             }),
           },
         )
+        assertSameSession()
         if (intent.state === "ready") {
           attachment = intent.attachment
         } else {
-          await putBlobClient(intent.pathname, file, {
-            access: "private",
-            token: intent.clientToken,
-            contentType: intent.contentType,
-            multipart: intent.multipart,
-            onUploadProgress: (progress) => options?.onProgress?.(progress.percentage),
-          })
+          if (intent.state === "upload") {
+            const controller = new AbortController()
+            uploadAbortsRef.current.add(controller)
+            try {
+              await putBlobClient(intent.pathname, file, {
+                access: "private",
+                token: intent.clientToken,
+                contentType: intent.contentType,
+                multipart: intent.multipart,
+                abortSignal: controller.signal,
+                onUploadProgress: (progress) => options?.onProgress?.(progress.percentage),
+              })
+            } finally {
+              uploadAbortsRef.current.delete(controller)
+            }
+            assertSameSession()
+          }
           const done = await call<SignalAttachmentResponse>(
             `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(intent.attachmentId)}/complete`,
             { method: "POST" },
           )
+          assertSameSession()
           attachment = done.attachment
         }
       }
@@ -1034,7 +1060,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       void load({ silent: true, fresh: true })
       return attachment
     },
-    [call, copy.attachments.uploaded, load, loadDetail, toaster],
+    [call, copy.attachments.uploaded, copy.signedOutBody, load, loadDetail, toaster],
   )
 
   const deleteAttachment = useCallback(

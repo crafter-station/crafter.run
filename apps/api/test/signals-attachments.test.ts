@@ -28,6 +28,7 @@ import {
   createSignalAttachmentUploadIntent,
   deleteSignalAttachment,
   getSignalAttachmentContent,
+  recordAttachmentDownloadStatement,
   sweepSignalAttachments,
   uploadSignalAttachmentDirect,
   type AttachmentBlobDeps,
@@ -421,6 +422,9 @@ describe("signal attachment types, names, magic bytes and headers", () => {
     expect(verifyAttachmentMagicBytes(pngSpec, PDF_BYTES)).toBe(false)
     expect(verifyAttachmentMagicBytes(pdfSpec, PDF_BYTES)).toBe(true)
     expect(verifyAttachmentMagicBytes(svgSpec, SVG_BYTES)).toBe(true)
+    expect(verifyAttachmentMagicBytes(svgSpec, new TextEncoder().encode("<html></html>"))).toBe(
+      false,
+    )
     expect(verifyAttachmentMagicBytes(svgSpec, PNG_BYTES)).toBe(false)
     expect(verifyAttachmentMagicBytes(mdSpec, MD_BYTES)).toBe(true)
     expect(verifyAttachmentMagicBytes(mdSpec, new Uint8Array([0x61, 0x00, 0x62]))).toBe(false)
@@ -766,10 +770,22 @@ describe("signal attachment service flows", () => {
       "sat_0123456789abcdef",
       { db, blob: deps, env: ENV_ISOLATED, now: () => now },
     )
+    expect(signed.url).toContain("download=1")
     expect(signed.expiresAt).toBe(
       new Date(now.getTime() + SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS).toISOString(),
     )
     expect(calls.map((c) => c.method)).toEqual(["issueSignedToken", "presignUrl"])
+
+    // Signed URL TTL is capped at purgeAfter when less than 120s remain
+    const soonPurge = new Date(now.getTime() + 30_000).toISOString()
+    state.attachments[0]!.purgeAfter = soonPurge
+    const capped = await createSignalAttachmentDownloadUrl(
+      raillyViewer,
+      signalRow.id,
+      "sat_0123456789abcdef",
+      { db, blob: deps, env: ENV_ISOLATED, now: () => now },
+    )
+    expect(capped.expiresAt).toBe(soonPurge)
   })
 
   test("authorization returns uniform 404 for invisible signal or missing attachment, and 403 for cancelled write", async () => {
@@ -880,7 +896,9 @@ describe("signal attachment service flows", () => {
     const db = makeFakeDb(state)
     const { deps, calls } = makeFakeBlob()
 
-    // Author (@nacho) can delete @railly's attachment
+    // Author (@nacho) can delete @railly's attachment and previewText is cleared
+    state.attachments[0]!.previewText = "secret note"
+    state.attachments[0]!.previewTruncated = true
     const res = await deleteSignalAttachment(nachoViewer, signalRow.id, "sat_abcdef0123456789", {
       db,
       blob: deps,
@@ -889,6 +907,8 @@ describe("signal attachment service flows", () => {
     })
     expect(res).toEqual({ ok: true })
     expect(state.attachments[0]?.status).toBe("deleted")
+    expect(state.attachments[0]?.previewText).toBeNull()
+    expect(state.attachments[0]?.previewTruncated).toBe(false)
     expect(state.attachments[0]?.blobDeletedAt).toBe(now.toISOString())
     expect(calls.map((c) => c.method)).toEqual(["del"])
   })
@@ -1004,7 +1024,33 @@ describe("signal attachment service flows", () => {
     expect(secondRecipient.changed).toBe(true)
     expect(secondRecipient.purgeAfter).toBe(fifteenMinLater)
 
-    // Preview intent never records download; expired ready row immediately returns 404
+    // Bot author is excluded from expected recipients so human download triggers grace window
+    const botSignal = {
+      ...policySignal,
+      authorId: SIGNALS_BOT_ID,
+      ownerId: "u_nacho",
+      audienceIds: ["u_railly", "u_nacho"],
+    }
+    const botSignalDownload = computePostDownloadPurge({
+      signal: botSignal,
+      uploaderId: "u_railly",
+      downloaderId: "u_nacho",
+      existingDownloadedBy: [],
+      currentPurgeAfter: sevenDaysLater,
+      now,
+    })
+    expect(botSignalDownload.purgeAfter).toBe(fifteenMinLater)
+
+    // Atomic SQL statement builds jsonb union + least(purge_after, grace)
+    const stmt = recordAttachmentDownloadStatement({
+      id: "sat_ephemeral0123456",
+      downloaderId: "u_nacho",
+      expectedRecipients: ["u_nacho"],
+      graceIso: fifteenMinLater,
+    })
+    expect(stmt.queryChunks.length).toBeGreaterThan(0)
+
+    // Preview intent never records download; download intent calls db.execute; expired returns 404
     const pathname = buildAttachmentPathname(signalRow.id, "sat_ephemeral0123456", "cover.png")
     const state: FakeState = {
       signals: [signalRow],
@@ -1037,7 +1083,12 @@ describe("signal attachment service flows", () => {
         },
       ],
     }
+    const executedSql: unknown[] = []
     const db = makeFakeDb(state)
+    ;(db as unknown as { execute: (q: unknown) => Promise<{ rows: unknown[] }> }).execute = (q) => {
+      executedSql.push(q)
+      return Promise.resolve({ rows: [] })
+    }
     const { deps, stored } = makeFakeBlob()
     stored.set(pathname, {
       bytes: PNG_BYTES,
@@ -1052,8 +1103,7 @@ describe("signal attachment service flows", () => {
       now: () => now,
       intent: "preview",
     })
-    expect(state.attachments[0]?.purgeAfter).toBe(sevenDaysLater)
-    expect(state.attachments[0]?.downloadedByIds).toEqual([])
+    expect(executedSql).toHaveLength(0)
 
     await getSignalAttachmentContent(nachoViewer, signalRow.id, "sat_ephemeral0123456", {
       db,
@@ -1062,9 +1112,9 @@ describe("signal attachment service flows", () => {
       now: () => now,
       intent: "download",
     })
-    expect(state.attachments[0]?.purgeAfter).toBe(fifteenMinLater)
-    expect(state.attachments[0]?.downloadedByIds).toEqual(["u_nacho"])
+    expect(executedSql).toHaveLength(1)
 
+    state.attachments[0]!.purgeAfter = fifteenMinLater
     const afterGrace = new Date(now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS + 1000)
     expect(isAttachmentPurgeDue(state.attachments[0]?.purgeAfter as string, afterGrace)).toBe(true)
     await expect(
