@@ -57,6 +57,7 @@ import { SignalsEmpty } from "@/components/signals/signals-empty"
 import { SignalsInventory } from "@/components/signals/signals-inventory"
 import { SignalsLaunches } from "@/components/signals/signals-launches"
 import { SignalsMeetings } from "@/components/signals/signals-meetings"
+import { SignalsTreasury } from "@/components/signals/signals-treasury"
 import { SignalsLoading, SignalsScreen } from "@/components/signals/signals-screen"
 import { SIDE_SHEET_QUERY, SPLIT_QUERY, useMediaQuery } from "@/components/signals/use-media-query"
 import type { SectionHandle } from "@/components/signals/use-section-resource"
@@ -166,7 +167,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const viewerRole = inbox?.viewer.role
   const viewerRoleKey = viewerAccessKey(inbox?.viewer)
   const sections = useMemo(
-    () => hubSections.filter((key) => key !== "meetings" || viewerRole === "core"),
+    () =>
+      hubSections.filter(
+        (key) => (key !== "meetings" && key !== "treasury") || viewerRole === "core",
+      ),
     [viewerRole],
   )
   const section = sections.includes(wantedSection) ? wantedSection : "signals"
@@ -191,6 +195,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const launchesRef = useRef<SectionHandle>(null)
   const meetingsRef = useRef<SectionHandle>(null)
   const inventoryRef = useRef<SectionHandle>(null)
+  const treasuryRef = useRef<SectionHandle>(null)
   const revealing = useRef<string | null>(null)
 
   /** The ref moves with the state, so a request that resolves later reads the current choice. */
@@ -736,6 +741,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       // The meeting or launch it came from lists it from now on.
       if (section === "meetings") void meetingsRef.current?.refresh()
       if (section === "launches") void launchesRef.current?.refresh()
+      if (section === "treasury") void treasuryRef.current?.refresh()
       await load({ silent: true, fresh: true })
       return response
     },
@@ -860,7 +866,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           ? meetingsRef
           : section === "inventory"
             ? inventoryRef
-            : null
+            : section === "treasury"
+              ? treasuryRef
+              : null
       )?.current?.refresh() ?? true,
     ])
     if (gen !== sessionGenRef.current) return
@@ -981,7 +989,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           ? meetingsRef.current
           : section === "inventory"
             ? inventoryRef.current
-            : null
+            : section === "treasury"
+              ? treasuryRef.current
+              : null
     if (place ? place.busy() : sheetOpen && !split) return
     const target = event.target as HTMLElement | null
     if (
@@ -1437,6 +1447,20 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         onRequest={requestAccess}
         rail={sectionRail}
       />
+      {sections.includes("treasury") ? (
+        <SignalsTreasury
+          key={`treasury:${viewerRoleKey}`}
+          ref={treasuryRef}
+          active={section === "treasury"}
+          copy={copy}
+          viewer={viewer}
+          members={members}
+          call={call}
+          notify={toaster}
+          onOpenSignal={(id) => void revealSignal(id)}
+          rail={sectionRail}
+        />
+      ) : null}
 
       {section === "signals" ? (
         <>
@@ -1727,7 +1751,12 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           copy={copy}
           nav={nav}
           onSearch={() =>
-            (section === "meetings" ? meetingsRef : inventoryRef).current?.focusSearch()
+            (section === "meetings"
+              ? meetingsRef
+              : section === "treasury"
+                ? treasuryRef
+                : inventoryRef
+            ).current?.focusSearch()
           }
           onCompose={() => openComposer(null, null)}
         />

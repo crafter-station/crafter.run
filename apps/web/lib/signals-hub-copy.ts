@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n"
 import type { AssetFieldError } from "@/lib/signals-inventory"
 import { launchesCopy } from "@/lib/signals-launches-copy"
 import { mailCopy } from "@/lib/signals-mail-copy"
+import { treasuryCopy } from "@/lib/signals-treasury-copy"
 
 /** Copy for the agent setup, Launches, Meetings and Inventory. `signals-copy.ts` mounts it as `hub`. */
 const es = {
@@ -11,6 +12,7 @@ const es = {
   closed: "Cerrada",
   launches: launchesCopy.es,
   mail: mailCopy.es,
+  treasury: treasuryCopy.es,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -158,6 +160,7 @@ const en: HubCopy = {
   closed: "Closed",
   launches: launchesCopy.en,
   mail: mailCopy.en,
+  treasury: treasuryCopy.en,
   agent: {
     connect: "Connect agent",
     short: "Agent",
@@ -298,6 +301,7 @@ const pt: HubCopy = {
   closed: "Fechado",
   launches: launchesCopy.pt,
   mail: mailCopy.pt,
+  treasury: treasuryCopy.pt,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -439,6 +443,7 @@ const zh: HubCopy = {
   closed: "已关闭",
   launches: launchesCopy.zh,
   mail: mailCopy.zh,
+  treasury: treasuryCopy.zh,
   agent: {
     connect: "连接智能体",
     short: "智能体",
@@ -576,6 +581,7 @@ const ja: HubCopy = {
   closed: "完了",
   launches: launchesCopy.ja,
   mail: mailCopy.ja,
+  treasury: treasuryCopy.ja,
   agent: {
     connect: "エージェント接続",
     short: "接続",

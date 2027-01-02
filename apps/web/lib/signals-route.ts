@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n"
 
-/** The four places inside the Signals app. The address bar names one, so a link opens it again. */
-export const hubSections = ["signals", "launches", "meetings", "inventory"] as const
+/** The five places inside the Signals app. The address bar names one, so a link opens it again. */
+export const hubSections = ["signals", "launches", "meetings", "inventory", "treasury"] as const
 export type HubSection = (typeof hubSections)[number]
 
 export type SignalsRoute = {
@@ -49,6 +49,8 @@ export function signalsHref(locale: Locale | string, route: Partial<SignalsRoute
   } else if (route.section === "inventory") {
     query.set("section", "inventory")
     if (route.asset) query.set("asset", route.asset)
+  } else if (route.section === "treasury") {
+    query.set("section", "treasury")
   } else if (route.signal) query.set("signal", route.signal)
   const search = query.toString()
   return `/${locale}/signals${search ? `?${search}` : ""}`

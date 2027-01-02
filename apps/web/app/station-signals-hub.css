@@ -1689,3 +1689,461 @@
     height: 60dvh;
   }
 }
+
+/* ---------------------------------------------------------------- Treasury */
+
+.sig-tr-wrap {
+  display: grid;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 20px 88px;
+}
+
+.sig-tr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sig-tr-eyebrow {
+  margin: 0 0 2px;
+  color: var(--sig-faint);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sig-tr-title {
+  margin: 0;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--sig-ink);
+}
+
+.sig-tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sig-tr-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sig-tr-kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--sig-line);
+  border-radius: 14px;
+  background: var(--sig-surface);
+}
+
+.sig-tr-kpi[data-emphasis="primary"] {
+  border-color: color-mix(in srgb, var(--sig-do-bar) 45%, var(--sig-line));
+}
+
+.sig-tr-kpi-label {
+  color: var(--sig-faint);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sig-tr-kpi-value {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--sig-ink);
+  line-height: 1.1;
+}
+
+.sig-tr-kpi-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--sig-faint);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.sig-tr-kpi-foot {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--sig-line);
+  color: var(--sig-faint);
+  font-size: 13px;
+}
+
+.sig-tr-block {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--sig-line);
+  border-radius: 14px;
+  background: var(--sig-surface);
+}
+
+.sig-tr-block-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sig-ink);
+}
+
+.sig-tr-block-head p {
+  margin: 3px 0 0;
+  color: var(--sig-faint);
+  font-size: 14px;
+}
+
+.sig-tr-block-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sig-tr-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline: 10px;
+  border: 1px solid var(--sig-line);
+  border-radius: 9px;
+  background: var(--sig-fill);
+  color: var(--sig-faint);
+}
+
+.sig-tr-search input {
+  border: 0;
+  background: transparent;
+  color: var(--sig-ink);
+  font-size: 14px;
+  outline: none;
+  min-width: 190px;
+}
+
+.sig-tr-table-wrap {
+  overflow-x: auto;
+}
+
+.sig-tr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.sig-tr-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--sig-line);
+  color: var(--sig-faint);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sig-tr-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sig-line) 60%, transparent);
+  color: var(--sig-ink);
+  vertical-align: middle;
+}
+
+.sig-tr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sig-tr-table tr[data-me="true"] {
+  background: color-mix(in srgb, var(--sig-fill) 65%, transparent);
+}
+
+.sig-tr-table tr[data-zero="true"] .sig-tr-zero-amt {
+  color: var(--sig-faint);
+  font-weight: 500;
+}
+
+.sig-tr-right {
+  text-align: right !important;
+}
+
+.sig-tr-member-name {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.sig-tr-handle {
+  color: var(--sig-faint);
+  font-size: 13px;
+}
+
+.sig-tr-muted {
+  color: var(--sig-faint);
+  font-size: 14px;
+}
+
+.sig-tr-sub-pending {
+  color: var(--sig-warm);
+  font-size: 12px;
+}
+
+.sig-tr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sig-tr-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--sig-fill);
+  color: var(--sig-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sig-tr-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sig-fill);
+  color: var(--sig-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sig-tr-pill[data-tone="pending"],
+.sig-tr-pill[data-tone="open"] {
+  background: color-mix(in srgb, var(--sig-warm) 16%, transparent);
+  color: var(--sig-warm);
+}
+
+.sig-tr-pill[data-tone="settled"],
+.sig-tr-pill[data-tone="approved"],
+.sig-tr-pill[data-tone="disbursed"] {
+  background: color-mix(in srgb, var(--sig-ok) 15%, transparent);
+  color: var(--sig-ok);
+}
+
+.sig-tr-weight-cell {
+  display: inline-grid;
+  justify-items: end;
+  gap: 4px;
+  min-width: 84px;
+}
+
+.sig-tr-bar {
+  width: 84px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--sig-fill);
+  overflow: hidden;
+}
+
+.sig-tr-bar span {
+  display: block;
+  height: 100%;
+  background: var(--sig-do-bar);
+  border-radius: 999px;
+}
+
+.sig-tr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sig-tr-empty {
+  margin: 0;
+  color: var(--sig-faint);
+  font-size: 15px;
+}
+
+.sig-tr-requests,
+.sig-tr-ledger {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sig-tr-req,
+.sig-tr-entry {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--sig-line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--sig-fill) 32%, transparent);
+}
+
+.sig-tr-req-top,
+.sig-tr-entry-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sig-tr-req-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.sig-tr-req h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sig-ink);
+}
+
+.sig-tr-req-amt,
+.sig-tr-entry-amt {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sig-tr-entry-amt[data-sign="pos"] {
+  color: var(--sig-ok);
+}
+
+.sig-tr-req-purpose,
+.sig-tr-entry-note {
+  margin: 0;
+  color: var(--sig-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.sig-tr-quorum {
+  display: grid;
+  gap: 4px;
+}
+
+.sig-tr-quorum-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sig-fill);
+  overflow: hidden;
+}
+
+.sig-tr-quorum-bar span[data-vote="approve"] {
+  background: var(--sig-ok);
+}
+
+.sig-tr-quorum-bar span[data-vote="reject"] {
+  background: var(--sig-danger, #c44536);
+}
+
+.sig-tr-quorum-label,
+.sig-tr-hint,
+.sig-tr-ref {
+  margin: 0;
+  color: var(--sig-faint);
+  font-size: 13px;
+}
+
+.sig-tr-votes,
+.sig-tr-req-actions,
+.sig-tr-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sig-faint);
+}
+
+.sig-tr-vote-chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--sig-fill);
+  font-size: 12px;
+}
+
+.sig-tr-vote-chip[data-vote="approve"] {
+  color: var(--sig-ok);
+}
+
+.sig-tr-entry-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sig-ink);
+}
+
+.sig-tr-entry-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sig-tr-form {
+  display: grid;
+  gap: 14px;
+}
+
+.sig-tr-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sig-ink);
+}
+
+.sig-tr-form input,
+.sig-tr-form select,
+.sig-tr-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--sig-line);
+  border-radius: 9px;
+  background: var(--sig-fill);
+  color: var(--sig-ink);
+  font-size: 15px;
+}
+
+.sig-tr-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .sig-tr-kpis,
+  .sig-tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .sig-tr-wrap {
+    padding: 14px 12px 92px;
+  }
+  .sig-tr-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
