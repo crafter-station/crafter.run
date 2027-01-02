@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react"
 import type { SignalMember, SignalSummary } from "@crafter/contracts"
+import { Paperclip } from "lucide-react"
 
 import {
   isActiveSignal,
@@ -67,7 +68,8 @@ export function SignalCard({
     !signal.viewerState.seen &&
     (signal.viewerState.needsAction ||
       (signal.ask === "update" && !signal.viewerState.isAuthor && isActiveSignal(signal)))
-  const hasFoot = Boolean(status) || Boolean(answer) || buttons.length > 0
+  const hasFoot =
+    Boolean(status) || Boolean(answer) || buttons.length > 0 || signal.attachmentCount > 0
 
   return (
     <article
@@ -128,6 +130,16 @@ export function SignalCard({
             {answer ? (
               <span className="sig-answer" data-kind={answer.kind}>
                 {answer.label}
+              </span>
+            ) : null}
+            {signal.attachmentCount > 0 ? (
+              <span
+                className="sig-att-badge sig-num"
+                aria-label={copy.attachments.count(signal.attachmentCount)}
+                title={copy.attachments.count(signal.attachmentCount)}
+              >
+                <Paperclip size={13} aria-hidden="true" />
+                {signal.attachmentCount}
               </span>
             ) : null}
           </span>

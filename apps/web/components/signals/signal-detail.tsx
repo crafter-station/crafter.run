@@ -3,6 +3,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react"
 import type {
   SignalAction,
+  SignalAttachmentDownloadUrlResponse,
   SignalDetailResponse,
   SignalMember,
   SignalParticipantStatus,
@@ -19,6 +20,10 @@ import {
 } from "lucide-react"
 
 import { SignalBody } from "@/components/signals/meeting-reader"
+import {
+  SignalAttachmentsSection,
+  type AttachmentUploadFn,
+} from "@/components/signals/signal-attachments"
 import { SignalProgress } from "@/components/signals/signal-card"
 import {
   canAssignSignal,
@@ -64,6 +69,10 @@ export function SignalDetail({
   onCopyLink,
   hubTarget,
   onOpenHub,
+  fetchBlob,
+  onUploadAttachment,
+  onDeleteAttachment,
+  onAttachmentDownloadUrl,
 }: {
   signal: SignalSummary
   members: SignalMember[]
@@ -82,6 +91,13 @@ export function SignalDetail({
   /** Set when the source link is a meeting or an asset this viewer can open right here. */
   hubTarget: HubTarget | null
   onOpenHub: (target: HubTarget) => void
+  fetchBlob: (path: string, init?: RequestInit) => Promise<Blob>
+  onUploadAttachment: AttachmentUploadFn
+  onDeleteAttachment: (signalId: string, attachmentId: string) => Promise<boolean>
+  onAttachmentDownloadUrl: (
+    signalId: string,
+    attachmentId: string,
+  ) => Promise<SignalAttachmentDownloadUrlResponse>
 }) {
   const [cancelAsk, setCancelAsk] = useState(false)
   const [assignTo, setAssignTo] = useState("")
@@ -157,6 +173,24 @@ export function SignalDetail({
           {signal.body ? <SignalBody source={signal.body} copy={copy} /> : null}
           {signal.resolutionNote ? (
             <blockquote className="sig-detail-resolution">{signal.resolutionNote}</blockquote>
+          ) : null}
+
+          {detail && !detailError ? (
+            <SignalAttachmentsSection
+              signalId={signal.id}
+              attachments={detail.attachments}
+              canAttach={
+                signal.status !== "cancelled" &&
+                (signal.viewerState.isAuthor ||
+                  signal.viewerState.isOwner ||
+                  signal.viewerState.isInAudience)
+              }
+              copy={copy}
+              fetchBlob={fetchBlob}
+              onUpload={onUploadAttachment}
+              onDelete={onDeleteAttachment}
+              onDownloadUrl={onAttachmentDownloadUrl}
+            />
           ) : null}
           <div className="sig-detail-links">
             {hubTarget ? (

@@ -51,6 +51,7 @@
         "@ui-sdk/core": "0.1.0-beta.5",
         "@ui-sdk/react": "0.1.0-beta.5",
         "@vercel/analytics": "^2.0.1",
+        "@vercel/blob": "^2.9.0",
         "@vercel/otel": "^2.3.0",
         "@vercel/speed-insights": "^2.1.1",
         "ai": "^6.0.208",

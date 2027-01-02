@@ -11,6 +11,12 @@ import type {
 
 import { ArrowUpRight, Check, Lock, Moon, Sun } from "lucide-react"
 
+import {
+  AttachmentQueuePicker,
+  type AttachmentUploadFn,
+  type QueuedAttachment,
+  validateAttachmentFile,
+} from "@/components/signals/signal-attachments"
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
   signalGroups,
@@ -127,6 +133,7 @@ export function NewSignalDrawer({
   initialIntent,
   prefill,
   create,
+  uploadAttachment,
   copyLink,
 }: {
   open: boolean
@@ -140,6 +147,7 @@ export function NewSignalDrawer({
   initialIntent: SignalIntention | null
   prefill: ComposerPrefill | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
+  uploadAttachment: AttachmentUploadFn
   copyLink: (id: string) => Promise<boolean>
 }) {
   const known = members.find((member) => member.handle === defaultTarget)
@@ -167,6 +175,7 @@ export function NewSignalDrawer({
         initialIntent={initialIntent}
         prefill={prefill}
         create={create}
+        uploadAttachment={uploadAttachment}
         copyLink={copyLink}
         onClose={() => onOpenChange(false)}
       />
@@ -184,6 +193,7 @@ function SignalComposer({
   initialIntent,
   prefill,
   create,
+  uploadAttachment,
   copyLink,
   onClose,
 }: {
@@ -196,6 +206,7 @@ function SignalComposer({
   initialIntent: SignalIntention | null
   prefill: ComposerPrefill | null
   create: (input: CreateSignalRequest, idempotencyKey: string) => Promise<CreateSignalResponse>
+  uploadAttachment: AttachmentUploadFn
   copyLink: (id: string) => Promise<boolean>
   onClose: () => void
 }) {
@@ -213,6 +224,9 @@ function SignalComposer({
   const [error, setError] = useState<string | null>(null)
   const [created, setCreated] = useState<CreateSignalResponse | null>(null)
   const [copied, setCopied] = useState(false)
+  const [queuedFiles, setQueuedFiles] = useState<QueuedAttachment[]>([])
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [retryingFiles, setRetryingFiles] = useState(false)
 
   // One key per draft intent: a retry after a network hiccup must not create a second signal.
   const idempotencyKeyRef = useRef<string>("")
@@ -267,9 +281,53 @@ function SignalComposer({
     setPreset((current) => (current === "today20" || current === "h24" ? "h48" : current))
   }, [needsDecisionWindow])
 
+  const queueSignature = queuedFiles.map((item) => item.id).join(",")
+
   useEffect(() => {
     idempotencyKeyRef.current = crypto.randomUUID()
-  }, [intent, target, group, userScope, title, body, link, preset, custom])
+  }, [intent, target, group, userScope, title, body, link, preset, custom, queueSignature])
+
+  function addQueuedFiles(files: File[]) {
+    setFileError(null)
+    setQueuedFiles((current) => {
+      const next = [...current]
+      for (const file of files) {
+        const problem = validateAttachmentFile(file, next.length, copy.attachments)
+        if (problem) {
+          setFileError(problem)
+          continue
+        }
+        next.push({
+          id: crypto.randomUUID(),
+          file,
+          idempotencyKey: crypto.randomUUID(),
+          status: "queued",
+        })
+      }
+      return next
+    })
+  }
+
+  async function uploadQueued(signalId: string, items: QueuedAttachment[]) {
+    const next = items.map((item) => ({ ...item }))
+    for (const item of next) {
+      if (item.status === "done") continue
+      item.status = "uploading"
+      item.error = undefined
+      setQueuedFiles([...next])
+      try {
+        await uploadAttachment(signalId, item.file, "send", {
+          idempotencyKey: item.idempotencyKey,
+        })
+        item.status = "done"
+      } catch (cause) {
+        item.status = "error"
+        item.error =
+          cause instanceof Error ? cause.message : copy.attachments.failed(item.file.name)
+      }
+      setQueuedFiles([...next])
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -328,6 +386,9 @@ function SignalComposer({
       )
       setCreated(response)
       idempotencyKeyRef.current = crypto.randomUUID()
+      if (queuedFiles.length > 0) {
+        await uploadQueued(response.signal.id, queuedFiles)
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.composer.failed)
     } finally {
@@ -352,6 +413,31 @@ function SignalComposer({
             </span>
             <p className="sig-created-title">{copy.composer.createdTitle}</p>
             <p>{created.signal.title}</p>
+            {queuedFiles.length > 0 ? (
+              <p className="sig-quiet sig-num">
+                {copy.attachments.partial(
+                  queuedFiles.filter((item) => item.status === "done").length,
+                  queuedFiles.length,
+                )}
+              </p>
+            ) : null}
+            {queuedFiles.some((item) => item.status === "error") ? (
+              <button
+                type="button"
+                className="sig-button"
+                disabled={retryingFiles}
+                onClick={async () => {
+                  setRetryingFiles(true)
+                  try {
+                    await uploadQueued(created.signal.id, queuedFiles)
+                  } finally {
+                    setRetryingFiles(false)
+                  }
+                }}
+              >
+                {copy.attachments.retry}
+              </button>
+            ) : null}
             {created.waUrl ? <p>{copy.composer.createdBody}</p> : null}
           </div>
         </div>
@@ -592,6 +678,15 @@ function SignalComposer({
             maxLength={2048}
           />
         </div>
+
+        <AttachmentQueuePicker
+          items={queuedFiles}
+          onAdd={addQueuedFiles}
+          onRemove={(id) => setQueuedFiles((current) => current.filter((item) => item.id !== id))}
+          error={fileError}
+          disabled={pending}
+          copy={copy.attachments}
+        />
       </div>
 
       <footer className="sig-sheet-foot">
