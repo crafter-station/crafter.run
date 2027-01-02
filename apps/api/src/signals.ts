@@ -32,7 +32,7 @@ import {
   signals,
   teamMemberships,
 } from "@crafter/db/schema"
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm"
 
 import { projectSignalAttachment } from "./signals-attachments-policy"
 
@@ -621,9 +621,11 @@ export function refuseSignalsBot(viewer: Pick<SignalViewerRecord, "clerkUserId">
 async function loadAttachmentCounts(
   db: Database,
   signalIds: readonly string[],
+  now: Date = new Date(),
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
   if (signalIds.length === 0) return counts
+  const nowIso = now.toISOString()
   const rows = await db
     .select({
       signalId: signalAttachments.signalId,
@@ -634,6 +636,7 @@ async function loadAttachmentCounts(
       and(
         inArray(signalAttachments.signalId, [...signalIds]),
         eq(signalAttachments.status, "ready"),
+        or(isNull(signalAttachments.purgeAfter), gt(signalAttachments.purgeAfter, nowIso)),
       ),
     )
     .groupBy(signalAttachments.signalId)
@@ -641,11 +644,18 @@ async function loadAttachmentCounts(
   return counts
 }
 
-async function loadReadyAttachmentRows(db: Database, signalId: string) {
+async function loadReadyAttachmentRows(db: Database, signalId: string, now: Date = new Date()) {
+  const nowIso = now.toISOString()
   return db
     .select()
     .from(signalAttachments)
-    .where(and(eq(signalAttachments.signalId, signalId), eq(signalAttachments.status, "ready")))
+    .where(
+      and(
+        eq(signalAttachments.signalId, signalId),
+        eq(signalAttachments.status, "ready"),
+        or(isNull(signalAttachments.purgeAfter), gt(signalAttachments.purgeAfter, nowIso)),
+      ),
+    )
     .orderBy(asc(signalAttachments.createdAt))
 }
 

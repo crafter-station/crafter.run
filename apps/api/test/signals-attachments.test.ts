@@ -5,8 +5,10 @@ import {
   SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES,
   SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS,
   SIGNAL_ATTACHMENT_MAX_BYTES,
+  SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS,
   SIGNAL_ATTACHMENT_PREVIEW_MAX_CHARS,
   SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
+  SIGNAL_ATTACHMENT_RETENTION_MS,
   SIGNAL_EVENT_KINDS,
   SIGNAL_INPUT_VIAS,
   SIGNAL_VIAS,
@@ -36,8 +38,10 @@ import {
   buildAttachmentPathname,
   canAttachToSignal,
   canDeleteSignalAttachment,
+  computePostDownloadPurge,
   extractAttachmentPreviewText,
   extractBlobStoreId,
+  isAttachmentPurgeDue,
   projectSignalAttachment,
   resolveSignalsBlobToken,
   verifyAttachmentMagicBytes,
@@ -929,7 +933,7 @@ describe("signal attachment service flows", () => {
       { dryRun: true, now },
       { blob: deps, env: ENV_ISOLATED },
     )
-    expect(dryCount).toBe(2)
+    expect(dryCount).toBe(3)
     expect(calls).toHaveLength(0)
 
     const liveCount = await sweepSignalAttachments(
@@ -939,6 +943,138 @@ describe("signal attachment service flows", () => {
     )
     expect(liveCount).toBeGreaterThan(0)
     expect(calls.every((c) => c.method === "del" && c.token === SIGNALS_TOKEN)).toBe(true)
+  })
+
+  test("ephemeral retention: 7-day default, uploader download does not burn, recipient download sets 15m grace, group waits for all recipients", async () => {
+    const sevenDaysLater = new Date(now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS).toISOString()
+    const fifteenMinLater = new Date(
+      now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS,
+    ).toISOString()
+
+    // 1:1 signal (@nacho -> @railly), @railly uploads covers for @nacho
+    const uploaderCheck = computePostDownloadPurge({
+      signal: policySignal,
+      uploaderId: "u_railly",
+      downloaderId: "u_railly",
+      existingDownloadedBy: [],
+      currentPurgeAfter: sevenDaysLater,
+      now,
+    })
+    expect(uploaderCheck.changed).toBe(false)
+    expect(uploaderCheck.purgeAfter).toBe(sevenDaysLater)
+
+    const nachoDownload = computePostDownloadPurge({
+      signal: policySignal,
+      uploaderId: "u_railly",
+      downloaderId: "u_nacho",
+      existingDownloadedBy: [],
+      currentPurgeAfter: sevenDaysLater,
+      now,
+    })
+    expect(nachoDownload.changed).toBe(true)
+    expect(nachoDownload.downloadedByIds).toEqual(["u_nacho"])
+    expect(nachoDownload.purgeAfter).toBe(fifteenMinLater)
+
+    // Group signal waits until every other recipient downloads
+    const groupSignal = {
+      ...policySignal,
+      authorId: "u_railly",
+      ownerId: null,
+      audienceIds: ["u_nacho", "u_cris"],
+    }
+    const firstRecipient = computePostDownloadPurge({
+      signal: groupSignal,
+      uploaderId: "u_railly",
+      downloaderId: "u_nacho",
+      existingDownloadedBy: [],
+      currentPurgeAfter: sevenDaysLater,
+      now,
+    })
+    expect(firstRecipient.changed).toBe(true)
+    expect(firstRecipient.purgeAfter).toBe(sevenDaysLater)
+
+    const secondRecipient = computePostDownloadPurge({
+      signal: groupSignal,
+      uploaderId: "u_railly",
+      downloaderId: "u_cris",
+      existingDownloadedBy: firstRecipient.downloadedByIds,
+      currentPurgeAfter: sevenDaysLater,
+      now,
+    })
+    expect(secondRecipient.changed).toBe(true)
+    expect(secondRecipient.purgeAfter).toBe(fifteenMinLater)
+
+    // Preview intent never records download; expired ready row immediately returns 404
+    const pathname = buildAttachmentPathname(signalRow.id, "sat_ephemeral0123456", "cover.png")
+    const state: FakeState = {
+      signals: [signalRow],
+      members,
+      attachments: [
+        {
+          id: "sat_ephemeral0123456",
+          signalId: signalRow.id,
+          uploaderId: "u_railly",
+          status: "ready",
+          uploadMode: "direct",
+          context: "attach",
+          via: "cli",
+          pathname,
+          blobUrl: `https://sigpriv12345.private.blob.vercel-storage.com/${pathname}`,
+          originalName: "cover.png",
+          mimeType: "image/png",
+          storedContentType: "image/png",
+          kind: "image",
+          sizeBytes: PNG_BYTES.length,
+          sha256: sha(PNG_BYTES),
+          inlineSafe: true,
+          previewText: null,
+          previewTruncated: false,
+          downloadedByIds: [],
+          purgeAfter: sevenDaysLater,
+          expiresAt: now.toISOString(),
+          completedAt: now.toISOString(),
+          createdAt: now.toISOString(),
+        },
+      ],
+    }
+    const db = makeFakeDb(state)
+    const { deps, stored } = makeFakeBlob()
+    stored.set(pathname, {
+      bytes: PNG_BYTES,
+      contentType: "image/png",
+      url: `https://sigpriv12345.private.blob.vercel-storage.com/${pathname}`,
+    })
+
+    await getSignalAttachmentContent(nachoViewer, signalRow.id, "sat_ephemeral0123456", {
+      db,
+      blob: deps,
+      env: ENV_ISOLATED,
+      now: () => now,
+      intent: "preview",
+    })
+    expect(state.attachments[0]?.purgeAfter).toBe(sevenDaysLater)
+    expect(state.attachments[0]?.downloadedByIds).toEqual([])
+
+    await getSignalAttachmentContent(nachoViewer, signalRow.id, "sat_ephemeral0123456", {
+      db,
+      blob: deps,
+      env: ENV_ISOLATED,
+      now: () => now,
+      intent: "download",
+    })
+    expect(state.attachments[0]?.purgeAfter).toBe(fifteenMinLater)
+    expect(state.attachments[0]?.downloadedByIds).toEqual(["u_nacho"])
+
+    const afterGrace = new Date(now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS + 1000)
+    expect(isAttachmentPurgeDue(state.attachments[0]?.purgeAfter as string, afterGrace)).toBe(true)
+    await expect(
+      getSignalAttachmentContent(nachoViewer, signalRow.id, "sat_ephemeral0123456", {
+        db,
+        blob: deps,
+        env: ENV_ISOLATED,
+        now: () => afterGrace,
+      }),
+    ).rejects.toMatchObject({ status: 404, message: "Attachment not found." })
   })
 })
 

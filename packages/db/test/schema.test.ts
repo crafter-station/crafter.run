@@ -157,6 +157,7 @@ test("Crafter Signals tables enforce scope, ask, status, and cascade constraints
       "signal_attachments_idempotency_idx",
       "signal_attachments_uploader_created_idx",
       "signal_attachments_pending_expiry_idx",
+      "signal_attachments_ready_purge_idx",
       "signal_attachments_blob_cleanup_idx",
     ]),
   )
@@ -178,6 +179,7 @@ test("Crafter Signals tables enforce scope, ask, status, and cascade constraints
       "signal_attachments_deleted_check",
       "signal_attachments_inline_check",
       "signal_attachments_preview_check",
+      "signal_attachments_downloaded_by_check",
       "signal_attachments_idempotency_check",
     ]),
   )

@@ -12,6 +12,9 @@ export const SIGNAL_ATTACHMENT_PREVIEW_READ_BYTES = 65_536
 export const SIGNAL_ATTACHMENT_CLIENT_TOKEN_TTL_MS = 15 * 60 * 1000
 export const SIGNAL_ATTACHMENT_PENDING_TTL_MS = 30 * 60 * 1000
 export const SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS = 120 * 1000
+export const SIGNAL_ATTACHMENT_RETENTION_DAYS = 7
+export const SIGNAL_ATTACHMENT_RETENTION_MS = SIGNAL_ATTACHMENT_RETENTION_DAYS * 24 * 60 * 60 * 1000
+export const SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS = 15 * 60 * 1000
 
 export const SIGNAL_ATTACHMENT_CONTEXTS = ["send", "attach", "ack", "done", "take"] as const
 export const SIGNAL_ATTACHMENT_KINDS = [
@@ -23,7 +26,13 @@ export const SIGNAL_ATTACHMENT_KINDS = [
   "archive",
   "document",
 ] as const
-export const SIGNAL_ATTACHMENT_STATUSES = ["pending", "ready", "failed", "deleted"] as const
+export const SIGNAL_ATTACHMENT_STATUSES = [
+  "pending",
+  "ready",
+  "failed",
+  "deleted",
+  "expired",
+] as const
 export const SIGNAL_ATTACHMENT_UPLOAD_MODES = ["direct", "client"] as const
 export const SIGNAL_ATTACHMENT_INLINE_MIMES = [
   "image/png",
@@ -361,6 +370,8 @@ export const signalAttachmentSchema = z.object({
   context: signalAttachmentContextSchema,
   via: attachmentViaSchema,
   createdAt: z.string().datetime(),
+  expiresAt: z.string().datetime().nullable().default(null),
+  downloadedCount: z.number().int().nonnegative().default(0),
   canDelete: z.boolean(),
 })
 

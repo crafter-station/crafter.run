@@ -1085,6 +1085,8 @@ export const signalAttachments = pgTable(
     inlineSafe: boolean("inline_safe").default(false).notNull(),
     previewText: text("preview_text"),
     previewTruncated: boolean("preview_truncated").default(false).notNull(),
+    downloadedByIds: jsonb("downloaded_by_ids").$type<string[]>().default([]).notNull(),
+    purgeAfter: timestamp("purge_after", { withTimezone: true, mode: "string" }),
     idempotencyKey: text("idempotency_key"),
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
     completedAt: timestamp("completed_at", { withTimezone: true, mode: "string" }),
@@ -1122,13 +1124,18 @@ export const signalAttachments = pgTable(
     index("signal_attachments_pending_expiry_idx")
       .on(table.expiresAt)
       .where(sql`${table.status} = 'pending'`),
+    index("signal_attachments_ready_purge_idx")
+      .on(table.purgeAfter)
+      .where(sql`${table.status} = 'ready' and ${table.purgeAfter} is not null`),
     index("signal_attachments_blob_cleanup_idx")
       .on(table.createdAt)
-      .where(sql`${table.status} in ('failed', 'deleted') and ${table.blobDeletedAt} is null`),
+      .where(
+        sql`${table.status} in ('failed', 'deleted', 'expired') and ${table.blobDeletedAt} is null`,
+      ),
     check("signal_attachments_id_check", sql`${table.id} ~ '^sat_[a-z0-9]{16}$'`),
     check(
       "signal_attachments_status_check",
-      sql`${table.status} in ('pending', 'ready', 'failed', 'deleted')`,
+      sql`${table.status} in ('pending', 'ready', 'failed', 'deleted', 'expired')`,
     ),
     check("signal_attachments_upload_mode_check", sql`${table.uploadMode} in ('direct', 'client')`),
     check(
@@ -1173,6 +1180,10 @@ export const signalAttachments = pgTable(
     check(
       "signal_attachments_preview_check",
       sql`${table.previewText} is null or (${table.kind} = 'text' and char_length(${table.previewText}) <= 16000)`,
+    ),
+    check(
+      "signal_attachments_downloaded_by_check",
+      sql`jsonb_typeof(${table.downloadedByIds}) = 'array'`,
     ),
     check(
       "signal_attachments_idempotency_check",

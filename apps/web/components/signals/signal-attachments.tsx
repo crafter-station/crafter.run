@@ -172,7 +172,7 @@ export function SignalAttachmentsSection({
             if (!item) break
             try {
               const raw = await fetchBlob(
-                `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(item.id)}/content`,
+                `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(item.id)}/content?intent=preview`,
                 { signal: controller.signal },
               )
               if (cancelled) return
@@ -231,7 +231,7 @@ export function SignalAttachmentsSection({
     try {
       if (attachment.sizeBytes <= SIGNAL_ATTACHMENT_PROXY_MAX_BYTES) {
         const raw = await fetchBlob(
-          `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(attachment.id)}/content`,
+          `/v1/signals/${encodeURIComponent(signalId)}/attachments/${encodeURIComponent(attachment.id)}/content?intent=download`,
         )
         const bytes = await raw.arrayBuffer()
         const safeBlob = new Blob([bytes], { type: "application/octet-stream" })
