@@ -5,11 +5,10 @@ import { shadcn } from "@clerk/ui/themes"
 import type { Viewport } from "next"
 import { notFound } from "next/navigation"
 import { setRequestLocale } from "next-intl/server"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 
 import { CommandPalette } from "@/components/command-palette"
 import { JsonLd } from "@/components/json-ld"
+import { SiteAnalytics } from "@/components/site-analytics"
 import { SiteShell } from "@/components/site-shell"
 import { SiteFooter } from "@/components/site-footer"
 import { StationEventTeaser } from "@/components/station-event-teaser"
@@ -100,8 +99,7 @@ export default async function LocaleLayout({
             </SiteShell>
             <CommandPalette locale={lang} />
             <WebMcpProvider locale={lang} />
-            <Analytics />
-            <SpeedInsights sampleRate={0.1} softNavs={false} />
+            <SiteAnalytics />
           </ThemeProvider>
         </ClerkProvider>
       </body>

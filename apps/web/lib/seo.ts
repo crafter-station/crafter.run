@@ -47,6 +47,7 @@ export const indexablePaths = [
   "/blog",
   "/changelog",
   "/newsletter",
+  "/launches",
   "/brand",
   "/font",
   "/contact",

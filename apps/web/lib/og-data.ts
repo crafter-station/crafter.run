@@ -4,6 +4,7 @@ import { bountyContent, bountyCopy, bountyDate } from "@/lib/bounty-copy"
 import { getBounty, isBountyOpen } from "@/lib/bounties"
 import { bucleCopy } from "@/lib/bucle-copy"
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n"
+import { launchesMailCopy } from "@/lib/launches-mail-copy"
 import { socialKind, socialLabels, socialText, type SocialKind } from "@/lib/og"
 import { getCrafterProfile, getPublishedShip } from "@/lib/ships"
 import { fallbackCover } from "@/lib/ships-showcase"
@@ -84,6 +85,16 @@ export async function resolveSocialCard(params: URLSearchParams): Promise<Social
   }
   if (path === "/team") data.portraits = featuredTeamMembers.map((member) => member.image)
   if (path === "/impact/petdex") data.art = "petdex"
+  if (path === "/launches") {
+    const copy = launchesMailCopy[locale]
+    return {
+      ...data,
+      title: copy.title,
+      description: copy.description,
+      eyebrow: copy.eyebrow,
+      art: artByKind.ships,
+    }
+  }
   const accessMatch = /^\/events\/([^/]+)(\/access)?$/.exec(path)
   const accessEvent = accessMatch ? findAccessEvent(accessMatch[1]) : undefined
   if (accessEvent) {

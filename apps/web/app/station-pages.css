@@ -800,6 +800,44 @@
   }
 }
 
+.launches-column {
+  display: grid;
+  gap: 48px;
+  align-content: start;
+}
+@media (max-width: 640px) {
+  .launches-page .station-page-art {
+    display: none;
+  }
+}
+.launches-status:empty {
+  display: none;
+}
+.newsletter-gets .launches-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+.launches-when strong {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.launches-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+.newsletter-gets .launches-links {
+  margin-top: 14px;
+}
+.launches-links a {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Joined tile lists: hairlines come from each cell, so a short last row leaves no filled gaps. */
 .station-tiles {
   position: relative;
