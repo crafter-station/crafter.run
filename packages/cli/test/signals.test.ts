@@ -79,6 +79,7 @@ function summary(overrides: Partial<SignalSummary> & { id: string; title: string
     resolutionNote: null,
     version: 3,
     counts: { total: 4, confirmed: 1, passed: 0, objected: 0, seen: 2, pending: 3 },
+    attachmentCount: 0,
     viewerState: {
       seen: false,
       myResponse: null,
@@ -162,6 +163,7 @@ const detailOf = (signal: SignalSummary): SignalDetailResponse => ({
       waUrl: null,
     },
   ],
+  attachments: [],
   untrustedContent: true,
 })
 
@@ -1695,6 +1697,7 @@ describe("update signals CLI and TUI", () => {
             waUrl: null,
           },
         ],
+        attachments: [],
         untrustedContent: true,
       },
       NOW,

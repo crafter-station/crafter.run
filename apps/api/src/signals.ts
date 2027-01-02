@@ -911,6 +911,7 @@ export async function getSignalDetail(
       toSignalEvent(forBot ? { ...event, metadata: null } : event, members),
     ),
     participants,
+    attachments: [],
     untrustedContent: true,
   }
 }

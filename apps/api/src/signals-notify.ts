@@ -1412,6 +1412,7 @@ export async function dispatchScheduledNotifications(
     authorAlertsSent: 0,
     pushDelivered: 0,
     pushRemoved: 0,
+    attachmentsSwept: 0,
   }
 
   const emailedUpdateKeys = new Set<string>()

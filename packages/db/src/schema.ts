@@ -1063,6 +1063,124 @@ export const signalNotificationLog = pgTable(
   ],
 )
 
+/** Private files and images attached to Crafter Signals, stored in a dedicated private Blob store. */
+export const signalAttachments = pgTable(
+  "signal_attachments",
+  {
+    id: text("id").primaryKey(),
+    signalId: text("signal_id").notNull(),
+    uploaderId: text("uploader_id").notNull(),
+    status: text("status").default("pending").notNull(),
+    uploadMode: text("upload_mode").notNull(),
+    context: text("context").default("attach").notNull(),
+    via: text("via").default("web").notNull(),
+    pathname: text("pathname").notNull(),
+    blobUrl: text("blob_url"),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    storedContentType: text("stored_content_type").notNull(),
+    kind: text("kind").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    inlineSafe: boolean("inline_safe").default(false).notNull(),
+    previewText: text("preview_text"),
+    previewTruncated: boolean("preview_truncated").default(false).notNull(),
+    idempotencyKey: text("idempotency_key"),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "string" }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "string" }),
+    deletedBy: text("deleted_by"),
+    blobDeletedAt: timestamp("blob_deleted_at", { withTimezone: true, mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "signal_attachments_signal_fk",
+      columns: [table.signalId],
+      foreignColumns: [signals.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "signal_attachments_uploader_fk",
+      columns: [table.uploaderId],
+      foreignColumns: [teamMemberships.clerkUserId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "signal_attachments_deleted_by_fk",
+      columns: [table.deletedBy],
+      foreignColumns: [teamMemberships.clerkUserId],
+    }).onDelete("restrict"),
+    uniqueIndex("signal_attachments_pathname_idx").on(table.pathname),
+    index("signal_attachments_signal_live_idx")
+      .on(table.signalId, table.createdAt)
+      .where(sql`${table.status} in ('pending', 'ready')`),
+    uniqueIndex("signal_attachments_idempotency_idx")
+      .on(table.signalId, table.uploaderId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null and ${table.status} in ('pending', 'ready')`),
+    index("signal_attachments_uploader_created_idx").on(table.uploaderId, table.createdAt),
+    index("signal_attachments_pending_expiry_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.status} = 'pending'`),
+    index("signal_attachments_blob_cleanup_idx")
+      .on(table.createdAt)
+      .where(sql`${table.status} in ('failed', 'deleted') and ${table.blobDeletedAt} is null`),
+    check("signal_attachments_id_check", sql`${table.id} ~ '^sat_[a-z0-9]{16}$'`),
+    check(
+      "signal_attachments_status_check",
+      sql`${table.status} in ('pending', 'ready', 'failed', 'deleted')`,
+    ),
+    check("signal_attachments_upload_mode_check", sql`${table.uploadMode} in ('direct', 'client')`),
+    check(
+      "signal_attachments_context_check",
+      sql`${table.context} in ('send', 'attach', 'ack', 'done', 'take')`,
+    ),
+    check("signal_attachments_via_check", sql`${table.via} in ('web', 'cli', 'tui', 'mcp')`),
+    check(
+      "signal_attachments_kind_check",
+      sql`${table.kind} in ('image', 'video', 'audio', 'pdf', 'text', 'archive', 'document')`,
+    ),
+    check("signal_attachments_size_check", sql`${table.sizeBytes} between 1 and 52428800`),
+    check(
+      "signal_attachments_name_check",
+      sql`char_length(${table.originalName}) between 1 and 200 and ${table.originalName} !~ '[[:cntrl:]/\\\\]'`,
+    ),
+    check(
+      "signal_attachments_pathname_check",
+      sql`starts_with(${table.pathname}, 'signals/' || ${table.signalId} || '/' || ${table.id} || '/') and char_length(${table.pathname}) <= 300 and ${table.pathname} !~ '\\.\\.'`,
+    ),
+    check("signal_attachments_sha256_check", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "signal_attachments_mime_check",
+      sql`char_length(${table.mimeType}) between 3 and 120 and char_length(${table.storedContentType}) between 3 and 120`,
+    ),
+    check(
+      "signal_attachments_blob_url_check",
+      sql`${table.blobUrl} is null or ${table.blobUrl} ~ '^https://[a-z0-9.-]+\\.blob\\.vercel-storage\\.com/'`,
+    ),
+    check(
+      "signal_attachments_ready_check",
+      sql`${table.status} <> 'ready' or (${table.blobUrl} is not null and ${table.completedAt} is not null)`,
+    ),
+    check(
+      "signal_attachments_deleted_check",
+      sql`(${table.status} = 'deleted') = (${table.deletedAt} is not null and ${table.deletedBy} is not null)`,
+    ),
+    check(
+      "signal_attachments_inline_check",
+      sql`not ${table.inlineSafe} or ${table.mimeType} in ('image/png', 'image/jpeg', 'image/webp', 'image/gif')`,
+    ),
+    check(
+      "signal_attachments_preview_check",
+      sql`${table.previewText} is null or (${table.kind} = 'text' and char_length(${table.previewText}) <= 16000)`,
+    ),
+    check(
+      "signal_attachments_idempotency_check",
+      sql`${table.idempotencyKey} is null or char_length(${table.idempotencyKey}) between 8 and 200`,
+    ),
+  ],
+)
+
 /** Canonical Crafter Station product launches shared between Signals and LaunchCard. */
 export const launches = pgTable(
   "launches",
