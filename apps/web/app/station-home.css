@@ -1417,6 +1417,7 @@
     flex-wrap: wrap;
     flex-shrink: 1;
     gap: 24px 40px;
+    padding-inline: var(--edge);
   }
   .home-marquee-track ul[aria-hidden] {
     display: none;
