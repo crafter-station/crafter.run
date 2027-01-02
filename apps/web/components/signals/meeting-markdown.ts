@@ -36,24 +36,24 @@ export const MAX_TABLE_ROWS = 200
 export const MAX_TABLE_CELLS = 2000
 export const MAX_NOTE_CELLS = 10_000
 
-/** What is left to spend across one note, however deep its tables sit, and how it breaks lines. */
-type Budget = { cells: number; hardBreaks: boolean }
+/** What is left to spend across one note, however deep its tables sit, and whether it is a chat. */
+type Budget = { cells: number; chat: boolean }
 
 /* ----------------------------------------------------------------- Inline */
 
 const patterns = {
   escape: /\\([\\`*_{}[\]()#+\-.!|~=<>])/y,
-  code: /(`{1,3})(?!`)([^\n]{1,2000}?)(?<!`)\1(?!`)/y,
+  code: /(`{1,3})(?!`)([^]{1,2000}?)(?<!`)\1(?!`)/y,
   br: /<br\s{0,3}\/?>/iy,
   wiki: /!?\[\[([^\][|\n]{1,300})(?:\|([^\][\n]{1,300}))?\]\]/y,
   link: /!?\[([^\][\n]{0,600})\]\(\s{0,3}<?([^\s()<>]{1,2048}(?:\([^\s()<>]{0,200}\)[^\s()<>]{0,500})?)>?(?:\s{1,3}"[^"\n]{0,300}")?\s{0,3}\)/y,
   auto: /<(https?:\/\/[^\s<>]{1,2048})>/iy,
   url: /https?:\/\/[^\s<>()[\]"'`|]{1,2048}/iy,
-  strong: /(\*\*|__)(?!\s)([^\n]{1,1000}?)(?<!\s)\1/y,
-  del: /~~(?!\s)([^\n]{1,1000}?)(?<!\s)~~/y,
-  mark: /==(?!\s)([^\n]{1,1000}?)(?<!\s)==/y,
-  star: /\*(?![\s*])([^*\n]{1,1000})(?<!\s)\*(?!\*)/y,
-  under: /_(?![\s_])([^_\n]{1,1000})(?<!\s)_(?![\p{L}\p{N}_])/uy,
+  strong: /(\*\*|__)(?!\s)([^]{1,1000}?)(?<!\s)\1/y,
+  del: /~~(?!\s)([^]{1,1000}?)(?<!\s)~~/y,
+  mark: /==(?!\s)([^]{1,1000}?)(?<!\s)==/y,
+  star: /\*(?![\s*])([^*]{1,1000})(?<!\s)\*(?!\*)/y,
+  under: /_(?![\s_])([^_]{1,1000})(?<!\s)_(?![\p{L}\p{N}_])/uy,
 }
 
 function match(pattern: RegExp, text: string, at: number) {
@@ -61,9 +61,13 @@ function match(pattern: RegExp, text: string, at: number) {
   return pattern.exec(text)
 }
 
-const SPECIAL = /[\\`<![*_~=]|https?:\/\//gi
+const SPECIAL = /[\n\\`<![*_~=]|https?:\/\//gi
 
-export function parseInline(text: string, depth = 0): Inline[] {
+/**
+ * A chat message is often typed by someone who is not thinking in Markdown, so whatever would
+ * lose characters (`__init__`, a relative link) stays as it was written.
+ */
+export function parseInline(text: string, depth = 0, chat = false): Inline[] {
   const out: Inline[] = []
   let plain = ""
   let at = 0
@@ -82,7 +86,7 @@ export function parseInline(text: string, depth = 0): Inline[] {
     }
     plain += text.slice(at, next.index)
     at = next.index
-    const found = readInline(text, at, depth)
+    const found = readInline(text, at, depth, chat)
     if (!found) {
       plain += text[at]
       at += 1
@@ -100,17 +104,23 @@ function readInline(
   text: string,
   at: number,
   depth: number,
+  chat: boolean,
 ): { node: Inline | string; length: number } | null {
-  const nested = (value: string) => parseInline(value, depth + 1)
+  const nested = (value: string) => parseInline(value, depth + 1, chat)
   let hit: RegExpExecArray | null
   switch (text[at]) {
+    case "\n":
+      return { node: { type: "break" }, length: 1 }
     case "\\":
       hit = match(patterns.escape, text, at)
       return hit && { node: hit[1], length: 2 }
     case "`":
       hit = match(patterns.code, text, at)
       return (
-        hit && { node: { type: "code", value: hit[2].trim() || hit[2] }, length: hit[0].length }
+        hit && {
+          node: { type: "code", value: hit[2].replace(/\n/g, " ").trim() || hit[2] },
+          length: hit[0].length,
+        }
       )
     case "<": {
       hit = match(patterns.br, text, at)
@@ -126,14 +136,16 @@ function readInline(
     }
     case "!":
       if (text[at + 1] !== "[") return null
-      return readBracket(text, at, nested)
+      return readBracket(text, at, nested, chat)
     case "[":
-      return readBracket(text, at, nested)
+      return readBracket(text, at, nested, chat)
     case "*":
     case "_": {
       // "snake_case_name" is a word, not emphasis.
       if (text[at] === "_" && at > 0 && /[\p{L}\p{N}_]/u.test(text[at - 1])) return null
       hit = match(patterns.strong, text, at)
+      if (hit && chat && hit[1] === "__" && /^\w+$/.test(hit[2]))
+        return { node: hit[0], length: hit[0].length }
       if (hit) return { node: { type: "strong", children: nested(hit[2]) }, length: hit[0].length }
       hit = match(text[at] === "*" ? patterns.star : patterns.under, text, at)
       return hit && { node: { type: "em", children: nested(hit[1]) }, length: hit[0].length }
@@ -142,6 +154,8 @@ function readInline(
       hit = match(patterns.del, text, at)
       return hit && { node: { type: "del", children: nested(hit[1]) }, length: hit[0].length }
     case "=":
+      // "a==b==c" is a comparison, not a highlight.
+      if (at > 0 && /[\p{L}\p{N}_=]/u.test(text[at - 1])) return null
       hit = match(patterns.mark, text, at)
       return hit && { node: { type: "mark", children: nested(hit[1]) }, length: hit[0].length }
     default: {
@@ -160,22 +174,31 @@ function readInline(
 }
 
 /** Links keep only http and https. Images become links: loading one would tell its host who reads. */
-function readBracket(text: string, at: number, nested: (value: string) => Inline[]) {
+function readBracket(text: string, at: number, nested: (value: string) => Inline[], chat: boolean) {
   const wiki = match(patterns.wiki, text, at)
   if (wiki) return { node: (wiki[2] ?? wiki[1]).trim(), length: wiki[0].length }
   const hit = match(patterns.link, text, at)
   if (!hit) return null
   const href = safeHttpUrl(hit[2])
   const label = hit[1].trim()
-  if (!href) return { node: label, length: hit[0].length }
+  if (!href) return { node: chat ? hit[0] : label, length: hit[0].length }
   return {
     node: {
       type: "link" as const,
       href,
-      children: label ? nested(label) : [{ type: "text" as const, value: hit[2] }],
+      children: label ? withoutLinks(nested(label)) : [{ type: "text" as const, value: hit[2] }],
     },
     length: hit[0].length,
   }
+}
+
+/** A link cannot hold another one, so an address used as a label is only its words. */
+function withoutLinks(nodes: Inline[]): Inline[] {
+  return nodes.flatMap((node) => {
+    if (!("children" in node)) return [node]
+    const children = withoutLinks(node.children)
+    return node.type === "link" ? children : [{ ...node, children }]
+  })
 }
 
 /** The words of a run without its marks, for labels and tests. */
@@ -189,22 +212,36 @@ export function inlineText(nodes: Inline[]): string {
 
 /* ----------------------------------------------------------------- Blocks */
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+-]{0,40})/
-const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/
+// `.` stops at U+2028, which a line can hold, and then `(.*)$` backtracks: hence the `s` flag.
+const FENCE = /^ {0,3}(`{3,}|~{3,})/
+const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/s
 const RULE = /^ {0,3}(?:(?:-\s{0,3}){3,}|(?:\*\s{0,3}){3,}|(?:_\s{0,3}){3,})$/
 const QUOTE = /^ {0,3}>/
-const ITEM = /^(\s{0,40})([-*+]|\d{1,9}[.)])\s+(.*)$/
-const CALLOUT = /^\[!([\w-]{1,30})\][+-]?[ \t]*(.*)$/
+const ITEM = /^(\s{0,40})([-*+]|\d{1,9}[.)])\s+(.*)$/s
+const CALLOUT = /^\[!([\w-]{1,30})\][+-]?[ \t]*(.*)$/s
+
+/**
+ * Three backticks that close on their own line are inline code, not the start of a block. In a
+ * chat that line can be code already, so there only a run as long as the fence closes it.
+ */
+function openFence(line: string, chat: boolean) {
+  const hit = FENCE.exec(line)
+  if (!hit) return null
+  const rest = line.slice(hit[0].length)
+  if (hit[1][0] === "`" && rest.includes(chat ? hit[1] : "`")) return null
+  const info = rest.trim()
+  return { mark: hit[1], info, lang: /^[\w+-]{0,40}/.exec(info)![0] }
+}
 
 const indentOf = (space: string) => space.replace(/\t/g, "    ").length
 
 export function parseMeetingMarkdown(
   source: string,
-  { hardBreaks = false }: { hardBreaks?: boolean } = {},
+  { chat = false }: { chat?: boolean } = {},
 ): Block[] {
   return parseBlocks(source.replace(/\r\n?/g, "\n").split("\n"), 0, {
     cells: MAX_NOTE_CELLS,
-    hardBreaks,
+    chat,
   })
 }
 
@@ -218,15 +255,19 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
       continue
     }
 
-    const fence = FENCE.exec(line)
+    const fence = openFence(line, budget.chat)
     if (fence) {
-      const body: string[] = []
+      // In a chat, more than a language after the fence is already the first line of the text.
+      const inlined = budget.chat && fence.info !== fence.lang
+      const body = inlined ? [fence.info] : []
+      const lang = inlined ? "" : fence.lang
       at += 1
-      while (at < lines.length && !lines[at].trim().startsWith(fence[1])) body.push(lines[at++])
+      while (at < lines.length && !lines[at].trim().startsWith(fence.mark)) body.push(lines[at++])
       at += 1
       const value = body.join("\n")
-      const tiers = fence[2].toLowerCase() === "mermaid" ? tiersFromMermaid(value) : null
-      blocks.push(tiers ? { type: "tiers", tiers } : { type: "code", lang: fence[2], value })
+      const tiers =
+        !budget.chat && lang.toLowerCase() === "mermaid" ? tiersFromMermaid(value) : null
+      blocks.push(tiers ? { type: "tiers", tiers } : { type: "code", lang, value })
       continue
     }
 
@@ -239,7 +280,7 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
         type: "heading",
         level,
         num: numbered ? numbered[1] : null,
-        content: parseInline(numbered ? numbered[2] : text),
+        content: parseInline(numbered ? numbered[2] : text, 0, budget.chat),
       })
       at += 1
       continue
@@ -276,32 +317,31 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
 
     const paragraph = [line]
     at += 1
-    while (at < lines.length && lines[at].trim() && !startsBlock(lines, at))
+    while (at < lines.length && lines[at].trim() && !startsBlock(lines, at, budget.chat))
       paragraph.push(lines[at++])
     blocks.push({
       type: "paragraph",
-      content: parseInline(joinLines(paragraph, budget.hardBreaks)),
+      content: parseInline(joinLines(paragraph, budget.chat), 0, budget.chat),
     })
   }
   return blocks
 }
 
-/** A line break is a space, unless every one counts or the line ends in two spaces or a backslash. */
-function joinLines(lines: string[], hardBreaks: boolean) {
+/** A line break is a space, unless it is a chat or the line ends in two spaces or a backslash. */
+function joinLines(lines: string[], chat: boolean) {
+  if (chat) return lines.map((line) => line.trim()).join("\n")
   return lines
     .map((line, index) => {
       if (index === lines.length - 1) return line.trim()
-      return hardBreaks || /(?: {2}|\\)$/.test(line)
-        ? `${line.trim().replace(/\\$/, "")}<br>`
-        : `${line.trim()} `
+      return /(?: {2}|\\)$/.test(line) ? `${line.trim().replace(/\\$/, "")}<br>` : `${line.trim()} `
     })
     .join("")
 }
 
-function startsBlock(lines: string[], at: number) {
+function startsBlock(lines: string[], at: number, chat: boolean) {
   const line = lines[at]
   return (
-    FENCE.test(line) ||
+    openFence(line, chat) !== null ||
     HEADING.test(line) ||
     RULE.test(line) ||
     QUOTE.test(line) ||
@@ -336,10 +376,10 @@ function parseTable(lines: string[], at: number, end: number, budget: Budget): B
   budget.cells -= total
   return {
     type: "table",
-    head: head.map((cell) => parseInline(cell)),
+    head: head.map((cell) => parseInline(cell, 0, budget.chat)),
     rows: lines.slice(at + 2, end).map((line) => {
       const row = cells(line)
-      return head.map((_, column) => parseInline(row[column] ?? ""))
+      return head.map((_, column) => parseInline(row[column] ?? "", 0, budget.chat))
     }),
   }
 }
@@ -356,14 +396,14 @@ function cells(line: string) {
 function parseQuote(inner: string[], depth: number, budget: Budget): Block {
   const body = (lines: string[]): Block[] =>
     depth >= MAX_DEPTH
-      ? [{ type: "paragraph", content: parseInline(lines.join(" ")) }]
+      ? [{ type: "paragraph", content: parseInline(lines.join(" "), 0, budget.chat) }]
       : parseBlocks(lines, depth + 1, budget)
   const callout = CALLOUT.exec(inner[0] ?? "")
   if (!callout) return { type: "quote", children: body(inner) }
   return {
     type: "callout",
     kind: callout[1].toLowerCase(),
-    title: inlineText(parseInline(callout[2].trim())),
+    title: inlineText(parseInline(callout[2].trim(), 0, budget.chat)),
     children: body(inner.slice(1)),
   }
 }
@@ -399,14 +439,14 @@ function parseList(
         if (!after?.trim() || indentOf(/^\s*/.exec(after)![0]) <= base + 1) break
         nested.push("")
       } else if (indent > base + 1) nested.push(line)
-      else if (!nested.length && !startsBlock(lines, at)) text.push(line)
+      else if (!nested.length && !startsBlock(lines, at, budget.chat)) text.push(line)
       else break
       at += 1
     }
 
     // Plain indented lines right under an item are the rest of its sentence.
     let own = 0
-    while (own < nested.length && nested[own].trim() && !startsBlock(nested, own))
+    while (own < nested.length && nested[own].trim() && !startsBlock(nested, own, budget.chat))
       text.push(nested[own++])
     const under = nested.slice(own)
     const pad = under.reduce(
@@ -416,11 +456,11 @@ function parseList(
     const inner = under.map((line) => line.slice(pad))
     items.push({
       checked: task ? task[1] !== " " : null,
-      content: parseInline(joinLines(text, budget.hardBreaks)),
+      content: parseInline(joinLines(text, budget.chat), 0, budget.chat),
       children: !inner.length
         ? []
         : depth >= MAX_DEPTH
-          ? [{ type: "paragraph", content: parseInline(inner.join(" ")) }]
+          ? [{ type: "paragraph", content: parseInline(inner.join(" "), 0, budget.chat) }]
           : parseBlocks(inner, depth + 1, budget),
     })
     if (at < lines.length && !lines[at].trim() && ITEM.test(lines[at + 1] ?? "")) at += 1

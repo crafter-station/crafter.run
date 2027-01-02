@@ -74,7 +74,7 @@ export const SignalBody = memo(function SignalBody({
   source: string
   copy: SignalsCopy
 }) {
-  const blocks = useMemo(() => parseMeetingMarkdown(source, { hardBreaks: true }), [source])
+  const blocks = useMemo(() => parseMeetingMarkdown(source, { chat: true }), [source])
   return (
     <div className="sig-prose">{renderBlocks(blocks, copy.hub.meetings.callouts, copy.code)}</div>
   )
@@ -98,8 +98,13 @@ function CopyableCode({ value, copy }: { value: string; copy: SignalsCopy["code"
     }
   }
 
+  const longest = Object.values(copy).reduce((a, b) => (b.length > a.length ? b : a))
+
   return (
     <div className="sig-code">
+      <pre tabIndex={0}>
+        <code data-room={longest}>{value}</code>
+      </pre>
       <button type="button" className="sig-code-copy" onClick={copyValue}>
         {state === "copied" ? (
           <Check size={15} aria-hidden="true" />
@@ -108,9 +113,6 @@ function CopyableCode({ value, copy }: { value: string; copy: SignalsCopy["code"
         )}
         <span aria-live="polite">{copy[state]}</span>
       </button>
-      <pre tabIndex={0}>
-        <code>{value}</code>
-      </pre>
     </div>
   )
 }

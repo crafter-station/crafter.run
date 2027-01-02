@@ -231,7 +231,7 @@ describe("signal bodies", () => {
 
   test("a fenced prompt stays literal and can be copied", () => {
     const out = body("Copia:\n```text\nLee **esto**:\n\nhttps://crafter.run\n```\nListo")
-    expect(out).toContain("<code>Lee **esto**:\n\nhttps://crafter.run</code>")
+    expect(out).toContain(">Lee **esto**:\n\nhttps://crafter.run</code></pre>")
     expect(out).toContain("Copiar</span></button>")
     expect(out).toContain("<p>Listo</p>")
     expect(html("```\nx\n```")).not.toContain("<button")
@@ -240,5 +240,61 @@ describe("signal bodies", () => {
   test("markup in a message stays text", () => {
     const out = body("<img src=x onerror=alert(1)>\n[ver](javascript:alert(1))")
     expect(out).not.toMatch(/<(img|a) /)
+  })
+
+  test("text next to the opening fence is kept", () => {
+    const out = body("Corre ```npm install```\n```npm run dev```\nListo")
+    expect(out).toContain("<code>npm install</code><br/><code>npm run dev</code><br/>Listo")
+    expect(out).not.toContain("<pre")
+    expect(body("```Lee esto\ny sigue\n```\nListo")).toContain(
+      ">Lee esto\ny sigue</code></pre><button",
+    )
+    expect(body("```https://crafter.run\n```")).toContain(">https://crafter.run</code></pre>")
+    expect(
+      parseMeetingMarkdown("Mira:\n```const x = `a`\n```\nListo", { chat: true }),
+    ).toMatchObject([
+      { type: "paragraph" },
+      { type: "code", value: "const x = `a`" },
+      { type: "paragraph" },
+    ])
+    expect(parseMeetingMarkdown("```js title=x\n1\n```")).toEqual([
+      { type: "code", lang: "js", value: "1" },
+    ])
+  })
+
+  test("a line separator never makes a long line slow", () => {
+    const start = performance.now()
+    for (const run of ["`".repeat(100_000), `# ${" ".repeat(100_000)}`, `- ${" ".repeat(100_000)}`])
+      parseMeetingMarkdown(`${run}x\u2028y`, { chat: true })
+    expect(performance.now() - start).toBeLessThan(1500)
+  })
+
+  test("characters that are not Markdown survive", () => {
+    for (const source of [
+      "__init__",
+      "x.__init__()",
+      "a==b==c",
+      "[guía](/es/docs)",
+      "[x](nota.md)",
+    ])
+      expect(body(source), source).toBe(`<div class="sig-prose"><p>${source}</p></div>`)
+    expect(body("C:\\repo\\\nsigue")).toContain("<p>C:\\repo\\<br/>sigue</p>")
+    expect(body("**uno\ndos** y __muy importante__")).toContain(
+      "<strong>uno<br/>dos</strong> y <strong>muy importante</strong>",
+    )
+    expect(body("esto ==importa==")).toContain("<mark>importa</mark>")
+  })
+
+  test("a link never holds another link", () => {
+    const out = body("[**https://a.com**](https://b.com)")
+    expect(out.match(/<a /g)).toHaveLength(1)
+    expect(out).toContain('href="https://b.com/"')
+    expect(out).toContain("<strong>https://a.com</strong></a>")
+  })
+
+  test("a flowchart in a message stays copyable code", () => {
+    const out = body('```mermaid\nflowchart TD\n  a["Uno"] --- b["Dos"]\n```')
+    expect(out).toContain("flowchart TD")
+    expect(out).toContain("sig-code-copy")
   })
 })
