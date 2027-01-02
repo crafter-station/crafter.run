@@ -57,6 +57,7 @@ import {
   isInteractiveTerminal,
   sanitizeTerminalLine,
 } from "./signals"
+import { mailApiDeps } from "./signals-mail"
 import { runSkills } from "./skills"
 import { CLI_VERSION } from "./version"
 import { webPath } from "./config"
@@ -92,6 +93,7 @@ Usage:
   crafter signals meetings [list | show <slug> | publish <summary.md> [transcript.md]]
   crafter signals inventory [list | show <slug> | verify <slug>]
   crafter signals launches [list | show <slug> | create | edit <slug> | publish|pause|drop|restore|ship <slug> | settings | sync | runs]
+  crafter signals mail [status | list | draft | show|edit|test|send|cancel|resume <id>]
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
   crafter feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--command <name>] [--dry-run] [--yes] [--json]
   crafter skills [list|get <name> [--full|--ref <ref>]|get --all|path [name]] [--json]
@@ -390,6 +392,7 @@ async function main(args: string[]): Promise<void> {
                 }),
               ),
           },
+          mail: mailApiDeps(api),
           updateMe: async (input) =>
             signalMeResponseSchema.parse(
               await api("/v1/signals/me", {

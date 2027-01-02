@@ -39,6 +39,7 @@ import {
 import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from "./meeting-note"
 import { runFeedback } from "./feedback"
 import { runLaunchesCommand, type LaunchesCliDeps } from "./signals-launches"
+import { mailUsage, runMailCommand, type MailCliDeps } from "./signals-mail"
 import type { SignalsTuiDeps } from "./signals-tui"
 
 export const SIGNALS_SAFETY_NOTE =
@@ -78,6 +79,7 @@ Usage:
   crafter signals launches settings [--teaser-days <0-60>] [--version <n>] [--dry-run] [--json]
   crafter signals launches sync [--dry-run] [--json]
   crafter signals launches runs [--limit <1-50>] [--json]
+${mailUsage}
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
 
 Options:
@@ -145,6 +147,7 @@ export interface SignalsDeps {
   listInventory: () => Promise<SignalInventoryListResponse>
   verifyAsset: (slug: string) => Promise<SignalAssetResponse>
   launches?: LaunchesCliDeps
+  mail?: MailCliDeps
   /** Opens the interactive TUI. Absent in builds without it. */
   openTui?: (deps: SignalsTuiDeps) => Promise<void>
   /** Whether output is an interactive terminal. Defaults to `process.stdout.isTTY`. */
@@ -1142,6 +1145,19 @@ export async function runSignals(
       out: io.out,
       err: io.err,
       sanitize: sanitizeTerminalLine,
+      usageError: (message) => new SignalsUsageError(message),
+    })
+  }
+  if (sub === "mail") {
+    if (!deps.mail) {
+      io.err("Mail is not configured in this CLI build.")
+      return 1
+    }
+    return runMailCommand(rest, deps.mail, {
+      out: io.out,
+      err: io.err,
+      sanitize: sanitizeTerminalLine,
+      sanitizeText: sanitizeTerminalText,
       usageError: (message) => new SignalsUsageError(message),
     })
   }
