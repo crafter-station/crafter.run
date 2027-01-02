@@ -1,9 +1,16 @@
 "use client"
 
-import { type ReactNode, type Ref, useImperativeHandle, useMemo, useRef, useState } from "react"
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type {
   SignalAsset,
-  SignalAssetKind,
   SignalAssetResponse,
   SignalInventoryListResponse,
   SignalMember,
@@ -29,10 +36,9 @@ import {
   useSectionResource,
 } from "@/components/signals/use-section-resource"
 import { assetKinds, safeHttpUrl } from "@/lib/signals-inventory"
+import type { SectionFilters } from "@/lib/signals-route"
 import type { SignalsCopy } from "@/lib/signals-copy"
 import { dayKey, shortDay } from "@/lib/signals-time"
-
-type KindFilter = SignalAssetKind | "all"
 
 /** What the team owns and who can open it. Core edits; Crew reads what it may see. */
 export function SignalsInventory({
@@ -41,6 +47,8 @@ export function SignalsInventory({
   split,
   slug,
   onSlug,
+  filters,
+  onFilters,
   copy,
   locale,
   viewer,
@@ -56,6 +64,8 @@ export function SignalsInventory({
   split: boolean
   slug: string | null
   onSlug: (slug: string | null) => void
+  filters: SectionFilters
+  onFilters: (change: Partial<SectionFilters>) => void
   copy: SignalsCopy
   locale: string
   viewer: SignalViewer
@@ -72,9 +82,7 @@ export function SignalsInventory({
     active,
     call,
   })
-  const [query, setQuery] = useState("")
-  const [kind, setKind] = useState<KindFilter>("all")
-  const [onlyUnverified, setOnlyUnverified] = useState(false)
+  const { q: query, kind } = filters
   const [lastSlug, setLastSlug] = useState(slug)
   const [verifying, setVerifying] = useState<string | null>(null)
   const [form, setForm] = useState<{ open: boolean; asset: SignalAsset | null }>({
@@ -90,6 +98,13 @@ export function SignalsInventory({
   // Losing the right to edit also drops the copy an open form keeps, secret reference included.
   if (!canEdit && (form.open || form.asset)) setForm({ open: false, asset: null })
   const needle = query.trim().toLowerCase()
+  const unverified = assets?.filter((asset) => !asset.verifiedAt).length ?? 0
+  // Its button leaves with the last unverified asset, and so does the filter.
+  const onlyUnverified = filters.unverified && unverified > 0
+  const staleFilter = Boolean(assets) && filters.unverified && unverified === 0
+  useEffect(() => {
+    if (staleFilter) onFilters({ unverified: false })
+  }, [onFilters, staleFilter])
   const items = useMemo(
     () =>
       (assets ?? []).filter(
@@ -100,7 +115,6 @@ export function SignalsInventory({
       ),
     [assets, kind, needle, onlyUnverified],
   )
-  const unverified = assets?.filter((asset) => !asset.verifiedAt).length ?? 0
   if (slug && slug !== lastSlug) setLastSlug(slug)
   const openSlug = split ? (slug ?? items[0]?.slug ?? null) : (slug ?? lastSlug)
   const current = assets?.find((asset) => asset.slug === openSlug)
@@ -113,8 +127,8 @@ export function SignalsInventory({
       window.requestAnimationFrame(() => inspector.current?.focus({ preventScroll: true }))
   }
 
-  function filter(change: () => void) {
-    change()
+  function filter(change: Partial<SectionFilters>) {
+    onFilters(change)
     if (split) onSlug(null)
   }
 
@@ -204,7 +218,7 @@ export function SignalsInventory({
                   type="button"
                   className="sig-fact sig-fact-button sig-num"
                   aria-pressed={onlyUnverified}
-                  onClick={() => filter(() => setOnlyUnverified((on) => !on))}
+                  onClick={() => filter({ unverified: !onlyUnverified })}
                 >
                   <CircleDashed size={15} aria-hidden="true" />
                   {t.unverified(unverified)}
@@ -233,7 +247,7 @@ export function SignalsInventory({
               label={t.search}
               copy={copy}
               query={query}
-              onQuery={(next) => filter(() => setQuery(next))}
+              onQuery={(q) => filter({ q })}
               searchable={Boolean(assets?.length)}
               tabs={
                 <div className="sig-tabs sig-kinds" role="group" aria-label={t.filters}>
@@ -243,7 +257,7 @@ export function SignalsInventory({
                       type="button"
                       className="sig-tab"
                       aria-pressed={kind === value}
-                      onClick={() => filter(() => setKind(value))}
+                      onClick={() => filter({ kind: value })}
                     >
                       {value === "all" ? t.all : t.kinds[value]}
                       <span className="sig-tab-count sig-num">

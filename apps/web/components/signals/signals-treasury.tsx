@@ -42,6 +42,7 @@ import {
   useSectionResource,
 } from "@/components/signals/use-section-resource"
 import type { SignalsCopy } from "@/lib/signals-copy"
+import type { SectionFilters } from "@/lib/signals-route"
 
 function fmtUsd(cents: number): string {
   const sign = cents < 0 ? "-" : ""
@@ -79,6 +80,8 @@ function safeHttps(url: string | null): string | null {
 export function SignalsTreasury({
   ref,
   active,
+  filters,
+  onFilters,
   copy,
   viewer,
   members,
@@ -89,6 +92,8 @@ export function SignalsTreasury({
 }: {
   ref: Ref<SectionHandle>
   active: boolean
+  filters: SectionFilters
+  onFilters: (change: Partial<SectionFilters>) => void
   copy: SignalsCopy
   viewer: SignalViewer
   members: SignalMember[]
@@ -104,7 +109,7 @@ export function SignalsTreasury({
     call,
   })
 
-  const [query, setQuery] = useState("")
+  const query = filters.q
   const [requestOpen, setRequestOpen] = useState(false)
   const [recordOpen, setRecordOpen] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -715,7 +720,7 @@ export function SignalsTreasury({
                         ref={searchRef}
                         type="search"
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(e) => onFilters({ q: e.target.value })}
                         placeholder={t.ledgerSearch}
                       />
                     </label>

@@ -34,7 +34,7 @@ export function SectionToolbar({
   tabs?: ReactNode
   children?: ReactNode
 }) {
-  const [searching, setSearching] = useState(false)
+  const [searching, setSearching] = useState(Boolean(query))
   const field = useRef<HTMLInputElement>(null)
 
   function focus() {
@@ -49,7 +49,7 @@ export function SectionToolbar({
   useImperativeHandle(ref, () => ({ focus, close }))
 
   return (
-    <div className="sig-toolbar" data-searching={searching || undefined}>
+    <div className="sig-toolbar" data-searching={(searchable && searching) || undefined}>
       <h2 className="sig-list-title">
         {title}
         {count === null ? null : <span className="sig-num">{count}</span>}

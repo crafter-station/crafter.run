@@ -99,7 +99,9 @@ import {
   hubTargetFromUrl,
   launchUrl,
   meetingUrl,
+  noFilters,
   readSignalsRoute,
+  type SectionFilters,
   signalsHref,
   type SignalsRoute,
 } from "@/lib/signals-route"
@@ -125,6 +127,13 @@ const emptyBuckets: Record<SignalTab, SignalSummary[]> = {
   cerradas: [],
 }
 
+const ADDRESS_SETTLE_MS = 200
+
+function addressSignal() {
+  const shown = new URLSearchParams(window.location.search)
+  return readSignalsRoute((key) => shown.get(key)).signal
+}
+
 export function SignalsClient({ locale }: { locale: Locale }) {
   const copy = signalsCopy[locale]
   const { getToken, userId } = useAuth()
@@ -145,9 +154,13 @@ export function SignalsClient({ locale }: { locale: Locale }) {
   const [welcomeHidden, setWelcomeHidden] = useState(true)
   const [inbox, setInbox] = useState<SignalInboxResponse | null>(null)
   const [members, setMembers] = useState<SignalMember[]>([])
-  const [tab, setTab] = useState<SignalTab>("teToca")
-  const [query, setQuery] = useState("")
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [tab, setTab] = useState<SignalTab>(route.tab)
+  const [query, setQuery] = useState(route.section === "signals" ? route.q : "")
+  const [searchOpen, setSearchOpen] = useState(Boolean(query))
+  /** The other sections' filters. They live here so the address can carry them. */
+  const [hubFilters, setHubFilters] = useState<Partial<Record<HubSection, SectionFilters>>>(() => ({
+    [route.section]: route,
+  }))
   const [deltaHidden, setDeltaHidden] = useState(false)
   const [composerOpen, setComposerOpen] = useState(false)
   const [composerTarget, setComposerTarget] = useState<string | null>(null)
@@ -236,6 +249,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setComposerIntent(null)
     setComposerPrefill(null)
     setNote(null)
+    setHubFilters({})
     setFocusSignal(null)
     setFocusError(null)
     setPendingId(null)
@@ -463,23 +477,6 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setWelcomeHidden(isOnboardingDone())
   }, [])
 
-  /** Refreshing or sharing the address opens the same launch, meeting or asset again. */
-  useEffect(() => {
-    if (view !== "ready") return
-    const shown = new URLSearchParams(window.location.search)
-    const onHub = ["section", "launch", "meeting", "asset"].some((key) => shown.has(key))
-    if (section === "signals" && !onHub) return
-    const next = signalsHref(locale, {
-      section,
-      signal: section === "signals" ? focusParam : null,
-      launch: launchSlug,
-      meeting: meetingSlug,
-      asset: assetSlug,
-    })
-    if (`${window.location.pathname}${window.location.search}` !== next)
-      window.history.replaceState(null, "", next)
-  }, [assetSlug, focusParam, launchSlug, locale, meetingSlug, section, view])
-
   useEffect(() => {
     if (view !== "ready") return
     void registerSignalsServiceWorker()
@@ -646,6 +643,52 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     return () => window.clearTimeout(timer)
   }, [activeId, activeVersion, details, detailErrors, detailLoading, loadDetail])
 
+  /**
+   * Refreshing or sharing the address opens the same list, with its filters, and the same row.
+   * It waits for a pause, because Safari refuses an address rewritten on every keystroke.
+   */
+  useEffect(() => {
+    if (view !== "ready") return
+    const timer = window.setTimeout(() => {
+      const linked = addressSignal()
+      // A link that just arrived has not been opened yet, so it is not ours to replace.
+      if (linked && linked !== focusHandled.current) return
+      // A search can hide the row someone opened, and then it is not on screen to share.
+      const opened = readingId === activeId ? readingId : null
+      const signal = section === "signals" ? (opened ?? revealing.current) : null
+      const next = signalsHref(locale, {
+        ...(section === "signals" ? { tab, q: query } : hubFilters[section]),
+        section,
+        signal,
+        launch: launchSlug,
+        meeting: meetingSlug,
+        asset: assetSlug,
+      })
+      try {
+        if (`${window.location.pathname}${window.location.search}` !== next)
+          window.history.replaceState(null, "", next)
+        focusHandled.current = signal
+      } catch {
+        // Too many changes for Safari: the address stays behind until the next one.
+      }
+    }, ADDRESS_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [
+    activeId,
+    assetSlug,
+    focusError,
+    focusParam,
+    hubFilters,
+    launchSlug,
+    locale,
+    meetingSlug,
+    query,
+    readingId,
+    section,
+    tab,
+    view,
+  ])
+
   /** Leaving the signal, the tab or the sheet before the dwell is over cancels the mark. */
   useEffect(() => {
     if (!readingId || readingId !== activeId) return
@@ -655,6 +698,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
 
   const openSignal = useCallback(
     (id: string, options: SignalOpenOptions = {}) => {
+      revealing.current = null
       selectSignal(id)
       setReadingId(id)
       setNote(options.note ? { id, kind: options.note } : null)
@@ -701,11 +745,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       } catch (cause) {
         if (cause instanceof SignalsSessionError || revealing.current !== id) return
         const status = cause instanceof SignalsApiError ? cause.status : 0
-        setFocusError(
-          status === 403 || status === 404
-            ? copy.common.focusMissing
-            : copy.common.focusUnavailable,
-        )
+        const missing = status === 403 || status === 404
+        // A signal that is gone leaves the address; one that failed to load stays for a refresh.
+        if (missing) revealing.current = null
+        setFocusError(missing ? copy.common.focusMissing : copy.common.focusUnavailable)
       }
     },
     [buckets, call, changeTab, copy, openSignal],
@@ -713,10 +756,13 @@ export function SignalsClient({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     if (view !== "ready" || !inbox || !focusParam) return
-    if (focusHandled.current === focusParam) return
+    // The address also changes when a row is opened here, and that one needs no opening.
+    if (focusHandled.current === focusParam || addressSignal() !== focusParam) return
     focusHandled.current = focusParam
-    void revealSignal(focusParam)
-  }, [view, inbox, focusParam, revealSignal])
+    if (section === "signals" && items.some((signal) => signal.id === focusParam))
+      openSignal(focusParam)
+    else void revealSignal(focusParam)
+  }, [view, inbox, focusParam, items, openSignal, revealSignal, section])
 
   const respond: SignalRespond = useCallback(
     async (signal, action, extra) => {
@@ -1106,6 +1152,15 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     searchField.current?.blur()
   }, [])
 
+  const filtersFor = (key: HubSection) => ({
+    filters: hubFilters[key] ?? noFilters,
+    onFilters: (change: Partial<SectionFilters>) =>
+      setHubFilters((current) => ({
+        ...current,
+        [key]: { ...(current[key] ?? noFilters), ...change },
+      })),
+  })
+
   function goToSection(next: HubSection) {
     revealing.current = null
     setWantedSection(next)
@@ -1261,6 +1316,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         view={view}
         copy={copy}
         route={{
+          ...route,
           section: wantedSection,
           signal: focusParam,
           launch: launchSlug,
@@ -1457,7 +1513,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                 <button
                   type="button"
                   className="sig-icon-button"
-                  onClick={() => setFocusError(null)}
+                  onClick={() => {
+                    revealing.current = null
+                    setFocusError(null)
+                  }}
                   aria-label={copy.common.close}
                 >
                   <X size={16} aria-hidden="true" />
@@ -1564,6 +1623,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         split={split}
         slug={launchSlug}
         onSlug={setLaunchSlug}
+        {...filtersFor("launches")}
         copy={copy}
         locale={locale}
         viewer={viewer}
@@ -1583,6 +1643,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           split={split}
           slug={meetingSlug}
           onSlug={setMeetingSlug}
+          {...filtersFor("meetings")}
           copy={copy}
           locale={locale}
           viewer={viewer}
@@ -1602,6 +1663,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
         split={split}
         slug={assetSlug}
         onSlug={setAssetSlug}
+        {...filtersFor("inventory")}
         copy={copy}
         locale={locale}
         viewer={viewer}
@@ -1617,6 +1679,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
           key={`treasury:${viewerRoleKey}`}
           ref={treasuryRef}
           active={section === "treasury"}
+          {...filtersFor("treasury")}
           copy={copy}
           viewer={viewer}
           members={members}
@@ -1646,7 +1709,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
 
           <div className="sig-workspace" data-layout={showList ? "split" : "single"}>
             <section className="sig-stream">
-              <div className="sig-toolbar" data-searching={searchOpen || undefined}>
+              <div className="sig-toolbar" data-searching={(searchable && searchOpen) || undefined}>
                 <h2 className="sig-list-title">
                   {copy.tabLabels[tab]}
                   <span className="sig-num">{counts[tab]}</span>

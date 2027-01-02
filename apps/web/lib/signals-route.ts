@@ -1,10 +1,49 @@
+import type { LaunchStatus, SignalAssetKind } from "@crafter/contracts"
+
 import type { Locale } from "@/lib/i18n"
+import type { SignalTab } from "@/lib/signals-copy"
+import { assetKinds } from "@/lib/signals-inventory"
 
 /** The five places inside the Signals app. The address bar names one, so a link opens it again. */
 export const hubSections = ["signals", "launches", "meetings", "inventory", "treasury"] as const
 export type HubSection = (typeof hubSections)[number]
 
-export type SignalsRoute = {
+/** What narrows a list. Each section reads the ones it has and leaves the rest at their default. */
+export type SectionFilters = {
+  q: string
+  tab: SignalTab
+  status: LaunchStatus | "all"
+  scope: "upcoming" | "all"
+  kind: SignalAssetKind | "all"
+  unverified: boolean
+}
+
+export const noFilters: SectionFilters = {
+  q: "",
+  tab: "teToca",
+  status: "all",
+  scope: "upcoming",
+  kind: "all",
+  unverified: false,
+}
+
+const tabNames: Record<Exclude<SignalTab, "teToca">, string> = {
+  updates: "updates",
+  abiertos: "open",
+  esperando: "waiting",
+  cerradas: "closed",
+}
+const launchStatuses = [
+  "draft",
+  "published",
+  "paused",
+  "dropped",
+] as const satisfies readonly LaunchStatus[]
+const MAX_QUERY = 120
+
+const cleanQuery = (value: string | null | undefined) => (value ?? "").trim().slice(0, MAX_QUERY)
+
+export type SignalsRoute = SectionFilters & {
   section: HubSection
   signal: string | null
   launch: string | null
@@ -28,8 +67,17 @@ export function readSignalsRoute(read: (key: string) => string | null | undefine
   const meeting = read("meeting")
   const asset = read("asset")
   const section = hubSections.find((value) => value === wanted) ?? "signals"
+  const launches = section === "launches"
+  const inventory = section === "inventory"
+  const tabs = Object.keys(tabNames) as (keyof typeof tabNames)[]
   return {
     section,
+    q: cleanQuery(read("q")),
+    tab: (section === "signals" && tabs.find((key) => tabNames[key] === read("tab"))) || "teToca",
+    status: (launches && launchStatuses.find((value) => value === read("status"))) || "all",
+    scope: launches && read("scope") === "all" ? "all" : "upcoming",
+    kind: (inventory && assetKinds.find((value) => value === read("kind"))) || "all",
+    unverified: inventory && read("unverified") === "1",
     signal: section === "signals" && signal && SIGNAL_ID.test(signal) ? signal : null,
     launch: section === "launches" && isHubSlug(launch) ? launch : null,
     meeting: section === "meetings" && isHubSlug(meeting) ? meeting : null,
@@ -37,23 +85,35 @@ export function readSignalsRoute(read: (key: string) => string | null | undefine
   }
 }
 
-/** The one address of a place in the app. The inbox stays bare, the way links to it always were. */
+/**
+ * What the team searches and opens in Signals is its own business, so analytics gets the bare page,
+ * and so does the sign-in that carries the way back.
+ */
+export function bareSignalsEvent<T extends { url: string }>(event: T): T {
+  const [page] = event.url.split(/[?#]/)
+  return /\/(?:signals|sign-(?:in|up)(?:\/.*)?)\/?$/.test(page) ? { ...event, url: page } : event
+}
+
+/** The one address of a place in the app. Defaults stay out, so the inbox is as bare as it was. */
 export function signalsHref(locale: Locale | string, route: Partial<SignalsRoute> = {}) {
   const query = new URLSearchParams()
+  const search = cleanQuery(route.q)
+  if (route.section && route.section !== "signals") query.set("section", route.section)
+  else if (route.tab && route.tab !== "teToca") query.set("tab", tabNames[route.tab])
+  if (search) query.set("q", search)
   if (route.section === "launches") {
-    query.set("section", "launches")
+    if (route.status && route.status !== "all") query.set("status", route.status)
+    if (route.scope === "all") query.set("scope", "all")
     if (route.launch) query.set("launch", route.launch)
   } else if (route.section === "meetings") {
-    query.set("section", "meetings")
     if (route.meeting) query.set("meeting", route.meeting)
   } else if (route.section === "inventory") {
-    query.set("section", "inventory")
+    if (route.kind && route.kind !== "all") query.set("kind", route.kind)
+    if (route.unverified) query.set("unverified", "1")
     if (route.asset) query.set("asset", route.asset)
-  } else if (route.section === "treasury") {
-    query.set("section", "treasury")
-  } else if (route.signal) query.set("signal", route.signal)
-  const search = query.toString()
-  return `/${locale}/signals${search ? `?${search}` : ""}`
+  } else if (route.section !== "treasury" && route.signal) query.set("signal", route.signal)
+  const params = query.toString()
+  return `/${locale}/signals${params ? `?${params}` : ""}`
 }
 
 const SITE = "https://crafter.run"

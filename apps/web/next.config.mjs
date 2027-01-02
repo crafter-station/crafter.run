@@ -120,6 +120,11 @@ const nextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      // The address can carry what someone searched.
+      {
+        source: "/:lang(en|es|pt|zh|ja)/signals",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ]
   },
   async redirects() {
