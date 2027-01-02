@@ -14,6 +14,7 @@ import {
   SIGNAL_ATTACHMENT_PENDING_TTL_MS,
   SIGNAL_ATTACHMENT_PREVIEW_READ_BYTES,
   SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
+  SIGNAL_ATTACHMENT_RETENTION_MS,
   type CreateSignalAttachmentUploadRequest,
   type CreateSignalAttachmentUploadResponse,
   type DeleteSignalAttachmentResponse,
@@ -24,7 +25,7 @@ import {
 } from "@crafter/contracts"
 import type { Database } from "@crafter/db"
 import { signalAttachments, signals } from "@crafter/db/schema"
-import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, isNull, lte, lt, sql } from "drizzle-orm"
 
 import {
   getDb,
@@ -42,7 +43,9 @@ import {
   buildAttachmentPathname,
   canAttachToSignal,
   canDeleteSignalAttachment,
+  computePostDownloadPurge,
   extractAttachmentPreviewText,
+  isAttachmentPurgeDue,
   isValidBlobStorageUrl,
   projectSignalAttachment,
   resolveAttachmentSpecOrThrow,
@@ -495,9 +498,10 @@ export async function uploadSignalAttachmentDirect(
   }
 
   const completedAt = now.toISOString()
+  const purgeAfter = new Date(now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS).toISOString()
   const [readyRow] = await db
     .update(signalAttachments)
-    .set({ status: "ready", blobUrl: uploaded.url, completedAt })
+    .set({ status: "ready", blobUrl: uploaded.url, completedAt, purgeAfter })
     .where(and(eq(signalAttachments.id, id), eq(signalAttachments.status, "pending")))
     .returning()
 
@@ -817,6 +821,7 @@ export async function completeSignalAttachmentUpload(
     row.sizeBytes,
   )
 
+  const purgeAfter = new Date(now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS).toISOString()
   const [readyRow] = await db
     .update(signalAttachments)
     .set({
@@ -825,6 +830,7 @@ export async function completeSignalAttachmentUpload(
       previewText,
       previewTruncated,
       completedAt: now.toISOString(),
+      purgeAfter,
     })
     .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
     .returning()
@@ -844,25 +850,51 @@ export async function completeSignalAttachmentUpload(
   return { attachment: await projectRow(db, viewer, signal, readyRow), untrustedContent: true }
 }
 
+async function recordAttachmentDownload(
+  db: Database,
+  signal: PolicySignal,
+  row: AttachmentRow,
+  downloaderId: string,
+  now: Date,
+): Promise<void> {
+  const existing = Array.isArray(row.downloadedByIds) ? row.downloadedByIds : []
+  const next = computePostDownloadPurge({
+    signal,
+    uploaderId: row.uploaderId,
+    downloaderId,
+    existingDownloadedBy: existing,
+    currentPurgeAfter: row.purgeAfter,
+    now,
+  })
+  if (!next.changed) return
+  await db
+    .update(signalAttachments)
+    .set({ downloadedByIds: next.downloadedByIds, purgeAfter: next.purgeAfter })
+    .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
+}
+
 /** Bearer-authenticated stream for files <= 4 MiB (thumbnails and small downloads). */
 export async function getSignalAttachmentContent(
   viewer: SignalViewerRecord,
   signalId: string,
   attachmentIdValue: string,
-  runtime: AttachmentRuntimeDeps = {},
+  runtime: AttachmentRuntimeDeps & { intent?: "preview" | "download" } = {},
 ): Promise<{ stream: ReadableStream<Uint8Array>; headers: Record<string, string> }> {
   const token = requireSignalsBlobToken(runtime.env)
   const db = runtime.db ?? getDb()
   const blob = runtime.blob ?? defaultBlobDeps
+  const now = (runtime.now ?? (() => new Date()))()
 
-  const { attachment: row } = await authorizeAttachmentAccess(
+  const { signal, attachment: row } = await authorizeAttachmentAccess(
     db,
     viewer,
     signalId,
     attachmentIdValue,
     "read",
   )
-  if (!row || row.status !== "ready") throw notFoundError()
+  if (!row || row.status !== "ready" || isAttachmentPurgeDue(row.purgeAfter, now)) {
+    throw notFoundError()
+  }
   if (row.sizeBytes > SIGNAL_ATTACHMENT_PROXY_MAX_BYTES) {
     throw new SignalRequestError(
       409,
@@ -874,6 +906,10 @@ export async function getSignalAttachmentContent(
   const fetched = await blob.get(row.pathname, { access: "private", token, useCache: false })
   if (!fetched || fetched.statusCode !== 200 || !fetched.stream) {
     throw notFoundError()
+  }
+
+  if (runtime.intent !== "preview") {
+    await recordAttachmentDownload(db, signal, row, viewer.clerkUserId, now)
   }
 
   return {
@@ -894,14 +930,16 @@ export async function createSignalAttachmentDownloadUrl(
   const blob = runtime.blob ?? defaultBlobDeps
   const now = (runtime.now ?? (() => new Date()))()
 
-  const { attachment: row } = await authorizeAttachmentAccess(
+  const { signal, attachment: row } = await authorizeAttachmentAccess(
     db,
     viewer,
     signalId,
     attachmentIdValue,
     "read",
   )
-  if (!row || row.status !== "ready") throw notFoundError()
+  if (!row || row.status !== "ready" || isAttachmentPurgeDue(row.purgeAfter, now)) {
+    throw notFoundError()
+  }
 
   const validUntil = now.getTime() + SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS
   const signed = await blob.issueSignedToken({
@@ -917,6 +955,8 @@ export async function createSignalAttachmentDownloadUrl(
     validUntil,
     useCache: false,
   })
+
+  await recordAttachmentDownload(db, signal, row, viewer.clerkUserId, now)
 
   return {
     url: presignedUrl,
@@ -974,7 +1014,7 @@ export async function deleteSignalAttachment(
   return { ok: true }
 }
 
-/** Cron sweep: fails expired pending uploads and retries Blob deletion on failed/deleted rows. */
+/** Cron sweep: fails expired pending uploads, purges due ready files (7d or post-download), and retries Blob deletion. */
 export async function sweepSignalAttachments(
   db: Database,
   params: { dryRun: boolean; now?: Date },
@@ -984,9 +1024,10 @@ export async function sweepSignalAttachments(
   if (!tokenCheck.ok) return 0
   const blob = runtime.blob ?? defaultBlobDeps
   const now = params.now ?? new Date()
+  const nowIso = now.toISOString()
   const pendingCutoff = new Date(now.getTime() - 5 * 60 * 1000).toISOString()
 
-  const [expiredPending, uncleaned] = await Promise.all([
+  const [expiredPending, dueReady, uncleaned] = await Promise.all([
     db
       .select()
       .from(signalAttachments)
@@ -1003,7 +1044,19 @@ export async function sweepSignalAttachments(
       .from(signalAttachments)
       .where(
         and(
-          inArray(signalAttachments.status, ["failed", "deleted"]),
+          eq(signalAttachments.status, "ready"),
+          isNotNull(signalAttachments.purgeAfter),
+          lte(signalAttachments.purgeAfter, nowIso),
+        ),
+      )
+      .orderBy(asc(signalAttachments.purgeAfter))
+      .limit(50),
+    db
+      .select()
+      .from(signalAttachments)
+      .where(
+        and(
+          inArray(signalAttachments.status, ["failed", "deleted", "expired"]),
           isNull(signalAttachments.blobDeletedAt),
         ),
       )
@@ -1011,16 +1064,23 @@ export async function sweepSignalAttachments(
       .limit(50),
   ])
 
-  if (params.dryRun) return expiredPending.length + uncleaned.length
+  if (params.dryRun) return expiredPending.length + dueReady.length + uncleaned.length
 
   let swept = 0
-  const nowIso = now.toISOString()
   for (const row of expiredPending) {
     const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
     await db
       .update(signalAttachments)
       .set({ status: "failed", blobDeletedAt: deleted ? nowIso : null })
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
+    swept += 1
+  }
+  for (const row of dueReady) {
+    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
+    await db
+      .update(signalAttachments)
+      .set({ status: "expired", blobDeletedAt: deleted ? nowIso : null })
+      .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
     swept += 1
   }
   for (const row of uncleaned) {

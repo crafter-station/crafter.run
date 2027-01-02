@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS "signal_attachments" (
 	"inline_safe" boolean DEFAULT false NOT NULL,
 	"preview_text" text,
 	"preview_truncated" boolean DEFAULT false NOT NULL,
+	"downloaded_by_ids" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"purge_after" timestamp with time zone,
 	"idempotency_key" text,
 	"expires_at" timestamp with time zone NOT NULL,
 	"completed_at" timestamp with time zone,
@@ -25,7 +27,7 @@ CREATE TABLE IF NOT EXISTS "signal_attachments" (
 	"blob_deleted_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "signal_attachments_id_check" CHECK ("signal_attachments"."id" ~ '^sat_[a-z0-9]{16}$'),
-	CONSTRAINT "signal_attachments_status_check" CHECK ("signal_attachments"."status" in ('pending', 'ready', 'failed', 'deleted')),
+	CONSTRAINT "signal_attachments_status_check" CHECK ("signal_attachments"."status" in ('pending', 'ready', 'failed', 'deleted', 'expired')),
 	CONSTRAINT "signal_attachments_upload_mode_check" CHECK ("signal_attachments"."upload_mode" in ('direct', 'client')),
 	CONSTRAINT "signal_attachments_context_check" CHECK ("signal_attachments"."context" in ('send', 'attach', 'ack', 'done', 'take')),
 	CONSTRAINT "signal_attachments_via_check" CHECK ("signal_attachments"."via" in ('web', 'cli', 'tui', 'mcp')),
@@ -40,6 +42,7 @@ CREATE TABLE IF NOT EXISTS "signal_attachments" (
 	CONSTRAINT "signal_attachments_deleted_check" CHECK (("signal_attachments"."status" = 'deleted') = ("signal_attachments"."deleted_at" is not null and "signal_attachments"."deleted_by" is not null)),
 	CONSTRAINT "signal_attachments_inline_check" CHECK (not "signal_attachments"."inline_safe" or "signal_attachments"."mime_type" in ('image/png', 'image/jpeg', 'image/webp', 'image/gif')),
 	CONSTRAINT "signal_attachments_preview_check" CHECK ("signal_attachments"."preview_text" is null or ("signal_attachments"."kind" = 'text' and char_length("signal_attachments"."preview_text") <= 16000)),
+	CONSTRAINT "signal_attachments_downloaded_by_check" CHECK (jsonb_typeof("signal_attachments"."downloaded_by_ids") = 'array'),
 	CONSTRAINT "signal_attachments_idempotency_check" CHECK ("signal_attachments"."idempotency_key" is null or char_length("signal_attachments"."idempotency_key") between 8 and 200)
 );
 --> statement-breakpoint
@@ -53,7 +56,9 @@ CREATE INDEX IF NOT EXISTS "signal_attachments_uploader_created_idx" ON "signal_
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "signal_attachments_pending_expiry_idx" ON "signal_attachments" USING btree ("expires_at") WHERE "signal_attachments"."status" = 'pending';
 --> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "signal_attachments_blob_cleanup_idx" ON "signal_attachments" USING btree ("created_at") WHERE "signal_attachments"."status" in ('failed', 'deleted') and "signal_attachments"."blob_deleted_at" is null;
+CREATE INDEX IF NOT EXISTS "signal_attachments_ready_purge_idx" ON "signal_attachments" USING btree ("purge_after") WHERE "signal_attachments"."status" = 'ready' and "signal_attachments"."purge_after" is not null;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "signal_attachments_blob_cleanup_idx" ON "signal_attachments" USING btree ("created_at") WHERE "signal_attachments"."status" in ('failed', 'deleted', 'expired') and "signal_attachments"."blob_deleted_at" is null;
 --> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "signal_attachments" ADD CONSTRAINT "signal_attachments_signal_fk" FOREIGN KEY ("signal_id") REFERENCES "public"."signals"("id") ON DELETE restrict ON UPDATE no action;

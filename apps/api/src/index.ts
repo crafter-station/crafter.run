@@ -2549,10 +2549,13 @@ app.get(
       return errorResponse(req, 401, "unauthorized", "Authentication required.")
     if (identity.error === "not_found")
       return errorResponse(req, 404, "not_found", signalsMembershipRequired)
+    const rawIntent = new URL(req.url).searchParams.get("intent")
+    const intent = rawIntent === "preview" ? "preview" : "download"
     const { stream, headers } = await getSignalAttachmentContent(
       identity.viewer,
       params.id,
       params.attachmentId,
+      { intent },
     )
     return new Response(stream, { status: 200, headers })
   },

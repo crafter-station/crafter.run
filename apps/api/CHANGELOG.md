@@ -12,7 +12,7 @@ Signals now support private file and image attachments stored in a dedicated pri
 - `POST /v1/signals/:id/attachments` accepts direct multipart uploads up to 3.5 MiB (`Idempotency-Key` supported); larger files receive `413 use_client_upload`.
 - `POST /v1/signals/:id/attachments/uploads` and `POST /v1/signals/:id/attachments/:attachmentId/complete` reserve a single-pathname client upload token (up to 50 MiB) and verify size, content type, SHA-256 and magic bytes server-side before marking the row ready.
 - `GET /v1/signals/:id/attachments/:attachmentId/content` streams files up to 4 MiB with sandboxed headers (`Content-Disposition: attachment`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private, no-store`). Larger files use `POST /v1/signals/:id/attachments/:attachmentId/download-url` (120-second single-path signed GET URL).
-- `DELETE /v1/signals/:id/attachments/:attachmentId` lets the uploader or signal author remove a file. `POST /v1/signals/cron/dispatch` adds `attachmentsSwept` (default `0`) to sweep expired pending uploads and retry Blob deletions.
+- `DELETE /v1/signals/:id/attachments/:attachmentId` lets the uploader or signal author remove a file. `POST /v1/signals/cron/dispatch` adds `attachmentsSwept` (default `0`) to sweep expired pending uploads, purge ready blobs after 7 days (or 15 minutes after all expected recipients explicitly download via `?intent=download` / `download-url`), and retry Blob deletions.
 
 Action needed: apply migration `0042_signals_attachments` and configure `SIGNALS_BLOB_READ_WRITE_TOKEN` (dedicated private Blob store) on `apps/api` before deploying.
 

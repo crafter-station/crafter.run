@@ -1,13 +1,5 @@
 import { createHash } from "node:crypto"
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -103,6 +95,8 @@ function makeAttachment(overrides: Partial<SignalAttachment> = {}): SignalAttach
     context: "attach",
     via: "cli",
     createdAt: "2027-01-02T05:00:00.000Z",
+    expiresAt: null,
+    downloadedCount: 0,
     canDelete: true,
     ...overrides,
   }
@@ -150,7 +144,7 @@ function makeDeps(attachments: AttachmentsCliDeps, detail?: SignalDetailResponse
     publishMeeting: async () => {
       throw new Error("unused")
     },
-    listInventory: async () => ({ assets: [], untrustedContent: true }),
+    listInventory: async () => ({ assets: [], canEdit: false, untrustedContent: true }),
     verifyAsset: async () => {
       throw new Error("unused")
     },

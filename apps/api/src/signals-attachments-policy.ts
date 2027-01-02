@@ -1,5 +1,7 @@
 import {
+  SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS,
   SIGNAL_ATTACHMENT_PREVIEW_MAX_CHARS,
+  SIGNAL_ATTACHMENT_RETENTION_MS,
   sanitizeSignalAttachmentName,
   signalAttachmentTypeForName,
   storageNameForSignalAttachment,
@@ -260,6 +262,8 @@ export type StoredAttachmentRow = {
   inlineSafe: boolean
   previewText: string | null
   previewTruncated: boolean
+  downloadedByIds?: readonly string[] | null
+  purgeAfter?: string | Date | null
   context: string
   via: string
   createdAt: string | Date
@@ -268,6 +272,71 @@ export type StoredAttachmentRow = {
 export type AttachmentMemberInfo = {
   handle: string
   displayName: string
+}
+
+/** True when a ready attachment has passed its retention or post-download purge deadline. */
+export function isAttachmentPurgeDue(
+  purgeAfter: string | Date | null | undefined,
+  now: Date,
+): boolean {
+  if (!purgeAfter) return false
+  return new Date(purgeAfter).getTime() <= now.getTime()
+}
+
+/**
+ * Computes updated downloader list and next `purgeAfter` after an explicit download.
+ * - Uploader checking their own upload never burns the file for recipients.
+ * - Once every expected recipient (author/owner/audience excluding uploader) downloads it,
+ *   `purgeAfter` shortens to `min(currentPurgeAfter, now + 15m)` so active transfers finish
+ *   cleanly and the next cron tick removes the private Blob.
+ */
+export function computePostDownloadPurge(params: {
+  signal: Pick<PolicySignal, "authorId" | "ownerId" | "audienceIds">
+  uploaderId: string
+  downloaderId: string
+  existingDownloadedBy: readonly string[]
+  currentPurgeAfter: string | Date | null | undefined
+  now: Date
+}): { downloadedByIds: string[]; purgeAfter: string; changed: boolean } {
+  const defaultPurgeMs = params.currentPurgeAfter
+    ? new Date(params.currentPurgeAfter).getTime()
+    : params.now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS
+  const existingSet = new Set(params.existingDownloadedBy)
+
+  const expectedRecipients = new Set<string>([
+    params.signal.authorId,
+    ...params.signal.audienceIds,
+    ...(params.signal.ownerId ? [params.signal.ownerId] : []),
+  ])
+  expectedRecipients.delete(params.uploaderId)
+
+  if (expectedRecipients.size > 0 && params.downloaderId === params.uploaderId) {
+    return {
+      downloadedByIds: [...existingSet],
+      purgeAfter: new Date(defaultPurgeMs).toISOString(),
+      changed: false,
+    }
+  }
+
+  const hadDownloader = existingSet.has(params.downloaderId)
+  existingSet.add(params.downloaderId)
+
+  const allDownloaded =
+    expectedRecipients.size === 0 ||
+    [...expectedRecipients].every((recipientId) => existingSet.has(recipientId))
+  const nextPurgeMs = allDownloaded
+    ? Math.min(defaultPurgeMs, params.now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS)
+    : defaultPurgeMs
+  const nextPurgeIso = new Date(nextPurgeMs).toISOString()
+  const prevPurgeIso = params.currentPurgeAfter
+    ? new Date(params.currentPurgeAfter).toISOString()
+    : null
+
+  return {
+    downloadedByIds: [...existingSet],
+    purgeAfter: nextPurgeIso,
+    changed: !hadDownloader || nextPurgeIso !== prevPurgeIso,
+  }
 }
 
 /** Projects a ready attachment row to the public API shape, never exposing pathname or blobUrl. */
@@ -294,6 +363,8 @@ export function projectSignalAttachment(
     context: row.context as SignalAttachmentContext,
     via: row.via as SignalAttachment["via"],
     createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: row.purgeAfter ? new Date(row.purgeAfter).toISOString() : null,
+    downloadedCount: Array.isArray(row.downloadedByIds) ? row.downloadedByIds.length : 0,
     canDelete: canDeleteSignalAttachment(viewer, signal, row.uploaderId),
   }
 }
