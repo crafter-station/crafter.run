@@ -18,6 +18,7 @@ import {
   Rocket,
 } from "lucide-react"
 
+import { SignalBody } from "@/components/signals/meeting-reader"
 import { SignalProgress } from "@/components/signals/signal-card"
 import {
   canAssignSignal,
@@ -153,7 +154,7 @@ export function SignalDetail({
             ) : null}
           </p>
 
-          {signal.body ? <p className="sig-detail-body">{signal.body}</p> : null}
+          {signal.body ? <SignalBody source={signal.body} copy={copy} /> : null}
           {signal.resolutionNote ? (
             <blockquote className="sig-detail-resolution">{signal.resolutionNote}</blockquote>
           ) : null}

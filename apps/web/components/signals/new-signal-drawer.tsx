@@ -570,7 +570,11 @@ function SignalComposer({
             }
             maxLength={4000}
             rows={3}
+            aria-describedby={`${fieldId}-body-hint`}
           />
+          <p id={`${fieldId}-body-hint`} className="sig-field-hint">
+            {copy.composer.contextHint}
+          </p>
         </div>
 
         <div className="sig-field">

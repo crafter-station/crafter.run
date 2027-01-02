@@ -1002,12 +1002,35 @@
   font-size: 16px;
   line-height: 1.45;
 }
-.sig-detail-body {
-  color: var(--sig-soft);
-  font-size: 16px;
-  line-height: 1.6;
+.sig-code {
+  position: relative;
+}
+.sig-prose .sig-code pre {
+  padding-top: 46px;
+}
+.sig-prose .sig-code pre code {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+.sig-code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--sig-fill-strong);
+  color: var(--sig-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.sig-field-hint {
+  color: var(--sig-faint);
+  font-size: 14px;
+  line-height: 1.45;
 }
 .sig-detail-resolution {
   margin: 0;

@@ -302,6 +302,7 @@ const es = {
     | "expired",
     string
   >,
+  code: { idle: "Copiar", copied: "Copiado", failed: "No se pudo copiar" },
   composer: {
     title: "Nueva señal",
     description: "Elige a quién, qué necesitas y hasta cuándo.",
@@ -316,6 +317,7 @@ const es = {
     context: "Contexto",
     contextPlaceholder: "Qué hace falta y por qué, en dos líneas",
     updateContextPlaceholder: "Lo clave que todos deben saber, en dos líneas",
+    contextHint: "Acepta Markdown. Para un prompt o código, ponlo entre dos líneas con ```.",
     link: "Enlace",
     linkPlaceholder: "https://",
     deadline: "Vence",
@@ -672,6 +674,7 @@ const en: typeof es = {
     assign: "assigned it",
     expired: "expired",
   },
+  code: { idle: "Copy", copied: "Copied", failed: "Could not copy" },
   composer: {
     title: "New signal",
     description: "Pick who, what you need and by when.",
@@ -686,6 +689,7 @@ const en: typeof es = {
     context: "Context",
     contextPlaceholder: "What is needed and why, in two lines",
     updateContextPlaceholder: "The key context everyone should know, in two lines",
+    contextHint: "Markdown works. Put a prompt or code between two lines of ```.",
     link: "Link",
     linkPlaceholder: "https://",
     deadline: "Due",
@@ -1040,6 +1044,7 @@ const pt: typeof es = {
     assign: "atribuiu",
     expired: "venceu",
   },
+  code: { idle: "Copiar", copied: "Copiado", failed: "Não foi possível copiar" },
   composer: {
     title: "Novo sinal",
     description: "Escolha para quem, o que você precisa e até quando.",
@@ -1054,6 +1059,7 @@ const pt: typeof es = {
     context: "Contexto",
     contextPlaceholder: "O que falta e por quê, em duas linhas",
     updateContextPlaceholder: "O essencial que todos precisam saber, em duas linhas",
+    contextHint: "Aceita Markdown. Coloque um prompt ou código entre duas linhas com ```.",
     link: "Link",
     linkPlaceholder: "https://",
     deadline: "Vence",
@@ -1408,6 +1414,7 @@ const zh: typeof es = {
     assign: "已指派",
     expired: "已过期",
   },
+  code: { idle: "复制", copied: "已复制", failed: "无法复制" },
   composer: {
     title: "新信号",
     description: "选择给谁、需要什么、什么时候截止。",
@@ -1422,6 +1429,7 @@ const zh: typeof es = {
     context: "背景",
     contextPlaceholder: "用两行说明需要什么、为什么",
     updateContextPlaceholder: "用两行同步大家需要知道的关键信息",
+    contextHint: "支持 Markdown。提示词或代码请放在两行 ``` 之间。",
     link: "链接",
     linkPlaceholder: "https://",
     deadline: "截止时间",
@@ -1775,6 +1783,7 @@ const ja: typeof es = {
     assign: "が割り当て",
     expired: "の期限が切れました",
   },
+  code: { idle: "コピー", copied: "コピーしました", failed: "コピーできませんでした" },
   composer: {
     title: "新しいシグナル",
     description: "誰に、何を、いつまでに頼むかを選びます。",
@@ -1789,6 +1798,7 @@ const ja: typeof es = {
     context: "背景",
     contextPlaceholder: "必要なことと理由を二行で",
     updateContextPlaceholder: "全員に伝えたい要点を二行で",
+    contextHint: "Markdown が使えます。プロンプトやコードは ``` の行で囲んでください。",
     link: "リンク",
     linkPlaceholder: "https://",
     deadline: "期限",

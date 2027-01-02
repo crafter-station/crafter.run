@@ -36,8 +36,8 @@ export const MAX_TABLE_ROWS = 200
 export const MAX_TABLE_CELLS = 2000
 export const MAX_NOTE_CELLS = 10_000
 
-/** What is left to spend across one note, however deep its tables sit. */
-type Budget = { cells: number }
+/** What is left to spend across one note, however deep its tables sit, and how it breaks lines. */
+type Budget = { cells: number; hardBreaks: boolean }
 
 /* ----------------------------------------------------------------- Inline */
 
@@ -198,8 +198,14 @@ const CALLOUT = /^\[!([\w-]{1,30})\][+-]?[ \t]*(.*)$/
 
 const indentOf = (space: string) => space.replace(/\t/g, "    ").length
 
-export function parseMeetingMarkdown(source: string): Block[] {
-  return parseBlocks(source.replace(/\r\n?/g, "\n").split("\n"), 0, { cells: MAX_NOTE_CELLS })
+export function parseMeetingMarkdown(
+  source: string,
+  { hardBreaks = false }: { hardBreaks?: boolean } = {},
+): Block[] {
+  return parseBlocks(source.replace(/\r\n?/g, "\n").split("\n"), 0, {
+    cells: MAX_NOTE_CELLS,
+    hardBreaks,
+  })
 }
 
 function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
@@ -272,17 +278,22 @@ function parseBlocks(lines: string[], depth: number, budget: Budget): Block[] {
     at += 1
     while (at < lines.length && lines[at].trim() && !startsBlock(lines, at))
       paragraph.push(lines[at++])
-    blocks.push({ type: "paragraph", content: parseInline(joinLines(paragraph)) })
+    blocks.push({
+      type: "paragraph",
+      content: parseInline(joinLines(paragraph, budget.hardBreaks)),
+    })
   }
   return blocks
 }
 
-/** A line break is a space, unless the line ends in two spaces or a backslash. */
-function joinLines(lines: string[]) {
+/** A line break is a space, unless every one counts or the line ends in two spaces or a backslash. */
+function joinLines(lines: string[], hardBreaks: boolean) {
   return lines
     .map((line, index) => {
       if (index === lines.length - 1) return line.trim()
-      return /(?: {2}|\\)$/.test(line) ? `${line.trim().replace(/\\$/, "")}<br>` : `${line.trim()} `
+      return hardBreaks || /(?: {2}|\\)$/.test(line)
+        ? `${line.trim().replace(/\\$/, "")}<br>`
+        : `${line.trim()} `
     })
     .join("")
 }
@@ -405,7 +416,7 @@ function parseList(
     const inner = under.map((line) => line.slice(pad))
     items.push({
       checked: task ? task[1] !== " " : null,
-      content: parseInline(joinLines(text)),
+      content: parseInline(joinLines(text, budget.hardBreaks)),
       children: !inner.length
         ? []
         : depth >= MAX_DEPTH
