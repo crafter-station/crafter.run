@@ -847,6 +847,7 @@ export const teamAssets = pgTable(
   (table) => [
     uniqueIndex("team_assets_slug_idx").on(table.slug),
     check("team_assets_slug_check", sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+    check("team_assets_slug_length_check", sql`char_length(${table.slug}) between 2 and 120`),
     check("team_assets_kind_check", sql`${table.kind} in ('tool', 'account', 'social')`),
     check("team_assets_status_check", sql`${table.status} in ('alive', 'dead', 'unknown')`),
     check("team_assets_visibility_check", sql`${table.visibility} in ('public', 'crew', 'core')`),

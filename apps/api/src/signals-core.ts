@@ -11,6 +11,7 @@ import {
   type SignalStatus,
   type SignalSummary,
   type UpsertSignalAssetRequest,
+  signalAssetSchema,
 } from "@crafter/contracts"
 import { coreMeetings, signals, teamAssets } from "@crafter/db/schema"
 import { asc, desc, eq, inArray, sql } from "drizzle-orm"
@@ -79,6 +80,55 @@ export function projectAssetForViewer(viewer: CoreSignalViewer, row: AssetRow): 
     verifiedBy: row.verifiedBy,
     updatedAt: iso(row.updatedAt),
   }
+}
+
+/**
+ * A row that predates the current contract must not take the whole inventory down with it: the
+ * bad rows are dropped one by one and logged by field name, never by their slug or values.
+ */
+export function projectAssetsForViewer(
+  viewer: CoreSignalViewer,
+  rows: readonly AssetRow[],
+): SignalAsset[] {
+  const assets: SignalAsset[] = []
+  for (const row of rows) {
+    try {
+      const parsed = signalAssetSchema.safeParse(projectAssetForViewer(viewer, row))
+      if (parsed.success) {
+        assets.push(parsed.data)
+        continue
+      }
+      logInvalidRow(invalidRowPaths(parsed.error.issues))
+    } catch {
+      // A timestamp outside the ISO range cannot be projected either, so the row stays off the list.
+      logInvalidRow(["row"])
+    }
+  }
+  return assets
+}
+
+/** Column names only: the values of a Core-only asset never belong in a log line. */
+function invalidRowPaths(issues: readonly { path: readonly PropertyKey[] }[]): string[] {
+  return [...new Set(issues.map((issue) => String(issue.path[0] ?? "row")))]
+}
+
+function logInvalidRow(paths: string[]): void {
+  console.error("inventory_row_invalid", { paths })
+}
+
+/** A stored row the contract cannot describe must fail before a write, never after it. */
+function requireProjectableAsset(viewer: CoreSignalViewer, row: AssetRow): SignalAsset {
+  try {
+    const parsed = signalAssetSchema.safeParse(projectAssetForViewer(viewer, row))
+    if (parsed.success) return parsed.data
+  } catch {
+    // Same outcome as a failed parse: the row is not describable, so nothing may be written.
+  }
+  throw new SignalRequestError(
+    422,
+    "invalid_asset",
+    "This asset does not match the current inventory contract.",
+  )
 }
 
 export function meetingSourceUrl(slug: string): string {
@@ -306,7 +356,7 @@ export async function listSignalAssets(
     .where(core ? undefined : inArray(teamAssets.visibility, ["public", "crew"]))
     .orderBy(asc(teamAssets.kind), asc(teamAssets.name))
   return {
-    assets: rows.map((row) => projectAssetForViewer(viewer, row)),
+    assets: projectAssetsForViewer(viewer, rows),
     canEdit: core,
     untrustedContent: true,
   }
@@ -375,11 +425,20 @@ export async function verifySignalAsset(
   requireCoreEditor(viewer)
   const db = getDb()
   const now = new Date().toISOString()
+  const [existing] = await db.select().from(teamAssets).where(eq(teamAssets.slug, slug)).limit(1)
+  if (!existing) throw new SignalRequestError(404, "not_found", "Asset not found.")
+  // The response is the prospective row, so a row the contract cannot describe never gets written.
+  const asset = requireProjectableAsset(viewer, {
+    ...existing,
+    verifiedAt: now,
+    verifiedBy: viewer.handle,
+    updatedAt: now,
+  })
   const [row] = await db
     .update(teamAssets)
     .set({ verifiedAt: now, verifiedBy: viewer.handle, updatedAt: now })
     .where(eq(teamAssets.slug, slug))
-    .returning()
+    .returning({ slug: teamAssets.slug })
   if (!row) throw new SignalRequestError(404, "not_found", "Asset not found.")
-  return { asset: projectAssetForViewer(viewer, row), untrustedContent: true }
+  return { asset, untrustedContent: true }
 }
