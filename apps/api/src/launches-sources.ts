@@ -144,11 +144,42 @@ const lumaItemSchema = z.object({
     .optional(),
 })
 
+const lumaUpcomingSchema = z.object({
+  entries: z.array(z.unknown()).optional(),
+  has_more: z.boolean().optional(),
+})
+
 const lumaEnvelopeSchema = z.object({
   data: z.object({
-    featured_items: z.array(z.unknown()),
+    upcoming: lumaUpcomingSchema.nullish(),
+    featured_items: z.array(z.unknown()).nullish(),
   }),
 })
+
+const LUMA_SHAPE_ERROR =
+  "Luma response included neither data.upcoming.entries nor data.featured_items"
+const LUMA_PAGINATED_ERROR = "Luma upcoming feed is paginated (has_more=true) and incomplete"
+
+type LumaUpcoming = { entries?: unknown[]; has_more?: boolean } | null | undefined
+
+function selectLumaRawItems(
+  upcoming: LumaUpcoming,
+  featuredItems: unknown[] | null | undefined,
+): unknown[] | null {
+  const entries = upcoming?.entries
+  if (entries?.length) return entries
+  if (featuredItems?.length) return featuredItems
+  return entries ?? featuredItems ?? null
+}
+
+function lumaIssuePath(error: z.ZodError): string {
+  const segments = error.issues[0]?.path ?? []
+  const path = segments
+    .map((segment) => String(segment).replace(/[^A-Za-z0-9_-]/g, ""))
+    .filter((segment) => segment.length > 0)
+    .join(".")
+  return path.slice(0, 120)
+}
 
 export async function fetchLumaCrafterLaunches(
   fetchImpl: typeof fetch = fetch,
@@ -160,17 +191,30 @@ export async function fetchLumaCrafterLaunches(
 
   const envelope = lumaEnvelopeSchema.safeParse(fetched.data)
   if (!envelope.success) {
+    const path = lumaIssuePath(envelope.error)
     return {
       status: "schema_error",
       items: [],
       dropped: 0,
-      error: "Luma response did not include data.featured_items",
+      error: `Luma response schema error at ${path || "root"}`,
     }
+  }
+
+  if (envelope.data.data.upcoming?.has_more === true) {
+    return { status: "schema_error", items: [], dropped: 0, error: LUMA_PAGINATED_ERROR }
+  }
+
+  const rawItems = selectLumaRawItems(
+    envelope.data.data.upcoming,
+    envelope.data.data.featured_items,
+  )
+  if (rawItems === null) {
+    return { status: "schema_error", items: [], dropped: 0, error: LUMA_SHAPE_ERROR }
   }
 
   const items: LumaLaunchItem[] = []
   let dropped = 0
-  for (const rawItem of envelope.data.data.featured_items) {
+  for (const rawItem of rawItems) {
     const parsed = lumaItemSchema.safeParse(rawItem)
     if (!parsed.success) {
       dropped += 1
@@ -197,6 +241,15 @@ export async function fetchLumaCrafterLaunches(
       coverUrl: sanitizeImageUrl(event.cover_url),
       accentColor: sanitizeHexColor(cover_image?.palette?.vibrant?.[0]?.color),
     })
+  }
+
+  if (rawItems.length > 0 && items.length === 0) {
+    return {
+      status: "schema_error",
+      items: [],
+      dropped,
+      error: `Luma response contained ${rawItems.length} entries but none matched the expected event schema`,
+    }
   }
 
   return { status: "ok", items, dropped, error: null }
