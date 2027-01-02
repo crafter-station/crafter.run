@@ -23,7 +23,7 @@ import {
   canAssignSignal,
   canCancelSignal,
   hostLabel,
-  isActiveSignal,
+  isLiveSignal,
   type SignalNoteKind,
   type SignalRespond,
   scopeLabel,
@@ -92,7 +92,7 @@ export function SignalDetail({
   const canCancel = canCancelSignal(signal)
   const canAssign = canAssignSignal(signal)
   const canAnnotate =
-    signal.ask === "confirm" && signal.viewerState.isInAudience && isActiveSignal(signal) && !answer
+    signal.ask === "confirm" && signal.viewerState.isInAudience && isLiveSignal(signal) && !answer
   const late = deadline.tone === "late"
   const target = targetName(signal, members, copy, viewerHandle)
   const scope = scopeLabel(signal, copy)

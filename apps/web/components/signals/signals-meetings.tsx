@@ -30,7 +30,7 @@ import {
   SectionToolbar,
 } from "@/components/signals/section-parts"
 import { SignalSheet } from "@/components/signals/signal-sheet"
-import { isActiveSignal, signalAccent } from "@/components/signals/signal-state"
+import { isLiveSignal, signalAccent } from "@/components/signals/signal-state"
 import { SignalsApiError, SignalsSessionError } from "@/components/signals/signals-api"
 import {
   type SectionHandle,
@@ -520,7 +520,7 @@ function RelatedSignals({
   now: Date
   onOpen: (id: string) => void
 }) {
-  const sorted = [...signals].sort((a, b) => Number(isActiveSignal(b)) - Number(isActiveSignal(a)))
+  const sorted = [...signals].sort((a, b) => Number(isLiveSignal(b)) - Number(isLiveSignal(a)))
   return (
     <section className="sig-related" aria-label={copy.hub.meetings.related}>
       <h3>
@@ -528,7 +528,7 @@ function RelatedSignals({
       </h3>
       <ul>
         {sorted.map((signal) => {
-          const live = isActiveSignal(signal)
+          const live = isLiveSignal(signal)
           const late =
             live && signal.dueAt !== null && new Date(signal.dueAt).getTime() < now.getTime()
           return (
