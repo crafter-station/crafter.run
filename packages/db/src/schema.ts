@@ -1266,3 +1266,203 @@ export const launchSettings = pgTable(
     check("launch_settings_version_check", sql`${table.version} >= 1`),
   ],
 )
+
+/** Singleton serializer row for atomic Treasury balance, vote and settlement transitions over neon-http. */
+export const treasuryLedgerState = pgTable(
+  "treasury_ledger_state",
+  {
+    id: integer("id").primaryKey().default(1),
+    version: integer("version").default(1).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check("treasury_ledger_state_singleton_check", sql`${table.id} = 1`),
+    check("treasury_ledger_state_version_check", sql`${table.version} >= 1`),
+  ],
+)
+
+/** Resource requests against the shared Crafter Commons Treasury, decided by contribution-weighted Core votes. */
+export const treasuryRequests = pgTable(
+  "treasury_requests",
+  {
+    id: text("id").primaryKey(),
+    requesterHandle: text("requester_handle")
+      .notNull()
+      .references(() => teamMemberships.handle, { onDelete: "restrict" }),
+    title: text("title").notNull(),
+    purpose: text("purpose").notNull(),
+    category: text("category").default("infra").notNull(),
+    amountUsdCents: integer("amount_usd_cents").notNull(),
+    evidenceUrl: text("evidence_url"),
+    status: text("status").default("open").notNull(),
+    signalId: text("signal_id").references(() => signals.id, { onDelete: "set null" }),
+    totalWeightSnapshotUsdCents: integer("total_weight_snapshot_usd_cents").default(0).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true, mode: "string" }),
+    disbursedAt: timestamp("disbursed_at", { withTimezone: true, mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("treasury_requests_status_created_idx").on(table.status, table.createdAt),
+    check("treasury_requests_id_check", sql`${table.id} ~ '^treq_[a-z0-9]{6,24}$'`),
+    check(
+      "treasury_requests_title_check",
+      sql`char_length(trim(${table.title})) between 3 and 140`,
+    ),
+    check(
+      "treasury_requests_purpose_check",
+      sql`char_length(trim(${table.purpose})) between 10 and 1000`,
+    ),
+    check(
+      "treasury_requests_category_check",
+      sql`${table.category} in ('infra', 'ai_credits', 'event', 'domain', 'software', 'other')`,
+    ),
+    check("treasury_requests_amount_check", sql`${table.amountUsdCents} between 100 and 100000000`),
+    check(
+      "treasury_requests_evidence_check",
+      sql`${table.evidenceUrl} is null or (${table.evidenceUrl} ~ '^https://' and char_length(${table.evidenceUrl}) <= 500)`,
+    ),
+    check(
+      "treasury_requests_status_check",
+      sql`${table.status} in ('open', 'approved', 'rejected', 'disbursed', 'cancelled')`,
+    ),
+    check("treasury_requests_weight_check", sql`${table.totalWeightSnapshotUsdCents} >= 0`),
+  ],
+)
+
+/** Frozen active Core electorate and per-member voting weight captured atomically when a request opens. */
+export const treasuryRequestElectorate = pgTable(
+  "treasury_request_electorate",
+  {
+    requestId: text("request_id")
+      .notNull()
+      .references(() => treasuryRequests.id, { onDelete: "cascade" }),
+    memberHandle: text("member_handle")
+      .notNull()
+      .references(() => teamMemberships.handle, { onDelete: "restrict" }),
+    weightUsdCents: integer("weight_usd_cents").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "treasury_request_electorate_pk",
+      columns: [table.requestId, table.memberHandle],
+    }),
+    check("treasury_request_electorate_weight_check", sql`${table.weightUsdCents} > 0`),
+  ],
+)
+
+/** Append-only provenance ledger for the shared Crafter Commons Treasury (never personal creator payouts). */
+export const treasuryEntries = pgTable(
+  "treasury_entries",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    status: text("status").default("settled").notNull(),
+    amountUsdCents: integer("amount_usd_cents").notNull(),
+    initiativeNetUsdCents: integer("initiative_net_usd_cents").default(0).notNull(),
+    initiative: text("initiative").notNull(),
+    rule: text("rule").notNull(),
+    source: text("source").default("manual").notNull(),
+    note: text("note"),
+    evidenceRef: text("evidence_ref"),
+    idempotencyKey: text("idempotency_key"),
+    requestHash: text("request_hash"),
+    requestId: text("request_id").references(() => treasuryRequests.id, { onDelete: "restrict" }),
+    recordedBy: text("recorded_by")
+      .notNull()
+      .references(() => teamMemberships.handle, { onDelete: "restrict" }),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    settledAt: timestamp("settled_at", { withTimezone: true, mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("treasury_entries_occurred_idx").on(table.occurredAt),
+    uniqueIndex("treasury_entries_request_idx")
+      .on(table.requestId)
+      .where(sql`${table.requestId} is not null`),
+    uniqueIndex("treasury_entries_idempotency_idx")
+      .on(table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null`),
+    check("treasury_entries_id_check", sql`${table.id} ~ '^tre_[a-z0-9]{6,24}$'`),
+    check("treasury_entries_kind_check", sql`${table.kind} in ('inflow', 'outflow', 'adjustment')`),
+    check("treasury_entries_status_check", sql`${table.status} in ('settled', 'pending')`),
+    check(
+      "treasury_entries_amount_check",
+      sql`(${table.kind} = 'inflow' and ${table.amountUsdCents} > 0) or (${table.kind} = 'outflow' and ${table.amountUsdCents} < 0) or (${table.kind} = 'adjustment' and ${table.amountUsdCents} <> 0)`,
+    ),
+    check("treasury_entries_net_check", sql`${table.initiativeNetUsdCents} >= 0`),
+    check(
+      "treasury_entries_initiative_check",
+      sql`${table.initiative} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${table.initiative}) between 2 and 80`,
+    ),
+    check(
+      "treasury_entries_rule_check",
+      sql`${table.rule} in ('individual_90_10', 'bundle_80_20', 'sponsorship', 'voluntary', 'approved_request', 'expense', 'correction')`,
+    ),
+    check(
+      "treasury_entries_source_check",
+      sql`${table.source} in ('stripe', 'yape', 'mercury', 'sponsorship', 'manual')`,
+    ),
+    check("treasury_entries_note_check", sql`coalesce(char_length(${table.note}), 0) <= 500`),
+    check(
+      "treasury_entries_evidence_ref_check",
+      sql`coalesce(char_length(${table.evidenceRef}), 0) <= 500`,
+    ),
+    check(
+      "treasury_entries_idempotency_check",
+      sql`${table.idempotencyKey} is null or char_length(${table.idempotencyKey}) between 1 and 128`,
+    ),
+  ],
+)
+
+/** Per-member provenance attribution for each Treasury inflow or reversal adjustment. */
+export const treasuryEntryCredits = pgTable(
+  "treasury_entry_credits",
+  {
+    entryId: text("entry_id")
+      .notNull()
+      .references(() => treasuryEntries.id, { onDelete: "cascade" }),
+    memberHandle: text("member_handle")
+      .notNull()
+      .references(() => teamMemberships.handle, { onDelete: "restrict" }),
+    amountUsdCents: integer("amount_usd_cents").notNull(),
+    initiativeNetUsdCents: integer("initiative_net_usd_cents").default(0).notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "treasury_entry_credits_pk", columns: [table.entryId, table.memberHandle] }),
+    index("treasury_entry_credits_member_idx").on(table.memberHandle),
+  ],
+)
+
+/** Contribution-weighted votes on open Treasury resource requests. */
+export const treasuryVotes = pgTable(
+  "treasury_votes",
+  {
+    requestId: text("request_id")
+      .notNull()
+      .references(() => treasuryRequests.id, { onDelete: "cascade" }),
+    memberHandle: text("member_handle")
+      .notNull()
+      .references(() => teamMemberships.handle, { onDelete: "restrict" }),
+    vote: text("vote").notNull(),
+    weightUsdCents: integer("weight_usd_cents").notNull(),
+    note: text("note"),
+    votedAt: timestamp("voted_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "treasury_votes_pk", columns: [table.requestId, table.memberHandle] }),
+    check("treasury_votes_vote_check", sql`${table.vote} in ('approve', 'reject')`),
+    check("treasury_votes_weight_check", sql`${table.weightUsdCents} > 0`),
+    check("treasury_votes_note_check", sql`coalesce(char_length(${table.note}), 0) <= 500`),
+  ],
+)
