@@ -911,6 +911,47 @@ describe("signal attachment service flows", () => {
     expect(state.attachments[0]?.previewTruncated).toBe(false)
     expect(state.attachments[0]?.blobDeletedAt).toBe(now.toISOString())
     expect(calls.map((c) => c.method)).toEqual(["del"])
+
+    // Client upload deleted while its upload token window (expiresAt) is still live keeps blobDeletedAt null
+    const liveClientState: FakeState = {
+      signals: [signalRow],
+      members,
+      attachments: [
+        {
+          id: "sat_clientlive123456",
+          signalId: signalRow.id,
+          uploaderId: "u_railly",
+          status: "ready",
+          uploadMode: "client",
+          context: "attach",
+          via: "web",
+          pathname: buildAttachmentPathname(signalRow.id, "sat_clientlive123456", "big.zip"),
+          blobUrl: "https://sigpriv12345.private.blob.vercel-storage.com/signals/x",
+          originalName: "big.zip",
+          mimeType: "application/zip",
+          storedContentType: "application/zip",
+          kind: "archive",
+          sizeBytes: 100,
+          sha256: sha(PNG_BYTES),
+          inlineSafe: false,
+          previewText: null,
+          previewTruncated: false,
+          expiresAt: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+          completedAt: now.toISOString(),
+          createdAt: now.toISOString(),
+        },
+      ],
+    }
+    const liveClientDb = makeFakeDb(liveClientState)
+    const liveBlob = makeFakeBlob()
+    await deleteSignalAttachment(raillyViewer, signalRow.id, "sat_clientlive123456", {
+      db: liveClientDb,
+      blob: liveBlob.deps,
+      env: ENV_ISOLATED,
+      now: () => now,
+    })
+    expect(liveClientState.attachments[0]?.status).toBe("deleted")
+    expect(liveClientState.attachments[0]?.blobDeletedAt).toBeNull()
   })
 
   test("cron sweep respects dryRun and deletes uncleaned blobs", async () => {

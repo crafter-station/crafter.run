@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react"
 
+import { SignalsSessionError } from "@/components/signals/signals-api"
 import type { SignalsCopy } from "@/lib/signals-copy"
 
 const MAX_THUMBNAIL_CONCURRENCY = 3
@@ -218,6 +219,7 @@ export function SignalAttachmentsSection({
         await onUpload(signalId, file, "attach", { idempotencyKey: crypto.randomUUID() })
         count += 1
       } catch (cause) {
+        if (cause instanceof SignalsSessionError) break
         setError(cause instanceof Error ? cause.message : t.failed(file.name))
       }
     }

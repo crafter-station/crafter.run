@@ -168,15 +168,13 @@ export function isSensitiveLocalPath(fullPath: string, homeDir: string = homedir
   )
 }
 
+/** Keyed by (signalId, fileSha256, fileName) so retrying via `crafter signals attach` resumes seamlessly. */
 export function attachmentIdempotencyKey(
   signalId: string,
-  context: SignalAttachmentContext,
   fileSha256: string,
   fileName: string,
 ): string {
-  const digest = createHash("sha256")
-    .update(`${signalId}|${context}|${fileSha256}|${fileName}`)
-    .digest("hex")
+  const digest = createHash("sha256").update(`${signalId}|${fileSha256}|${fileName}`).digest("hex")
   return `crafter-signals-att-${digest}`
 }
 
@@ -206,15 +204,16 @@ function readBoundedFromFd(fd: number, maxBytes: number): Uint8Array {
 }
 
 /**
- * Opens the target once with O_NOFOLLOW, checks canonical sensitive roots, verifies regular file
- * & bounded size via fstat, and hashes the exact bytes that will be uploaded (no TOCTOU window).
+ * Opens the target once with O_NOFOLLOW | O_NONBLOCK (preventing FIFO hangs), binds the
+ * canonical sensitive-path check to the opened inode via dev/ino, and hashes the exact bytes uploaded.
  */
 export async function prepareLocalAttachment(
   rawPath: string,
   options: { allowSensitive?: boolean; homeDir?: string } = {},
 ): Promise<PreparedLocalFile> {
   const fullPath = resolve(rawPath)
-  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0)
+  const openFlags =
+    fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0)
   let fd: number
   try {
     fd = openSync(fullPath, openFlags)
@@ -233,7 +232,17 @@ export async function prepareLocalAttachment(
     if (!stats.isFile()) {
       throw new Error(`Not a regular file (symlinks and directories are refused): ${fullPath}`)
     }
-    if (!options.allowSensitive && isSensitiveLocalPath(fullPath, options.homeDir)) {
+    const resolvedPath = canonicalPath(fullPath)
+    let resolvedStats: ReturnType<typeof lstatSync>
+    try {
+      resolvedStats = lstatSync(resolvedPath)
+    } catch (error) {
+      throw new Error(`File changed while opening: ${fullPath}`, { cause: error })
+    }
+    if (resolvedStats.dev !== stats.dev || resolvedStats.ino !== stats.ino) {
+      throw new Error(`File changed while opening: ${fullPath}`)
+    }
+    if (!options.allowSensitive && isSensitiveLocalPath(resolvedPath, options.homeDir)) {
       throw new Error(
         `Refusing sensitive file "${basename(fullPath)}". Pass --allow-sensitive only if you explicitly intend to share it.`,
       )
@@ -297,12 +306,7 @@ export async function uploadLocalAttachments(
   for (const rawPath of rawPaths) {
     try {
       const prepared = await prepareLocalAttachment(rawPath, options)
-      const idemKey = attachmentIdempotencyKey(
-        signalId,
-        context,
-        prepared.sha256,
-        prepared.fileName,
-      )
+      const idemKey = attachmentIdempotencyKey(signalId, prepared.sha256, prepared.fileName)
       if (prepared.sizeBytes <= SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES) {
         const form = new FormData()
         form.append(
@@ -466,6 +470,20 @@ export async function pullSignalAttachments(
             return ext
           })()
 
+    const assertUnchangedDest = () => {
+      const currentDest = assertRealDirectory(dest)
+      const destStatNow = lstatSync(currentDest)
+      if (
+        currentDest !== dest ||
+        destStatNow.dev !== destStatBefore.dev ||
+        destStatNow.ino !== destStatBefore.ino
+      ) {
+        throw new Error(`Destination directory changed during download: ${dest}`)
+      }
+    }
+
+    // Revalidate destination directory identity before creating any staging file.
+    assertUnchangedDest()
     const partPath = `${finalPath}.${att.id}.part`
     const fd = openSync(partPath, "wx", 0o600)
     const hash = createHash("sha256")
@@ -501,16 +519,8 @@ export async function pullSignalAttachments(
         )
       }
 
-      // Revalidate destination directory identity right before commit.
-      const currentDest = assertRealDirectory(dest)
-      const destStatNow = lstatSync(currentDest)
-      if (
-        currentDest !== dest ||
-        destStatNow.dev !== destStatBefore.dev ||
-        destStatNow.ino !== destStatBefore.ino
-      ) {
-        throw new Error(`Destination directory changed during download: ${dest}`)
-      }
+      // Revalidate destination directory identity again right before atomic publish.
+      assertUnchangedDest()
 
       if (options.force) {
         if (existsSync(finalPath) && lstatSync(finalPath).isSymbolicLink()) {

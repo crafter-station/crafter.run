@@ -303,8 +303,8 @@ function isBlobNotFound(error: unknown): boolean {
 }
 
 /**
- * Atomic single-statement receipt union + non-increasing purge deadline update in Postgres.
- * Avoids lost updates when multiple recipients download concurrently.
+ * Atomic single-row UPDATE in Postgres (no CTE snapshot) so concurrent downloads serialize on the
+ * row lock, union receipts without lost updates, and shorten purge_after monotonically.
  */
 export function recordAttachmentDownloadStatement(params: {
   id: string
@@ -315,26 +315,22 @@ export function recordAttachmentDownloadStatement(params: {
   const downloaderJson = JSON.stringify([params.downloaderId])
   const expectedJson = JSON.stringify([...params.expectedRecipients])
   return sql`
-    with next_state as (
-      select
-        case
+    update ${signalAttachments}
+    set
+      downloaded_by_ids = case
+        when ${signalAttachments.downloadedByIds} @> ${downloaderJson}::jsonb
+          then ${signalAttachments.downloadedByIds}
+        else ${signalAttachments.downloadedByIds} || ${downloaderJson}::jsonb
+      end,
+      purge_after = case
+        when (case
           when ${signalAttachments.downloadedByIds} @> ${downloaderJson}::jsonb
             then ${signalAttachments.downloadedByIds}
           else ${signalAttachments.downloadedByIds} || ${downloaderJson}::jsonb
-        end as next_ids
-      from ${signalAttachments}
-      where ${signalAttachments.id} = ${params.id}
-        and ${signalAttachments.status} = 'ready'
-    )
-    update ${signalAttachments}
-    set
-      downloaded_by_ids = next_state.next_ids,
-      purge_after = case
-        when next_state.next_ids @> ${expectedJson}::jsonb
+        end) @> ${expectedJson}::jsonb
           then least(coalesce(${signalAttachments.purgeAfter}, ${params.graceIso}::timestamptz), ${params.graceIso}::timestamptz)
         else ${signalAttachments.purgeAfter}
       end
-    from next_state
     where ${signalAttachments.id} = ${params.id}
       and ${signalAttachments.status} = 'ready'
     returning ${signalAttachments.downloadedByIds} as downloaded_by_ids, ${signalAttachments.purgeAfter} as purge_after
@@ -1121,7 +1117,9 @@ export async function deleteSignalAttachment(
   if (!row) throw notFoundError()
 
   const nowIso = now.toISOString()
-  let claimed: { id: string; status: string; pathname: string; expiresAt: string } | undefined
+  let claimed:
+    | { id: string; status: string; uploadMode: string; pathname: string; expiresAt: string }
+    | undefined
 
   if (row.status === "ready") {
     const [updated] = await db
@@ -1138,6 +1136,7 @@ export async function deleteSignalAttachment(
       .returning({
         id: signalAttachments.id,
         status: signalAttachments.status,
+        uploadMode: signalAttachments.uploadMode,
         pathname: signalAttachments.pathname,
         expiresAt: signalAttachments.expiresAt,
       })
@@ -1155,6 +1154,7 @@ export async function deleteSignalAttachment(
       .returning({
         id: signalAttachments.id,
         status: signalAttachments.status,
+        uploadMode: signalAttachments.uploadMode,
         pathname: signalAttachments.pathname,
         expiresAt: signalAttachments.expiresAt,
       })
@@ -1176,6 +1176,7 @@ export async function deleteSignalAttachment(
         .returning({
           id: signalAttachments.id,
           status: signalAttachments.status,
+          uploadMode: signalAttachments.uploadMode,
           pathname: signalAttachments.pathname,
           expiresAt: signalAttachments.expiresAt,
         })
@@ -1187,9 +1188,12 @@ export async function deleteSignalAttachment(
 
   if (tokenCheck.ok) {
     const deleted = await bestEffortDeleteBlob(blob, claimed.pathname, tokenCheck.token)
-    const tokenNoLongerLive =
-      claimed.status === "deleted" || new Date(claimed.expiresAt).getTime() <= now.getTime()
-    if (deleted && tokenNoLongerLive) {
+    // A client upload token may still be valid until expiresAt even after ready -> deleted;
+    // only stamp blobDeletedAt once no client token can write to this pathname again.
+    const writeWindowClosed =
+      (claimed.uploadMode === "direct" && claimed.status === "deleted") ||
+      new Date(claimed.expiresAt).getTime() <= now.getTime()
+    if (deleted && writeWindowClosed) {
       await db
         .update(signalAttachments)
         .set({ blobDeletedAt: nowIso })
@@ -1204,7 +1208,7 @@ export async function deleteSignalAttachment(
  * Cron sweep with claim-before-delete:
  * - Fails pending rows past expiresAt + 5m, clears previewText, and removes blobs.
  * - Expires ready rows past purgeAfter (7d default or 15m post-download), clears previewText, and removes blobs.
- * - Retries Blob deletion on terminal rows whose upload token can no longer write.
+ * - Retries Blob deletion on terminal rows once their upload write window is closed.
  */
 export async function sweepSignalAttachments(
   db: Database,
@@ -1250,7 +1254,7 @@ export async function sweepSignalAttachments(
           inArray(signalAttachments.status, ["failed", "deleted", "expired"]),
           isNull(signalAttachments.blobDeletedAt),
           or(
-            ne(signalAttachments.status, "failed"),
+            and(eq(signalAttachments.uploadMode, "direct"), ne(signalAttachments.status, "failed")),
             lt(signalAttachments.expiresAt, pendingCutoff),
           ),
         ),
@@ -1286,7 +1290,9 @@ export async function sweepSignalAttachments(
       .returning({ id: signalAttachments.id })
     if (!claimed) continue
     const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
-    if (deleted) {
+    const writeWindowClosed =
+      row.uploadMode === "direct" || new Date(row.expiresAt).getTime() <= now.getTime()
+    if (deleted && writeWindowClosed) {
       await db
         .update(signalAttachments)
         .set({ blobDeletedAt: nowIso })

@@ -1042,6 +1042,9 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                 abortSignal: controller.signal,
                 onUploadProgress: (progress) => options?.onProgress?.(progress.percentage),
               })
+            } catch (cause) {
+              assertSameSession()
+              throw cause
             } finally {
               uploadAbortsRef.current.delete(controller)
             }
