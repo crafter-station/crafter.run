@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { SIGNAL_ATTACHMENT_MAX_PER_SIGNAL, signalAttachmentSchema } from "./signal-attachments"
 
 export const SIGNAL_SCOPES = ["core", "crew:hack0", "crew:research"] as const
 export const SIGNAL_ASKS = ["do", "confirm", "object", "update"] as const
@@ -150,6 +151,7 @@ export const signalSummarySchema = z.object({
   resolutionNote: z.string().max(1000).nullable(),
   version: z.number().int().positive(),
   counts: signalResponseCountsSchema,
+  attachmentCount: z.number().int().nonnegative().default(0),
   viewerState: signalViewerStateSchema,
   waUrl: z.string().url().nullable(),
   createdAt: z.string().datetime(),
@@ -183,6 +185,7 @@ export const signalDetailResponseSchema = z.object({
   signal: signalSummarySchema,
   events: z.array(signalEventSchema),
   participants: z.array(signalParticipantEntrySchema),
+  attachments: z.array(signalAttachmentSchema).max(SIGNAL_ATTACHMENT_MAX_PER_SIGNAL).default([]),
   untrustedContent: z.literal(true),
 })
 
@@ -331,6 +334,7 @@ export const signalCronDispatchResponseSchema = z.object({
   authorAlertsSent: z.number().int().nonnegative(),
   pushDelivered: z.number().int().nonnegative(),
   pushRemoved: z.number().int().nonnegative(),
+  attachmentsSwept: z.number().int().nonnegative().default(0),
 })
 
 export const SIGNAL_ASSET_KINDS = ["tool", "account", "social"] as const

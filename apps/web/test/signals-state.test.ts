@@ -45,6 +45,7 @@ function signal(
     resolutionNote: null,
     version: 1,
     counts: { total: 10, confirmed: 6, passed: 1, objected: 0, seen: 8, pending: 3 },
+    attachmentCount: 0,
     waUrl: null,
     createdAt: later(-1),
     updatedAt: later(-1),

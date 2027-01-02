@@ -11,6 +11,7 @@ import {
   launches,
   members,
   rateLimits,
+  signalAttachments,
   signalEvents,
   signalNotificationLog,
   signalPushSubscriptions,
@@ -138,6 +139,47 @@ test("Crafter Signals tables enforce scope, ask, status, and cascade constraints
   expect(eventConfig.indexes.map((i) => i.config.name)).toContain("signal_events_seen_unique_idx")
   expect(eventConfig.checks.map((c) => c.name)).toEqual(
     expect.arrayContaining(["signal_events_kind_check", "signal_events_via_check"]),
+  )
+
+  const attachmentConfig = getTableConfig(signalAttachments)
+  expect(attachmentConfig.foreignKeys.map((fk) => fk.getName())).toEqual(
+    expect.arrayContaining([
+      "signal_attachments_signal_fk",
+      "signal_attachments_uploader_fk",
+      "signal_attachments_deleted_by_fk",
+    ]),
+  )
+  expect(attachmentConfig.foreignKeys.every((fk) => fk.onDelete === "restrict")).toBe(true)
+  expect(attachmentConfig.indexes.map((i) => i.config.name)).toEqual(
+    expect.arrayContaining([
+      "signal_attachments_pathname_idx",
+      "signal_attachments_signal_live_idx",
+      "signal_attachments_idempotency_idx",
+      "signal_attachments_uploader_created_idx",
+      "signal_attachments_pending_expiry_idx",
+      "signal_attachments_blob_cleanup_idx",
+    ]),
+  )
+  expect(attachmentConfig.checks.map((c) => c.name)).toEqual(
+    expect.arrayContaining([
+      "signal_attachments_id_check",
+      "signal_attachments_status_check",
+      "signal_attachments_upload_mode_check",
+      "signal_attachments_context_check",
+      "signal_attachments_via_check",
+      "signal_attachments_kind_check",
+      "signal_attachments_size_check",
+      "signal_attachments_name_check",
+      "signal_attachments_pathname_check",
+      "signal_attachments_sha256_check",
+      "signal_attachments_mime_check",
+      "signal_attachments_blob_url_check",
+      "signal_attachments_ready_check",
+      "signal_attachments_deleted_check",
+      "signal_attachments_inline_check",
+      "signal_attachments_preview_check",
+      "signal_attachments_idempotency_check",
+    ]),
   )
 })
 

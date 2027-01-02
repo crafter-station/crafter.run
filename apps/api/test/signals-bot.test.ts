@@ -313,6 +313,7 @@ describe("bot http surface", () => {
       signal: summary,
       events: [],
       participants: [],
+      attachments: [],
       untrustedContent: true,
     })
     const create = spyOn(store, "createSignal").mockResolvedValue({ signal: summary, waUrl: null })

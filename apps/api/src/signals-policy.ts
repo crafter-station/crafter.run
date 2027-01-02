@@ -43,6 +43,7 @@ export type PolicySignal = {
   status: SignalStatus
   resolutionNote: string | null
   version: number
+  attachmentCount?: number
   createdAt: string
   updatedAt: string
 }
@@ -371,6 +372,7 @@ export function projectSignalSummary(
     resolutionNote: signal.resolutionNote,
     version: signal.version,
     counts: responseCounts(signal, events),
+    attachmentCount: isSignalsBot(id) ? 0 : (signal.attachmentCount ?? 0),
     viewerState: {
       seen: events.some((event) => event.actorId === id && event.kind === "seen"),
       myResponse:
