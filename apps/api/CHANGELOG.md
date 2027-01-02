@@ -4,6 +4,12 @@ Contract changes in `api.crafter.run` that affect other projects. Newest first. 
 
 ## 2027-01-01
 
+### Overdue Signals stay in the inbox
+
+`GET /v1/signals/inbox` keeps an overdue signal with the person who still owes an answer. A past-due direct `do` stays in the assignee's `teToca`. A past-due `confirm` stays in `teToca` for anyone who has not answered. Unclaimed group `do` and a lapsed lease stay in `abiertos`. `cerradas` still lists only `done`, `declined`, `cancelled` and `fixed`. Authors still see the same overdue work in `esperando`.
+
+Action needed: none for existing clients. Inbox UIs should keep treating `expired` as live work.
+
 ### Weekly launches email
 
 `/v1/signals/mail` manages the weekly opt-in email about upcoming launches. Only authorized Core senders can use it. Other members get `404` on reads and `403` on writes.
