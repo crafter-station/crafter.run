@@ -85,9 +85,13 @@ export function readSignalsRoute(read: (key: string) => string | null | undefine
   }
 }
 
-/** What the team searches and opens in Signals is its own business, so analytics gets the bare page. */
+/**
+ * What the team searches and opens in Signals is its own business, so analytics gets the bare page,
+ * and so does the sign-in that carries the way back.
+ */
 export function bareSignalsEvent<T extends { url: string }>(event: T): T {
-  return /\/signals\/?[?#]/.test(event.url) ? { ...event, url: event.url.split(/[?#]/)[0] } : event
+  const [page] = event.url.split(/[?#]/)
+  return /\/(?:signals|sign-(?:in|up)(?:\/.*)?)\/?$/.test(page) ? { ...event, url: page } : event
 }
 
 /** The one address of a place in the app. Defaults stay out, so the inbox is as bare as it was. */

@@ -1,6 +1,14 @@
 "use client"
 
-import { type ReactNode, type Ref, useImperativeHandle, useMemo, useRef, useState } from "react"
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type {
   SignalAsset,
   SignalAssetResponse,
@@ -93,6 +101,10 @@ export function SignalsInventory({
   const unverified = assets?.filter((asset) => !asset.verifiedAt).length ?? 0
   // Its button leaves with the last unverified asset, and so does the filter.
   const onlyUnverified = filters.unverified && unverified > 0
+  const staleFilter = Boolean(assets) && filters.unverified && unverified === 0
+  useEffect(() => {
+    if (staleFilter) onFilters({ unverified: false })
+  }, [onFilters, staleFilter])
   const items = useMemo(
     () =>
       (assets ?? []).filter(

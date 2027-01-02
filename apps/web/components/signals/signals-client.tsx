@@ -434,48 +434,6 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     setWelcomeHidden(isOnboardingDone())
   }, [])
 
-  /**
-   * Refreshing or sharing the address opens the same list, with its filters, and the same row.
-   * It waits for a pause, because Safari refuses an address rewritten on every keystroke.
-   */
-  useEffect(() => {
-    if (view !== "ready") return
-    const timer = window.setTimeout(() => {
-      const linked = addressSignal()
-      // A link that just arrived has not been opened yet, so it is not ours to replace.
-      if (linked && linked !== focusHandled.current) return
-      const opened = split || sheetOpen ? readingId : null
-      const signal = section === "signals" ? (opened ?? revealing.current) : null
-      const next = signalsHref(locale, {
-        ...(section === "signals" ? { tab, q: query } : hubFilters[section]),
-        section,
-        signal,
-        launch: launchSlug,
-        meeting: meetingSlug,
-        asset: assetSlug,
-      })
-      focusHandled.current = signal
-      if (`${window.location.pathname}${window.location.search}` !== next)
-        window.history.replaceState(null, "", next)
-    }, ADDRESS_SETTLE_MS)
-    return () => window.clearTimeout(timer)
-  }, [
-    assetSlug,
-    focusError,
-    focusParam,
-    hubFilters,
-    launchSlug,
-    locale,
-    meetingSlug,
-    query,
-    readingId,
-    section,
-    sheetOpen,
-    split,
-    tab,
-    view,
-  ])
-
   useEffect(() => {
     if (view !== "ready") return
     void registerSignalsServiceWorker()
@@ -642,6 +600,52 @@ export function SignalsClient({ locale }: { locale: Locale }) {
     return () => window.clearTimeout(timer)
   }, [activeId, activeVersion, details, detailErrors, detailLoading, loadDetail])
 
+  /**
+   * Refreshing or sharing the address opens the same list, with its filters, and the same row.
+   * It waits for a pause, because Safari refuses an address rewritten on every keystroke.
+   */
+  useEffect(() => {
+    if (view !== "ready") return
+    const timer = window.setTimeout(() => {
+      const linked = addressSignal()
+      // A link that just arrived has not been opened yet, so it is not ours to replace.
+      if (linked && linked !== focusHandled.current) return
+      // A search can hide the row someone opened, and then it is not on screen to share.
+      const opened = readingId === activeId ? readingId : null
+      const signal = section === "signals" ? (opened ?? revealing.current) : null
+      const next = signalsHref(locale, {
+        ...(section === "signals" ? { tab, q: query } : hubFilters[section]),
+        section,
+        signal,
+        launch: launchSlug,
+        meeting: meetingSlug,
+        asset: assetSlug,
+      })
+      try {
+        if (`${window.location.pathname}${window.location.search}` !== next)
+          window.history.replaceState(null, "", next)
+        focusHandled.current = signal
+      } catch {
+        // Too many changes for Safari: the address stays behind until the next one.
+      }
+    }, ADDRESS_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [
+    activeId,
+    assetSlug,
+    focusError,
+    focusParam,
+    hubFilters,
+    launchSlug,
+    locale,
+    meetingSlug,
+    query,
+    readingId,
+    section,
+    tab,
+    view,
+  ])
+
   /** Leaving the signal, the tab or the sheet before the dwell is over cancels the mark. */
   useEffect(() => {
     if (!readingId || readingId !== activeId) return
@@ -698,11 +702,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
       } catch (cause) {
         if (cause instanceof SignalsSessionError || revealing.current !== id) return
         const status = cause instanceof SignalsApiError ? cause.status : 0
-        setFocusError(
-          status === 403 || status === 404
-            ? copy.common.focusMissing
-            : copy.common.focusUnavailable,
-        )
+        const missing = status === 403 || status === 404
+        // A signal that is gone leaves the address; one that failed to load stays for a refresh.
+        if (missing) revealing.current = null
+        setFocusError(missing ? copy.common.focusMissing : copy.common.focusUnavailable)
       }
     },
     [buckets, call, changeTab, copy, openSignal],
@@ -1345,7 +1348,10 @@ export function SignalsClient({ locale }: { locale: Locale }) {
                 <button
                   type="button"
                   className="sig-icon-button"
-                  onClick={() => setFocusError(null)}
+                  onClick={() => {
+                    revealing.current = null
+                    setFocusError(null)
+                  }}
                   aria-label={copy.common.close}
                 >
                   <X size={16} aria-hidden="true" />
@@ -1538,7 +1544,7 @@ export function SignalsClient({ locale }: { locale: Locale }) {
 
           <div className="sig-workspace" data-layout={showList ? "split" : "single"}>
             <section className="sig-stream">
-              <div className="sig-toolbar" data-searching={searchOpen || undefined}>
+              <div className="sig-toolbar" data-searching={(searchable && searchOpen) || undefined}>
                 <h2 className="sig-list-title">
                   {copy.tabLabels[tab]}
                   <span className="sig-num">{counts[tab]}</span>

@@ -166,6 +166,10 @@ describe("signals routes", () => {
     expect(sent("https://crafter.run/es/signals?q=sueldo&signal=sig_abc123")).toBe(
       "https://crafter.run/es/signals",
     )
+    for (const page of ["sign-in", "sign-in/factor-one", "sign-up"])
+      expect(sent(`https://crafter.run/es/${page}?redirect_url=%2Fes%2Fsignals%3Fq%3Dsueldo`)).toBe(
+        `https://crafter.run/es/${page}`,
+      )
     expect(sent("https://crafter.run/es/launches?ref=muelle")).toBe(
       "https://crafter.run/es/launches?ref=muelle",
     )
