@@ -5,6 +5,7 @@ export const feedbackSections = [
   "signals",
   "meetings",
   "inventory",
+  "treasury",
   "onboarding",
   "settings",
 ] as const

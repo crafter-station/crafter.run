@@ -129,6 +129,7 @@ describe("signals routes", () => {
       "?signal=sig_abc123",
       "?section=meetings&meeting=core-1",
       "?section=inventory&asset=figma",
+      "?section=treasury",
     ])
       expect(signalsHref("es", read(query))).toBe(`/es/signals${query}`)
     expect(signalsHref("es", read("section=meetings&meeting=https://evil.example"))).toBe(

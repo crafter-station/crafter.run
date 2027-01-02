@@ -71,6 +71,7 @@ const es = {
     launches: "Lanzamientos",
     meetings: "Reuniones",
     inventory: "Inventario",
+    treasury: "Tesorería",
   },
   account: {
     roleCore: "Core",
@@ -461,6 +462,7 @@ const en: typeof es = {
     launches: "Launches",
     meetings: "Meetings",
     inventory: "Inventory",
+    treasury: "Treasury",
   },
   account: {
     roleCore: "Core",
@@ -828,6 +830,7 @@ const pt: typeof es = {
     launches: "Lançamentos",
     meetings: "Reuniões",
     inventory: "Inventário",
+    treasury: "Tesouraria",
   },
   account: {
     roleCore: "Core",
@@ -1196,6 +1199,7 @@ const zh: typeof es = {
     launches: "发布",
     meetings: "会议",
     inventory: "资产",
+    treasury: "金库",
   },
   account: {
     roleCore: "Core",
@@ -1561,6 +1565,7 @@ const ja: typeof es = {
     launches: "ローンチ",
     meetings: "ミーティング",
     inventory: "備品",
+    treasury: "財務",
   },
   account: {
     roleCore: "Core",

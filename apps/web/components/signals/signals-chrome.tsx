@@ -9,6 +9,7 @@ import {
   HandHelping,
   Hourglass,
   Inbox,
+  Landmark,
   type LucideIcon,
   Megaphone,
   Moon,
@@ -42,6 +43,7 @@ const sectionIcons: Record<HubSection, LucideIcon> = {
   launches: Rocket,
   meetings: CalendarDays,
   inventory: Boxes,
+  treasury: Landmark,
 }
 
 /** Everything a section switch needs, wherever it is drawn. */
