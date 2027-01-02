@@ -876,7 +876,13 @@ async function runSend(args: string[], deps: SignalsDeps, io: SignalsIO): Promis
       failed: batch.failed,
       ...(failed
         ? {
-            retryHint: `crafter signals attach ${response.signal.id} ${batch.failed.map((f) => JSON.stringify(f.file)).join(" ")}`,
+            retryArgv: [
+              "crafter",
+              "signals",
+              "attach",
+              response.signal.id,
+              ...batch.failed.map((f) => f.file),
+            ],
           }
         : {}),
     })
@@ -1144,7 +1150,7 @@ async function runAttach(args: string[], deps: SignalsDeps, io: SignalsIO): Prom
       failed: batch.failed,
       ...(failed
         ? {
-            retryHint: `crafter signals attach ${id} ${batch.failed.map((f) => JSON.stringify(f.file)).join(" ")}`,
+            retryArgv: ["crafter", "signals", "attach", id, ...batch.failed.map((f) => f.file)],
           }
         : {}),
     })
@@ -1291,7 +1297,13 @@ async function runMutation(
       failed: batch.failed,
       ...(failed
         ? {
-            retryHint: `crafter signals attach ${response.signal.id} ${batch.failed.map((f) => JSON.stringify(f.file)).join(" ")}`,
+            retryArgv: [
+              "crafter",
+              "signals",
+              "attach",
+              response.signal.id,
+              ...batch.failed.map((f) => f.file),
+            ],
           }
         : {}),
     })

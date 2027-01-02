@@ -17,6 +17,7 @@ import {
   type QueuedAttachment,
   validateAttachmentFile,
 } from "@/components/signals/signal-attachments"
+import { SignalsSessionError } from "@/components/signals/signals-api"
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import {
   signalGroups,
@@ -226,7 +227,7 @@ function SignalComposer({
   const [copied, setCopied] = useState(false)
   const [queuedFiles, setQueuedFiles] = useState<QueuedAttachment[]>([])
   const [fileError, setFileError] = useState<string | null>(null)
-  const [retryingFiles, setRetryingFiles] = useState(false)
+  const [uploadingBatch, setUploadingBatch] = useState(false)
 
   // One key per draft intent: a retry after a network hiccup must not create a second signal.
   const idempotencyKeyRef = useRef<string>("")
@@ -308,24 +309,33 @@ function SignalComposer({
     })
   }
 
-  async function uploadQueued(signalId: string, items: QueuedAttachment[]) {
+  async function uploadQueued(signalId: string, items: QueuedAttachment[], onlyFailed = false) {
+    if (uploadingBatch) return
+    setUploadingBatch(true)
     const next = items.map((item) => ({ ...item }))
-    for (const item of next) {
-      if (item.status === "done") continue
-      item.status = "uploading"
-      item.error = undefined
-      setQueuedFiles([...next])
-      try {
-        await uploadAttachment(signalId, item.file, "send", {
-          idempotencyKey: item.idempotencyKey,
-        })
-        item.status = "done"
-      } catch (cause) {
-        item.status = "error"
-        item.error =
-          cause instanceof Error ? cause.message : copy.attachments.failed(item.file.name)
+    try {
+      for (const item of next) {
+        if (item.status === "done") continue
+        if (onlyFailed && item.status !== "error") continue
+        item.status = "uploading"
+        item.error = undefined
+        setQueuedFiles([...next])
+        try {
+          await uploadAttachment(signalId, item.file, "send", {
+            idempotencyKey: item.idempotencyKey,
+          })
+          item.status = "done"
+        } catch (cause) {
+          item.status = "error"
+          item.error =
+            cause instanceof Error ? cause.message : copy.attachments.failed(item.file.name)
+          setQueuedFiles([...next])
+          if (cause instanceof SignalsSessionError) break
+        }
+        setQueuedFiles([...next])
       }
-      setQueuedFiles([...next])
+    } finally {
+      setUploadingBatch(false)
     }
   }
 
@@ -422,21 +432,25 @@ function SignalComposer({
               </p>
             ) : null}
             {queuedFiles.some((item) => item.status === "error") ? (
-              <button
-                type="button"
-                className="sig-button"
-                disabled={retryingFiles}
-                onClick={async () => {
-                  setRetryingFiles(true)
-                  try {
-                    await uploadQueued(created.signal.id, queuedFiles)
-                  } finally {
-                    setRetryingFiles(false)
-                  }
-                }}
-              >
-                {copy.attachments.retry}
-              </button>
+              <>
+                <ul className="sig-att-queue">
+                  {queuedFiles
+                    .filter((item) => item.status === "error")
+                    .map((item) => (
+                      <li key={item.id} className="sig-error" role="alert">
+                        {item.file.name}: {item.error ?? copy.attachments.failed(item.file.name)}
+                      </li>
+                    ))}
+                </ul>
+                <button
+                  type="button"
+                  className="sig-button"
+                  disabled={uploadingBatch}
+                  onClick={() => void uploadQueued(created.signal.id, queuedFiles, true)}
+                >
+                  {copy.attachments.retry}
+                </button>
+              </>
             ) : null}
             {created.waUrl ? <p>{copy.composer.createdBody}</p> : null}
           </div>

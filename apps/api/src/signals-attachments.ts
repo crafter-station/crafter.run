@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto"
 
-import { del, get, head, issueSignedToken, presignUrl, put } from "@vercel/blob"
+import { del, get, getDownloadUrl, head, issueSignedToken, presignUrl, put } from "@vercel/blob"
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client"
 import {
   SIGNAL_ATTACHMENT_CLIENT_TOKEN_TTL_MS,
@@ -12,6 +12,7 @@ import {
   SIGNAL_ATTACHMENT_MAX_SIGNAL_BYTES,
   SIGNAL_ATTACHMENT_MULTIPART_THRESHOLD_BYTES,
   SIGNAL_ATTACHMENT_PENDING_TTL_MS,
+  SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS,
   SIGNAL_ATTACHMENT_PREVIEW_READ_BYTES,
   SIGNAL_ATTACHMENT_PROXY_MAX_BYTES,
   SIGNAL_ATTACHMENT_RETENTION_MS,
@@ -25,7 +26,7 @@ import {
 } from "@crafter/contracts"
 import type { Database } from "@crafter/db"
 import { signalAttachments, signals } from "@crafter/db/schema"
-import { and, asc, eq, inArray, isNotNull, isNull, lte, lt, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, isNull, lte, lt, ne, or, sql } from "drizzle-orm"
 
 import {
   getDb,
@@ -43,7 +44,7 @@ import {
   buildAttachmentPathname,
   canAttachToSignal,
   canDeleteSignalAttachment,
-  computePostDownloadPurge,
+  expectedAttachmentRecipients,
   extractAttachmentPreviewText,
   isAttachmentPurgeDue,
   isValidBlobStorageUrl,
@@ -143,8 +144,8 @@ function notFoundError(): SignalRequestError {
 
 /**
  * Single authorization choke point for every Signals attachment read/write/delete route.
- * Always checks non-bot, live signal visibility, and (when an attachment ID is given)
- * exact `(id, signal_id)` binding with a uniform 404 on any miss.
+ * Always checks non-bot, live signal visibility, and exact `(id, signal_id)` binding with
+ * a uniform 404 on any miss.
  */
 export async function authorizeAttachmentAccess(
   db: Database,
@@ -250,6 +251,10 @@ async function projectRow(
   return projectSignalAttachment(row, policyViewer(viewer), signal, members)
 }
 
+/**
+ * Reserves a pending row under BOTH a signal lock and an uploader lock (in fixed order:
+ * signal first, uploader second) so neither per-signal nor per-uploader hourly quotas race.
+ */
 async function insertPendingRow(
   db: Database,
   values: typeof signalAttachments.$inferInsert,
@@ -258,7 +263,10 @@ async function insertPendingRow(
   try {
     await db.batch([
       db.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${`signal_attachments:${values.signalId}`}))`,
+        sql`select pg_advisory_xact_lock(hashtext(${`signal_attachments:signal:${values.signalId}`}))`,
+      ),
+      db.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`signal_attachments:uploader:${values.uploaderId}`}))`,
       ),
       db.insert(signalAttachments).values(values),
       db.execute(attachmentQuotaGuard(values.signalId, values.uploaderId, now)),
@@ -292,6 +300,77 @@ async function bestEffortDeleteBlob(
 function isBlobNotFound(error: unknown): boolean {
   if (!(error instanceof Error)) return false
   return error.name === "BlobNotFoundError" || /\b404\b|not found/i.test(error.message)
+}
+
+/**
+ * Atomic single-statement receipt union + non-increasing purge deadline update in Postgres.
+ * Avoids lost updates when multiple recipients download concurrently.
+ */
+export function recordAttachmentDownloadStatement(params: {
+  id: string
+  downloaderId: string
+  expectedRecipients: readonly string[]
+  graceIso: string
+}) {
+  const downloaderJson = JSON.stringify([params.downloaderId])
+  const expectedJson = JSON.stringify([...params.expectedRecipients])
+  return sql`
+    with next_state as (
+      select
+        case
+          when ${signalAttachments.downloadedByIds} @> ${downloaderJson}::jsonb
+            then ${signalAttachments.downloadedByIds}
+          else ${signalAttachments.downloadedByIds} || ${downloaderJson}::jsonb
+        end as next_ids
+      from ${signalAttachments}
+      where ${signalAttachments.id} = ${params.id}
+        and ${signalAttachments.status} = 'ready'
+    )
+    update ${signalAttachments}
+    set
+      downloaded_by_ids = next_state.next_ids,
+      purge_after = case
+        when next_state.next_ids @> ${expectedJson}::jsonb
+          then least(coalesce(${signalAttachments.purgeAfter}, ${params.graceIso}::timestamptz), ${params.graceIso}::timestamptz)
+        else ${signalAttachments.purgeAfter}
+      end
+    from next_state
+    where ${signalAttachments.id} = ${params.id}
+      and ${signalAttachments.status} = 'ready'
+    returning ${signalAttachments.downloadedByIds} as downloaded_by_ids, ${signalAttachments.purgeAfter} as purge_after
+  `
+}
+
+async function recordAttachmentDownload(
+  db: Database,
+  signal: PolicySignal,
+  row: AttachmentRow,
+  downloaderId: string,
+  now: Date,
+): Promise<void> {
+  const expected = expectedAttachmentRecipients(signal, row.uploaderId)
+  if (expected.length > 0 && downloaderId === row.uploaderId) return
+  const graceIso = new Date(now.getTime() + SIGNAL_ATTACHMENT_POST_DOWNLOAD_GRACE_MS).toISOString()
+  await db.execute(
+    recordAttachmentDownloadStatement({
+      id: row.id,
+      downloaderId,
+      expectedRecipients: expected,
+      graceIso,
+    }),
+  )
+}
+
+async function expireStaleReadyRow(db: Database, rowId: string): Promise<void> {
+  await db
+    .update(signalAttachments)
+    .set({
+      status: "expired",
+      previewText: null,
+      previewTruncated: false,
+      blobDeletedAt: null,
+    })
+    .where(and(eq(signalAttachments.id, rowId), eq(signalAttachments.status, "ready")))
 }
 
 export type DirectUploadInput = {
@@ -369,6 +448,36 @@ export async function uploadSignalAttachmentDirect(
     input.bytes.length,
   )
 
+  const checkReplay = async (
+    existing: AttachmentRow,
+  ): Promise<{ attachment: SignalAttachment; replayed: boolean } | null> => {
+    if (existing.status === "ready" && isAttachmentPurgeDue(existing.purgeAfter, now)) {
+      await expireStaleReadyRow(db, existing.id)
+      return null
+    }
+    if (
+      !matchesAttachmentIntent(existing, {
+        originalName: displayName,
+        sha256,
+        sizeBytes: input.bytes.length,
+      })
+    ) {
+      throw new SignalRequestError(
+        409,
+        "idempotency_mismatch",
+        "That Idempotency-Key was used with a different file.",
+      )
+    }
+    if (existing.status === "ready") {
+      return { attachment: await projectRow(db, viewer, signal, existing), replayed: true }
+    }
+    throw new SignalRequestError(
+      409,
+      "upload_in_progress",
+      "An upload with this Idempotency-Key is already in progress.",
+    )
+  }
+
   if (input.idempotencyKey) {
     const existing = await findLiveIdempotentAttachment(
       db,
@@ -377,27 +486,8 @@ export async function uploadSignalAttachmentDirect(
       input.idempotencyKey,
     )
     if (existing) {
-      if (
-        !matchesAttachmentIntent(existing, {
-          originalName: displayName,
-          sha256,
-          sizeBytes: input.bytes.length,
-        })
-      ) {
-        throw new SignalRequestError(
-          409,
-          "idempotency_mismatch",
-          "That Idempotency-Key was used with a different file.",
-        )
-      }
-      if (existing.status === "ready") {
-        return { attachment: await projectRow(db, viewer, signal, existing), replayed: true }
-      }
-      throw new SignalRequestError(
-        409,
-        "upload_in_progress",
-        "An upload with this Idempotency-Key is already in progress.",
-      )
+      const handled = await checkReplay(existing)
+      if (handled) return handled
     }
   }
 
@@ -406,6 +496,7 @@ export async function uploadSignalAttachmentDirect(
   const expiresAt = new Date(now.getTime() + SIGNAL_ATTACHMENT_PENDING_TTL_MS).toISOString()
 
   try {
+    // Never persist previewText on a pending row: write it only when publishing `ready`.
     await insertPendingRow(
       db,
       {
@@ -425,8 +516,8 @@ export async function uploadSignalAttachmentDirect(
         sizeBytes: input.bytes.length,
         sha256,
         inlineSafe: spec.inlineSafe,
-        previewText,
-        previewTruncated,
+        previewText: null,
+        previewTruncated: false,
         idempotencyKey: input.idempotencyKey ?? null,
         expiresAt,
       },
@@ -441,27 +532,8 @@ export async function uploadSignalAttachmentDirect(
         input.idempotencyKey,
       )
       if (replay) {
-        if (
-          !matchesAttachmentIntent(replay, {
-            originalName: displayName,
-            sha256,
-            sizeBytes: input.bytes.length,
-          })
-        ) {
-          throw new SignalRequestError(
-            409,
-            "idempotency_mismatch",
-            "That Idempotency-Key was used with a different file.",
-          )
-        }
-        if (replay.status === "ready") {
-          return { attachment: await projectRow(db, viewer, signal, replay), replayed: true }
-        }
-        throw new SignalRequestError(
-          409,
-          "upload_in_progress",
-          "An upload with this Idempotency-Key is already in progress.",
-        )
+        const handled = await checkReplay(replay)
+        if (handled) return handled
       }
     }
     throw error
@@ -477,19 +549,29 @@ export async function uploadSignalAttachmentDirect(
       allowOverwrite: false,
     })
   } catch (error) {
+    // Ambiguous network failure: leave blobDeletedAt null so cron sweep cleans up any landed blob.
     await db
       .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: now.toISOString() })
+      .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, id), eq(signalAttachments.status, "pending")))
     throw error
   }
 
   if (!isValidBlobStorageUrl(uploaded.url)) {
-    const deleted = await bestEffortDeleteBlob(blob, pathname, token)
-    await db
+    const [claimed] = await db
       .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: deleted ? now.toISOString() : null })
+      .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, id), eq(signalAttachments.status, "pending")))
+      .returning({ id: signalAttachments.id })
+    if (claimed) {
+      const deleted = await bestEffortDeleteBlob(blob, pathname, token)
+      if (deleted) {
+        await db
+          .update(signalAttachments)
+          .set({ blobDeletedAt: now.toISOString() })
+          .where(eq(signalAttachments.id, id))
+      }
+    }
     throw new SignalRequestError(
       503,
       "attachments_unavailable",
@@ -501,11 +583,19 @@ export async function uploadSignalAttachmentDirect(
   const purgeAfter = new Date(now.getTime() + SIGNAL_ATTACHMENT_RETENTION_MS).toISOString()
   const [readyRow] = await db
     .update(signalAttachments)
-    .set({ status: "ready", blobUrl: uploaded.url, completedAt, purgeAfter })
+    .set({
+      status: "ready",
+      blobUrl: uploaded.url,
+      previewText,
+      previewTruncated,
+      completedAt,
+      purgeAfter,
+    })
     .where(and(eq(signalAttachments.id, id), eq(signalAttachments.status, "pending")))
     .returning()
 
   if (!readyRow) {
+    // Row was cancelled/deleted concurrently; delete the blob we just wrote.
     await bestEffortDeleteBlob(blob, pathname, token)
     throw new SignalRequestError(409, "invalid_state", "Attachment upload was superseded.")
   }
@@ -550,8 +640,13 @@ export async function createSignalAttachmentUploadIntent(
     pathname: string
     storedContentType: string
     sizeBytes: number
+    expiresAt: string
   }): Promise<CreateSignalAttachmentUploadResponse> => {
-    const validUntil = now.getTime() + SIGNAL_ATTACHMENT_CLIENT_TOKEN_TTL_MS
+    // Cap token lifetime at the reservation's expiresAt so no token outlives the cleanup horizon.
+    const validUntil = Math.min(
+      now.getTime() + SIGNAL_ATTACHMENT_CLIENT_TOKEN_TTL_MS,
+      new Date(row.expiresAt).getTime(),
+    )
     const clientToken = await blob.generateClientToken({
       token,
       pathname: row.pathname,
@@ -575,6 +670,10 @@ export async function createSignalAttachmentUploadIntent(
   const handleExistingReplay = async (
     existing: AttachmentRow,
   ): Promise<{ body: CreateSignalAttachmentUploadResponse; status: 200 | 201 } | null> => {
+    if (existing.status === "ready" && isAttachmentPurgeDue(existing.purgeAfter, now)) {
+      await expireStaleReadyRow(db, existing.id)
+      return null
+    }
     if (!matchesAttachmentIntent(existing, expected)) {
       throw new SignalRequestError(
         409,
@@ -592,13 +691,46 @@ export async function createSignalAttachmentUploadIntent(
         },
       }
     }
+    if (existing.uploadMode !== "client") {
+      throw new SignalRequestError(
+        409,
+        "upload_in_progress",
+        "A direct upload with this Idempotency-Key is already in progress.",
+      )
+    }
     if (new Date(existing.expiresAt).getTime() <= now.getTime()) {
-      const deleted = await bestEffortDeleteBlob(blob, existing.pathname, token)
-      await db
+      const [claimed] = await db
         .update(signalAttachments)
-        .set({ status: "failed", blobDeletedAt: deleted ? now.toISOString() : null })
+        .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
         .where(and(eq(signalAttachments.id, existing.id), eq(signalAttachments.status, "pending")))
+        .returning({ id: signalAttachments.id })
+      if (claimed) {
+        const deleted = await bestEffortDeleteBlob(blob, existing.pathname, token)
+        if (deleted) {
+          await db
+            .update(signalAttachments)
+            .set({ blobDeletedAt: now.toISOString() })
+            .where(eq(signalAttachments.id, existing.id))
+        }
+      }
       return null
+    }
+    // If Blob already received the PUT before an earlier completion response was lost, resume at /complete.
+    try {
+      const meta = await blob.head(existing.pathname, { token })
+      if (
+        isValidBlobStorageUrl(meta.url) &&
+        meta.pathname === existing.pathname &&
+        meta.size === existing.sizeBytes &&
+        meta.contentType === existing.storedContentType
+      ) {
+        return {
+          status: 200,
+          body: { state: "complete", attachmentId: existing.id },
+        }
+      }
+    } catch (error) {
+      if (!isBlobNotFound(error)) throw error
     }
     return { status: 200, body: await mintTokenResponse(existing) }
   }
@@ -669,12 +801,13 @@ export async function createSignalAttachmentUploadIntent(
       pathname,
       storedContentType: spec.storedContentType,
       sizeBytes: input.sizeBytes,
+      expiresAt,
     })
     return { status: 201, body }
   } catch (error) {
     await db
       .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: now.toISOString() })
+      .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, id), eq(signalAttachments.status, "pending")))
     throw error
   }
@@ -745,26 +878,39 @@ export async function completeSignalAttachmentUpload(
   if (!row || row.uploaderId !== viewer.clerkUserId) throw notFoundError()
 
   if (row.status === "ready") {
+    if (isAttachmentPurgeDue(row.purgeAfter, now)) throw notFoundError()
     return { attachment: await projectRow(db, viewer, signal, row), untrustedContent: true }
   }
   if (row.status !== "pending") {
     throw new SignalRequestError(409, "invalid_state", "This upload can no longer be completed.")
   }
-  if (new Date(row.expiresAt).getTime() <= now.getTime()) {
-    const deleted = await bestEffortDeleteBlob(blob, row.pathname, token)
-    await db
+
+  const tokenExpired = new Date(row.expiresAt).getTime() <= now.getTime()
+
+  const claimPendingFailedAndCleanup = async (): Promise<void> => {
+    const [claimed] = await db
       .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: deleted ? now.toISOString() : null })
+      .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
+      .returning({ id: signalAttachments.id })
+    if (!claimed) return
+    const deleted = await bestEffortDeleteBlob(blob, row.pathname, token)
+    // Only stamp blobDeletedAt once the upload token can no longer write to this pathname.
+    if (deleted && tokenExpired) {
+      await db
+        .update(signalAttachments)
+        .set({ blobDeletedAt: now.toISOString() })
+        .where(eq(signalAttachments.id, row.id))
+    }
+  }
+
+  if (tokenExpired) {
+    await claimPendingFailedAndCleanup()
     throw new SignalRequestError(409, "upload_expired", "This upload session expired. Start again.")
   }
 
   const failAndCleanup = async (message: string): Promise<never> => {
-    const deleted = await bestEffortDeleteBlob(blob, row.pathname, token)
-    await db
-      .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: deleted ? now.toISOString() : null })
-      .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
+    await claimPendingFailedAndCleanup()
     throw new SignalRequestError(422, "content_mismatch", message)
   }
 
@@ -842,35 +988,13 @@ export async function completeSignalAttachmentUpload(
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.signalId, signalId)))
       .limit(1)
     if (latest && latest.status === "ready") {
+      if (isAttachmentPurgeDue(latest.purgeAfter, now)) throw notFoundError()
       return { attachment: await projectRow(db, viewer, signal, latest), untrustedContent: true }
     }
     throw new SignalRequestError(409, "invalid_state", "This upload can no longer be completed.")
   }
 
   return { attachment: await projectRow(db, viewer, signal, readyRow), untrustedContent: true }
-}
-
-async function recordAttachmentDownload(
-  db: Database,
-  signal: PolicySignal,
-  row: AttachmentRow,
-  downloaderId: string,
-  now: Date,
-): Promise<void> {
-  const existing = Array.isArray(row.downloadedByIds) ? row.downloadedByIds : []
-  const next = computePostDownloadPurge({
-    signal,
-    uploaderId: row.uploaderId,
-    downloaderId,
-    existingDownloadedBy: existing,
-    currentPurgeAfter: row.purgeAfter,
-    now,
-  })
-  if (!next.changed) return
-  await db
-    .update(signalAttachments)
-    .set({ downloadedByIds: next.downloadedByIds, purgeAfter: next.purgeAfter })
-    .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
 }
 
 /** Bearer-authenticated stream for files <= 4 MiB (thumbnails and small downloads). */
@@ -908,7 +1032,8 @@ export async function getSignalAttachmentContent(
     throw notFoundError()
   }
 
-  if (runtime.intent !== "preview") {
+  // Only explicit download requests advance the ephemeral post-download grace timer.
+  if (runtime.intent === "download") {
     await recordAttachmentDownload(db, signal, row, viewer.clerkUserId, now)
   }
 
@@ -918,7 +1043,7 @@ export async function getSignalAttachmentContent(
   }
 }
 
-/** Issues a 120-second single-path presigned GET URL for private Blob downloads. */
+/** Issues a short-lived signed download URL (<= 120s, capped at purgeAfter) with attachment disposition. */
 export async function createSignalAttachmentDownloadUrl(
   viewer: SignalViewerRecord,
   signalId: string,
@@ -941,7 +1066,10 @@ export async function createSignalAttachmentDownloadUrl(
     throw notFoundError()
   }
 
-  const validUntil = now.getTime() + SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS
+  const purgeMs = row.purgeAfter ? new Date(row.purgeAfter).getTime() : Number.POSITIVE_INFINITY
+  const validUntil = Math.min(now.getTime() + SIGNAL_ATTACHMENT_DOWNLOAD_URL_TTL_MS, purgeMs)
+  if (validUntil <= now.getTime()) throw notFoundError()
+
   const signed = await blob.issueSignedToken({
     token,
     pathname: row.pathname,
@@ -958,8 +1086,9 @@ export async function createSignalAttachmentDownloadUrl(
 
   await recordAttachmentDownload(db, signal, row, viewer.clerkUserId, now)
 
+  // Appends ?download=1 (outside canonical signed keys) so browsers download as attachment.
   return {
-    url: presignedUrl,
+    url: getDownloadUrl(presignedUrl),
     expiresAt: new Date(validUntil).toISOString(),
     sizeBytes: row.sizeBytes,
     sha256: row.sha256,
@@ -967,7 +1096,10 @@ export async function createSignalAttachmentDownloadUrl(
   }
 }
 
-/** Deletes an attachment row (pending -> failed, ready -> deleted) and removes its private Blob. */
+/**
+ * Deletes an attachment using claim-before-delete semantics.
+ * Clears previewText immediately and never stamps blobDeletedAt while a pending upload token is still live.
+ */
 export async function deleteSignalAttachment(
   viewer: SignalViewerRecord,
   signalId: string,
@@ -986,35 +1118,94 @@ export async function deleteSignalAttachment(
     attachmentIdValue,
     "delete",
   )
-  if (!row || (row.status !== "pending" && row.status !== "ready")) throw notFoundError()
+  if (!row) throw notFoundError()
 
   const nowIso = now.toISOString()
-  if (row.status === "pending") {
-    await db
+  let claimed: { id: string; status: string; pathname: string; expiresAt: string } | undefined
+
+  if (row.status === "ready") {
+    const [updated] = await db
       .update(signalAttachments)
-      .set({ status: "failed" })
-      .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
-  } else {
-    await db
-      .update(signalAttachments)
-      .set({ status: "deleted", deletedAt: nowIso, deletedBy: viewer.clerkUserId })
+      .set({
+        status: "deleted",
+        deletedAt: nowIso,
+        deletedBy: viewer.clerkUserId,
+        previewText: null,
+        previewTruncated: false,
+        blobDeletedAt: null,
+      })
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
+      .returning({
+        id: signalAttachments.id,
+        status: signalAttachments.status,
+        pathname: signalAttachments.pathname,
+        expiresAt: signalAttachments.expiresAt,
+      })
+    claimed = updated
+  } else if (row.status === "pending") {
+    const [updatedPending] = await db
+      .update(signalAttachments)
+      .set({
+        status: "failed",
+        previewText: null,
+        previewTruncated: false,
+        blobDeletedAt: null,
+      })
+      .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
+      .returning({
+        id: signalAttachments.id,
+        status: signalAttachments.status,
+        pathname: signalAttachments.pathname,
+        expiresAt: signalAttachments.expiresAt,
+      })
+    if (updatedPending) {
+      claimed = updatedPending
+    } else {
+      // Pending -> ready may have won the race; claim the ready row before touching Blob.
+      const [updatedReady] = await db
+        .update(signalAttachments)
+        .set({
+          status: "deleted",
+          deletedAt: nowIso,
+          deletedBy: viewer.clerkUserId,
+          previewText: null,
+          previewTruncated: false,
+          blobDeletedAt: null,
+        })
+        .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
+        .returning({
+          id: signalAttachments.id,
+          status: signalAttachments.status,
+          pathname: signalAttachments.pathname,
+          expiresAt: signalAttachments.expiresAt,
+        })
+      claimed = updatedReady
+    }
   }
 
+  if (!claimed) throw notFoundError()
+
   if (tokenCheck.ok) {
-    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
-    if (deleted) {
+    const deleted = await bestEffortDeleteBlob(blob, claimed.pathname, tokenCheck.token)
+    const tokenNoLongerLive =
+      claimed.status === "deleted" || new Date(claimed.expiresAt).getTime() <= now.getTime()
+    if (deleted && tokenNoLongerLive) {
       await db
         .update(signalAttachments)
         .set({ blobDeletedAt: nowIso })
-        .where(eq(signalAttachments.id, row.id))
+        .where(eq(signalAttachments.id, claimed.id))
     }
   }
 
   return { ok: true }
 }
 
-/** Cron sweep: fails expired pending uploads, purges due ready files (7d or post-download), and retries Blob deletion. */
+/**
+ * Cron sweep with claim-before-delete:
+ * - Fails pending rows past expiresAt + 5m, clears previewText, and removes blobs.
+ * - Expires ready rows past purgeAfter (7d default or 15m post-download), clears previewText, and removes blobs.
+ * - Retries Blob deletion on terminal rows whose upload token can no longer write.
+ */
 export async function sweepSignalAttachments(
   db: Database,
   params: { dryRun: boolean; now?: Date },
@@ -1058,6 +1249,10 @@ export async function sweepSignalAttachments(
         and(
           inArray(signalAttachments.status, ["failed", "deleted", "expired"]),
           isNull(signalAttachments.blobDeletedAt),
+          or(
+            ne(signalAttachments.status, "failed"),
+            lt(signalAttachments.expiresAt, pendingCutoff),
+          ),
         ),
       )
       .orderBy(asc(signalAttachments.createdAt))
@@ -1068,19 +1263,35 @@ export async function sweepSignalAttachments(
 
   let swept = 0
   for (const row of expiredPending) {
-    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
-    await db
+    const [claimed] = await db
       .update(signalAttachments)
-      .set({ status: "failed", blobDeletedAt: deleted ? nowIso : null })
+      .set({ status: "failed", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "pending")))
+      .returning({ id: signalAttachments.id })
+    if (!claimed) continue
+    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
+    if (deleted) {
+      await db
+        .update(signalAttachments)
+        .set({ blobDeletedAt: nowIso })
+        .where(eq(signalAttachments.id, row.id))
+    }
     swept += 1
   }
   for (const row of dueReady) {
-    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
-    await db
+    const [claimed] = await db
       .update(signalAttachments)
-      .set({ status: "expired", blobDeletedAt: deleted ? nowIso : null })
+      .set({ status: "expired", previewText: null, previewTruncated: false, blobDeletedAt: null })
       .where(and(eq(signalAttachments.id, row.id), eq(signalAttachments.status, "ready")))
+      .returning({ id: signalAttachments.id })
+    if (!claimed) continue
+    const deleted = await bestEffortDeleteBlob(blob, row.pathname, tokenCheck.token)
+    if (deleted) {
+      await db
+        .update(signalAttachments)
+        .set({ blobDeletedAt: nowIso })
+        .where(eq(signalAttachments.id, row.id))
+    }
     swept += 1
   }
   for (const row of uncleaned) {

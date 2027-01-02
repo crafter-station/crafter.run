@@ -1,20 +1,22 @@
 import { createHash } from "node:crypto"
 import {
-  createReadStream,
+  closeSync,
+  constants as fsConstants,
   existsSync,
+  fstatSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   openSync,
+  readSync,
+  realpathSync,
   renameSync,
   unlinkSync,
   writeSync,
-  closeSync,
 } from "node:fs"
-import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
-import { basename, join, resolve, sep } from "node:path"
+import { basename, dirname, join, resolve, sep } from "node:path"
 
-import { put as putBlobClient } from "@vercel/blob/client"
 import {
   SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES,
   SIGNAL_ATTACHMENT_MAX_BYTES,
@@ -130,27 +132,40 @@ const SENSITIVE_NAME_PATTERNS = [
   /^credentials($|\.)/i,
 ]
 
-/** Blocks common credential files unless the user explicitly passes `--allow-sensitive`. */
+function canonicalPath(targetPath: string): string {
+  const abs = resolve(targetPath)
+  try {
+    return realpathSync(abs)
+  } catch {
+    const parent = dirname(abs)
+    if (parent === abs) return abs
+    return join(canonicalPath(parent), basename(abs))
+  }
+}
+
+/**
+ * Safeguard against accidentally sharing common credential files or paths under ~/.ssh, ~/.aws,
+ * ~/.config/gcloud (including through symlinked ancestor directories). Not a full secret scanner.
+ */
 export function isSensitiveLocalPath(fullPath: string, homeDir: string = homedir()): boolean {
   const normalized = resolve(fullPath)
   const name = basename(normalized)
   if (SENSITIVE_NAME_PATTERNS.some((pattern) => pattern.test(name))) return true
+  const canonicalParent = canonicalPath(dirname(normalized))
+  const canonicalTarget = join(canonicalParent, name)
+  const canonicalHome = canonicalPath(homeDir)
   const sensitiveDirs = [
-    resolve(homeDir, ".ssh"),
-    resolve(homeDir, ".aws"),
-    resolve(homeDir, ".config", "gcloud"),
+    canonicalPath(resolve(canonicalHome, ".ssh")),
+    canonicalPath(resolve(canonicalHome, ".aws")),
+    canonicalPath(resolve(canonicalHome, ".config", "gcloud")),
   ]
-  return sensitiveDirs.some((dir) => normalized === dir || normalized.startsWith(`${dir}${sep}`))
-}
-
-export async function sha256File(filePath: string): Promise<string> {
-  return new Promise((resolveHash, rejectHash) => {
-    const hash = createHash("sha256")
-    const stream = createReadStream(filePath)
-    stream.on("data", (chunk) => hash.update(chunk))
-    stream.on("end", () => resolveHash(hash.digest("hex")))
-    stream.on("error", rejectHash)
-  })
+  return sensitiveDirs.some(
+    (dir) =>
+      normalized === dir ||
+      normalized.startsWith(`${dir}${sep}`) ||
+      canonicalTarget === dir ||
+      canonicalTarget.startsWith(`${dir}${sep}`),
+  )
 }
 
 export function attachmentIdempotencyKey(
@@ -171,45 +186,84 @@ export type PreparedLocalFile = {
   sizeBytes: number
   sha256: string
   mimeType: string
+  bytes: Uint8Array
 }
 
+function readBoundedFromFd(fd: number, maxBytes: number): Uint8Array {
+  const chunks: Buffer[] = []
+  let total = 0
+  const buf = Buffer.allocUnsafe(64 * 1024)
+  while (true) {
+    const n = readSync(fd, buf, 0, buf.length, null)
+    if (n === 0) break
+    total += n
+    if (total > maxBytes) {
+      throw new Error(`File exceeds 50 MiB limit (${total} bytes).`)
+    }
+    chunks.push(Buffer.from(buf.subarray(0, n)))
+  }
+  return Buffer.concat(chunks, total)
+}
+
+/**
+ * Opens the target once with O_NOFOLLOW, checks canonical sensitive roots, verifies regular file
+ * & bounded size via fstat, and hashes the exact bytes that will be uploaded (no TOCTOU window).
+ */
 export async function prepareLocalAttachment(
   rawPath: string,
   options: { allowSensitive?: boolean; homeDir?: string } = {},
 ): Promise<PreparedLocalFile> {
   const fullPath = resolve(rawPath)
-  let stats: ReturnType<typeof lstatSync>
+  const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0)
+  let fd: number
   try {
-    stats = lstatSync(fullPath)
-  } catch {
-    throw new Error(`File not found: ${fullPath}`)
+    fd = openSync(fullPath, openFlags)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === "ELOOP") {
+      throw new Error(`Not a regular file (symlinks and directories are refused): ${fullPath}`, {
+        cause: error,
+      })
+    }
+    throw new Error(`File not found or unreadable: ${fullPath}`, { cause: error })
   }
-  if (stats.isSymbolicLink() || !stats.isFile()) {
-    throw new Error(`Not a regular file (symlinks and directories are refused): ${fullPath}`)
-  }
-  if (!options.allowSensitive && isSensitiveLocalPath(fullPath, options.homeDir)) {
-    throw new Error(
-      `Refusing sensitive file "${basename(fullPath)}". Pass --allow-sensitive only if you explicitly intend to share it.`,
-    )
-  }
-  if (stats.size <= 0) {
-    throw new Error(`File is empty: ${fullPath}`)
-  }
-  if (stats.size > SIGNAL_ATTACHMENT_MAX_BYTES) {
-    throw new Error(`File exceeds 50 MiB limit (${stats.size} bytes): ${fullPath}`)
-  }
-  const fileName = sanitizeSignalAttachmentName(basename(fullPath))
-  const spec = signalAttachmentTypeForName(fileName)
-  if (!spec) {
-    throw new Error(`Unsupported file type "${fileName}".`)
-  }
-  const sha256 = await sha256File(fullPath)
-  return {
-    fullPath,
-    fileName,
-    sizeBytes: stats.size,
-    sha256,
-    mimeType: spec.mimeType,
+
+  try {
+    const stats = fstatSync(fd)
+    if (!stats.isFile()) {
+      throw new Error(`Not a regular file (symlinks and directories are refused): ${fullPath}`)
+    }
+    if (!options.allowSensitive && isSensitiveLocalPath(fullPath, options.homeDir)) {
+      throw new Error(
+        `Refusing sensitive file "${basename(fullPath)}". Pass --allow-sensitive only if you explicitly intend to share it.`,
+      )
+    }
+    if (stats.size <= 0) {
+      throw new Error(`File is empty: ${fullPath}`)
+    }
+    if (stats.size > SIGNAL_ATTACHMENT_MAX_BYTES) {
+      throw new Error(`File exceeds 50 MiB limit (${stats.size} bytes): ${fullPath}`)
+    }
+    const fileName = sanitizeSignalAttachmentName(basename(fullPath))
+    const spec = signalAttachmentTypeForName(fileName)
+    if (!spec) {
+      throw new Error(`Unsupported file type "${fileName}".`)
+    }
+    const bytes = readBoundedFromFd(fd, SIGNAL_ATTACHMENT_MAX_BYTES)
+    if (bytes.length === 0) {
+      throw new Error(`File is empty: ${fullPath}`)
+    }
+    const sha256 = createHash("sha256").update(bytes).digest("hex")
+    return {
+      fullPath,
+      fileName,
+      sizeBytes: bytes.length,
+      sha256,
+      mimeType: spec.mimeType,
+      bytes,
+    }
+  } finally {
+    closeSync(fd)
   }
 }
 
@@ -231,7 +285,8 @@ export async function uploadLocalAttachments(
   const uploadBlob =
     deps.uploadToBlob ??
     (async ({ pathname, bytes, clientToken, contentType, multipart }) => {
-      await putBlobClient(pathname, Buffer.from(bytes), {
+      const { put } = await import("@vercel/blob/client")
+      await put(pathname, Buffer.from(bytes), {
         access: "private",
         token: clientToken,
         contentType,
@@ -248,10 +303,13 @@ export async function uploadLocalAttachments(
         prepared.sha256,
         prepared.fileName,
       )
-      const bytes = await readFile(prepared.fullPath)
       if (prepared.sizeBytes <= SIGNAL_ATTACHMENT_DIRECT_MAX_BYTES) {
         const form = new FormData()
-        form.append("file", new Blob([bytes], { type: prepared.mimeType }), prepared.fileName)
+        form.append(
+          "file",
+          new Blob([Buffer.from(prepared.bytes)], { type: prepared.mimeType }),
+          prepared.fileName,
+        )
         form.append("context", context)
         form.append("via", "cli")
         form.append("sha256", prepared.sha256)
@@ -272,13 +330,15 @@ export async function uploadLocalAttachments(
         if (intent.state === "ready") {
           uploaded.push(intent.attachment)
         } else {
-          await uploadBlob({
-            pathname: intent.pathname,
-            bytes,
-            clientToken: intent.clientToken,
-            contentType: intent.contentType,
-            multipart: intent.multipart,
-          })
+          if (intent.state === "upload") {
+            await uploadBlob({
+              pathname: intent.pathname,
+              bytes: prepared.bytes,
+              clientToken: intent.clientToken,
+              contentType: intent.contentType,
+              multipart: intent.multipart,
+            })
+          }
           const done = await deps.completeUpload(signalId, intent.attachmentId)
           uploaded.push(done.attachment)
         }
@@ -292,6 +352,15 @@ export async function uploadLocalAttachments(
   }
 
   return { uploaded, failed }
+}
+
+function writeAllSync(fd: number, chunk: Uint8Array): void {
+  let offset = 0
+  while (offset < chunk.length) {
+    const written = writeSync(fd, chunk, offset, chunk.length - offset)
+    if (written <= 0) throw new Error("Short write while saving attachment.")
+    offset += written
+  }
 }
 
 /** Builds a safe local destination path confined strictly inside `destDir` (zero path traversal). */
@@ -338,7 +407,15 @@ export type PulledAttachmentItem = {
   sha256: string
 }
 
-/** Downloads attachments to `destDir` using O_EXCL `.part` staging and SHA-256 verification. */
+function assertRealDirectory(dirPath: string): string {
+  const st = lstatSync(dirPath)
+  if (st.isSymbolicLink() || !st.isDirectory()) {
+    throw new Error(`Destination is not a real directory: ${dirPath}`)
+  }
+  return realpathSync(dirPath)
+}
+
+/** Downloads attachments with mode 0600 O_EXCL staging, full-write loop, SHA-256 check, and atomic no-clobber publish. */
 export async function pullSignalAttachments(
   detail: SignalDetailResponse,
   deps: AttachmentsCliDeps,
@@ -349,7 +426,7 @@ export async function pullSignalAttachments(
     ? detail.attachments.filter((item) => item.id === options.onlyId)
     : detail.attachments
 
-  const dest = options.destDir
+  const rawDest = options.destDir
     ? resolve(options.destDir)
     : join(options.homeDir ?? homedir(), "Downloads", "crafter-signals", signalId)
 
@@ -357,17 +434,14 @@ export async function pullSignalAttachments(
     throw new Error(`Attachment ${options.onlyId} not found on ${signalId}.`)
   }
   if (targets.length === 0) {
-    return { dest, downloaded: [] }
+    return { dest: rawDest, downloaded: [] }
   }
 
-  if (existsSync(dest)) {
-    const st = lstatSync(dest)
-    if (st.isSymbolicLink() || !st.isDirectory()) {
-      throw new Error(`Destination is not a real directory: ${dest}`)
-    }
-  } else {
-    mkdirSync(dest, { recursive: true })
+  if (!existsSync(rawDest)) {
+    mkdirSync(rawDest, { recursive: true, mode: 0o700 })
   }
+  const dest = assertRealDirectory(rawDest)
+  const destStatBefore = lstatSync(dest)
 
   const externalFetch = deps.fetchExternal ?? ((url: string) => fetch(url))
   const downloaded: PulledAttachmentItem[] = []
@@ -393,9 +467,10 @@ export async function pullSignalAttachments(
           })()
 
     const partPath = `${finalPath}.${att.id}.part`
-    const fd = openSync(partPath, "wx")
+    const fd = openSync(partPath, "wx", 0o600)
     const hash = createHash("sha256")
     let written = 0
+    let committed = false
     try {
       if (response.body) {
         const reader = response.body.getReader()
@@ -404,8 +479,8 @@ export async function pullSignalAttachments(
             const { done, value } = await reader.read()
             if (done) break
             if (!value || value.length === 0) continue
+            writeAllSync(fd, value)
             hash.update(value)
-            writeSync(fd, value)
             written += value.length
           }
         } finally {
@@ -413,46 +488,67 @@ export async function pullSignalAttachments(
         }
       } else {
         const buf = new Uint8Array(await response.arrayBuffer())
+        writeAllSync(fd, buf)
         hash.update(buf)
-        writeSync(fd, buf)
         written = buf.length
       }
       closeSync(fd)
-    } catch (error) {
+
+      const actualSha = hash.digest("hex")
+      if (actualSha !== att.sha256 || written !== att.sizeBytes) {
+        throw new Error(
+          `Integrity mismatch downloading "${att.name}": expected sha256 ${att.sha256} (${att.sizeBytes} bytes), got ${actualSha} (${written} bytes).`,
+        )
+      }
+
+      // Revalidate destination directory identity right before commit.
+      const currentDest = assertRealDirectory(dest)
+      const destStatNow = lstatSync(currentDest)
+      if (
+        currentDest !== dest ||
+        destStatNow.dev !== destStatBefore.dev ||
+        destStatNow.ino !== destStatBefore.ino
+      ) {
+        throw new Error(`Destination directory changed during download: ${dest}`)
+      }
+
+      if (options.force) {
+        if (existsSync(finalPath) && lstatSync(finalPath).isSymbolicLink()) {
+          throw new Error(`Refusing to overwrite symlink: ${finalPath}`)
+        }
+        renameSync(partPath, finalPath)
+        committed = true
+      } else {
+        // Atomic no-clobber publish via hardlink + unlink of staging file.
+        try {
+          linkSync(partPath, finalPath)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+            throw new Error(
+              `Destination already exists: ${finalPath}. Pass --force to overwrite.`,
+              { cause: error },
+            )
+          }
+          throw error
+        }
+        committed = true
+        unlinkSync(partPath)
+      }
+    } finally {
       try {
         closeSync(fd)
       } catch {
         // Already closed.
       }
-      try {
-        unlinkSync(partPath)
-      } catch {
-        // Best-effort cleanup.
+      if (!committed) {
+        try {
+          unlinkSync(partPath)
+        } catch {
+          // Best-effort cleanup.
+        }
       }
-      throw error
     }
 
-    const actualSha = hash.digest("hex")
-    if (actualSha !== att.sha256 || written !== att.sizeBytes) {
-      try {
-        unlinkSync(partPath)
-      } catch {
-        // Best-effort cleanup.
-      }
-      throw new Error(
-        `Integrity mismatch downloading "${att.name}": expected sha256 ${att.sha256} (${att.sizeBytes} bytes), got ${actualSha} (${written} bytes).`,
-      )
-    }
-
-    if (!options.force && existsSync(finalPath)) {
-      try {
-        unlinkSync(partPath)
-      } catch {
-        // Best-effort cleanup.
-      }
-      throw new Error(`Destination already exists: ${finalPath}. Pass --force to overwrite.`)
-    }
-    renameSync(partPath, finalPath)
     downloaded.push({
       id: att.id,
       name: att.name,
