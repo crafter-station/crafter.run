@@ -40,6 +40,7 @@ import { MeetingNoteError, parseCliMeetingNote, parseCliTranscriptNote } from ".
 import { runFeedback } from "./feedback"
 import { runLaunchesCommand, type LaunchesCliDeps } from "./signals-launches"
 import { mailUsage, runMailCommand, type MailCliDeps } from "./signals-mail"
+import { treasuryUsage, runTreasuryCommand, type TreasuryCliDeps } from "./signals-treasury"
 import type { SignalsTuiDeps } from "./signals-tui"
 
 export const SIGNALS_SAFETY_NOTE =
@@ -80,6 +81,7 @@ Usage:
   crafter signals launches sync [--dry-run] [--json]
   crafter signals launches runs [--limit <1-50>] [--json]
 ${mailUsage}
+${treasuryUsage}
   crafter signals feedback "<note>" [--type <bug|friction|data_quality|feature>] [--impact <blocker|wrong_data|slow|confusing|minor>] [--dry-run] [--yes] [--json]
 
 Options:
@@ -148,6 +150,7 @@ export interface SignalsDeps {
   verifyAsset: (slug: string) => Promise<SignalAssetResponse>
   launches?: LaunchesCliDeps
   mail?: MailCliDeps
+  treasury?: TreasuryCliDeps
   /** Opens the interactive TUI. Absent in builds without it. */
   openTui?: (deps: SignalsTuiDeps) => Promise<void>
   /** Whether output is an interactive terminal. Defaults to `process.stdout.isTTY`. */
@@ -1158,6 +1161,18 @@ export async function runSignals(
       err: io.err,
       sanitize: sanitizeTerminalLine,
       sanitizeText: sanitizeTerminalText,
+      usageError: (message) => new SignalsUsageError(message),
+    })
+  }
+  if (sub === "treasury") {
+    if (!deps.treasury) {
+      io.err("Treasury is not configured in this CLI build.")
+      return 1
+    }
+    return runTreasuryCommand(rest, deps.treasury, {
+      out: io.out,
+      err: io.err,
+      sanitize: sanitizeTerminalLine,
       usageError: (message) => new SignalsUsageError(message),
     })
   }

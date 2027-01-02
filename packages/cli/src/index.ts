@@ -58,6 +58,7 @@ import {
   sanitizeTerminalLine,
 } from "./signals"
 import { mailApiDeps } from "./signals-mail"
+import { treasuryApiDeps } from "./signals-treasury"
 import { runSkills } from "./skills"
 import { CLI_VERSION } from "./version"
 import { webPath } from "./config"
@@ -393,6 +394,7 @@ async function main(args: string[]): Promise<void> {
               ),
           },
           mail: mailApiDeps(api),
+          treasury: treasuryApiDeps(api),
           updateMe: async (input) =>
             signalMeResponseSchema.parse(
               await api("/v1/signals/me", {
