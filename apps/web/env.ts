@@ -27,6 +27,7 @@ export const env = createEnv({
     WELCOME_OJITO_CODE: z.string().min(1).optional(),
     WELCOME_TASTE_CODE: z.string().min(1).optional(),
     MAIL_SUPPRESS: z.string().optional(),
+    LAUNCHES_CORS_ORIGINS: z.string().optional(),
     PORTAL_SECRET: z.string().startsWith("sk_").optional(),
   },
   client: {
@@ -62,6 +63,7 @@ export const env = createEnv({
     WELCOME_OJITO_CODE: process.env.WELCOME_OJITO_CODE,
     WELCOME_TASTE_CODE: process.env.WELCOME_TASTE_CODE,
     MAIL_SUPPRESS: process.env.MAIL_SUPPRESS,
+    LAUNCHES_CORS_ORIGINS: process.env.LAUNCHES_CORS_ORIGINS,
     PORTAL_SECRET: process.env.PORTAL_SECRET,
   },
   emptyStringAsUndefined: true,
