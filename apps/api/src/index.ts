@@ -3,8 +3,21 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import {
   MAIL_LIST_DEFAULT_LIMIT,
   MAIL_LIST_MAX_LIMIT,
+  TREASURY_LEDGER_DEFAULT_LIMIT,
+  TREASURY_LEDGER_MAX_LIMIT,
   apiErrorResponseSchema,
   createMailCampaignRequestSchema,
+  createTreasuryEntryRequestSchema,
+  createTreasuryRequestSchema,
+  disburseTreasuryRequestSchema,
+  settleTreasuryEntryRequestSchema,
+  treasuryEntryIdSchema,
+  treasuryEntryMutationResponseSchema,
+  treasuryLedgerResponseSchema,
+  treasuryOverviewResponseSchema,
+  treasuryRequestIdSchema,
+  treasuryRequestMutationResponseSchema,
+  voteTreasuryRequestSchema,
   createShipDraftRequestSchema,
   createShipUpdateRequestSchema,
   createSignalLaunchRequestSchema,
@@ -116,6 +129,17 @@ import {
   testMailCampaign,
   updateMailCampaign,
 } from "./mail"
+import {
+  cancelTreasuryRequest,
+  createTreasuryRequest,
+  disburseTreasuryRequest,
+  getTreasuryOverview,
+  listTreasuryLedger,
+  recordTreasuryEntry,
+  settleTreasuryEntry,
+  voteTreasuryRequest,
+} from "./treasury"
+import { TreasuryError, treasuryDenied } from "./treasury-policy"
 import { moderateShip } from "./moderation"
 import { consumeMutationLimit } from "./rate-limit"
 import { isTrustedPublisher, notifyShipReview, publishStatus } from "./review"
@@ -366,7 +390,11 @@ export function hasPgErrorCode(error: unknown, code: string): boolean {
 
 /** Map any thrown value onto the wire error a handler should return. */
 export function mapFailure(error: unknown) {
-  if (error instanceof SignalRequestError || error instanceof MailError) {
+  if (
+    error instanceof SignalRequestError ||
+    error instanceof MailError ||
+    error instanceof TreasuryError
+  ) {
     return { status: error.status, code: error.code, message: error.message }
   }
   if (hasPgErrorCode(error, "23505")) {
@@ -2035,6 +2063,169 @@ for (const [action, name, summary] of [
       ),
   )
 }
+
+const treasuryEntryParams = z.object({ id: treasuryEntryIdSchema })
+const treasuryRequestParams = z.object({ id: treasuryRequestIdSchema })
+const treasuryReadErrors = {
+  400: errorSchema,
+  401: errorSchema,
+  404: errorSchema,
+  503: errorSchema,
+}
+const treasuryWriteErrors = {
+  ...treasuryReadErrors,
+  403: errorSchema,
+  409: errorSchema,
+}
+
+function treasuryMeta(name: string, summary: string) {
+  return { name, summary, tags: ["Treasury"], security: bearerSecurity }
+}
+
+async function withTreasuryViewer(
+  req: Request,
+  access: "read" | "write",
+  run: (viewer: SignalViewerRecord) => Promise<Response>,
+) {
+  const identity = await signalsViewer(req)
+  if (identity.error === "unauthorized")
+    return errorResponse(req, 401, "unauthorized", "Authentication required.")
+  if (identity.error === "not_found") throw treasuryDenied(access)
+  return run(identity.viewer)
+}
+
+function treasuryJson(payload: unknown, status = 200) {
+  return Response.json(payload, { status, headers: { "Cache-Control": "no-store" } })
+}
+
+app.get(
+  "/v1/signals/treasury",
+  {
+    responses: { 200: treasuryOverviewResponseSchema, ...treasuryReadErrors },
+    meta: treasuryMeta(
+      "getTreasuryOverview",
+      "Crafter Commons Treasury totals, contributor provenance, requests and recent ledger",
+    ),
+  },
+  ({ req }) =>
+    withTreasuryViewer(req, "read", async (viewer) =>
+      treasuryJson(await getTreasuryOverview(viewer)),
+    ),
+)
+
+app.get(
+  "/v1/signals/treasury/entries",
+  {
+    responses: { 200: treasuryLedgerResponseSchema, ...treasuryReadErrors },
+    meta: treasuryMeta("listTreasuryLedger", "Append-only Crafter Commons Treasury ledger"),
+  },
+  ({ req }) =>
+    withTreasuryViewer(req, "read", async (viewer) => {
+      const raw = new URL(req.url).searchParams.get("limit")
+      const limit =
+        raw === null ? TREASURY_LEDGER_DEFAULT_LIMIT : /^\d+$/.test(raw) ? Number(raw) : 0
+      if (limit < 1 || limit > TREASURY_LEDGER_MAX_LIMIT)
+        return errorResponse(
+          req,
+          400,
+          "validation_error",
+          `limit must be an integer from 1 to ${TREASURY_LEDGER_MAX_LIMIT}.`,
+        )
+      return treasuryJson(await listTreasuryLedger(viewer, limit))
+    }),
+)
+
+app.post(
+  "/v1/signals/treasury/entries",
+  {
+    body: createTreasuryEntryRequestSchema,
+    responses: {
+      200: treasuryEntryMutationResponseSchema,
+      201: treasuryEntryMutationResponseSchema,
+      ...treasuryWriteErrors,
+    },
+    meta: treasuryMeta("recordTreasuryEntry", "Record a Treasury inflow, outflow or adjustment"),
+  },
+  ({ req, body }) =>
+    withTreasuryViewer(req, "write", async (viewer) => {
+      const result = await recordTreasuryEntry(viewer, body, req.headers.get("Idempotency-Key"))
+      return treasuryJson({ entry: result.entry }, result.replayed ? 200 : 201)
+    }),
+)
+
+app.post(
+  "/v1/signals/treasury/entries/:id/settle",
+  {
+    params: treasuryEntryParams,
+    body: settleTreasuryEntryRequestSchema.optional(),
+    responses: { 200: treasuryEntryMutationResponseSchema, ...treasuryWriteErrors },
+    meta: treasuryMeta("settleTreasuryEntry", "Settle a pending Treasury inflow"),
+  },
+  ({ req, params, body }) =>
+    withTreasuryViewer(req, "write", async (viewer) =>
+      treasuryJson({ entry: await settleTreasuryEntry(viewer, params.id, body ?? {}) }),
+    ),
+)
+
+app.post(
+  "/v1/signals/treasury/requests",
+  {
+    body: createTreasuryRequestSchema,
+    responses: { 201: treasuryRequestMutationResponseSchema, ...treasuryWriteErrors },
+    meta: treasuryMeta("createTreasuryRequest", "Propose a resource allocation from the Treasury"),
+  },
+  ({ req, body }) =>
+    withTreasuryViewer(req, "write", async (viewer) => {
+      const viaHeader = req.headers.get("x-crafter-via")
+      const via =
+        viaHeader === "cli" || viaHeader === "tui" || viaHeader === "mcp" ? viaHeader : "web"
+      return treasuryJson(await createTreasuryRequest(viewer, body, via), 201)
+    }),
+)
+
+app.post(
+  "/v1/signals/treasury/requests/:id/vote",
+  {
+    params: treasuryRequestParams,
+    body: voteTreasuryRequestSchema,
+    responses: { 200: treasuryRequestMutationResponseSchema, ...treasuryWriteErrors },
+    meta: treasuryMeta("voteTreasuryRequest", "Cast a contribution-weighted vote on a request"),
+  },
+  ({ req, params, body }) =>
+    withTreasuryViewer(req, "write", async (viewer) =>
+      treasuryJson(await voteTreasuryRequest(viewer, params.id, body)),
+    ),
+)
+
+app.post(
+  "/v1/signals/treasury/requests/:id/disburse",
+  {
+    params: treasuryRequestParams,
+    body: disburseTreasuryRequestSchema.optional(),
+    responses: { 200: treasuryRequestMutationResponseSchema, ...treasuryWriteErrors },
+    meta: treasuryMeta(
+      "disburseTreasuryRequest",
+      "Disburse an approved request and record its Treasury outflow",
+    ),
+  },
+  ({ req, params, body }) =>
+    withTreasuryViewer(req, "write", async (viewer) =>
+      treasuryJson(await disburseTreasuryRequest(viewer, params.id, body ?? { source: "mercury" })),
+    ),
+)
+
+app.post(
+  "/v1/signals/treasury/requests/:id/cancel",
+  {
+    params: treasuryRequestParams,
+    responses: { 200: treasuryRequestMutationResponseSchema, ...treasuryWriteErrors },
+    meta: treasuryMeta("cancelTreasuryRequest", "Cancel an open or approved Treasury request"),
+  },
+  ({ req, params }) =>
+    withTreasuryViewer(req, "write", async (viewer) =>
+      treasuryJson(await cancelTreasuryRequest(viewer, params.id)),
+    ),
+)
 
 app.post(
   "/v1/signals",
