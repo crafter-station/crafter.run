@@ -288,6 +288,13 @@
       "when": 1798820000000,
       "tag": "0040_team_assets_slug_length",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798860000000,
+      "tag": "0041_signals_treasury",
+      "breakpoints": true
     }
   ]
 }
