@@ -98,6 +98,27 @@ describe("signal answers", () => {
     expect(ids(signal({ status: "done", effectiveStatus: "done" }))).toEqual([])
   })
 
+  test("overdue personal work can still be answered", () => {
+    const lateConfirm = {
+      ask: "confirm" as const,
+      status: "open" as const,
+      effectiveStatus: "expired" as const,
+      dueAt: later(-6),
+    }
+    expect(ids(signal(lateConfirm))).toEqual(["ack", "pass"])
+    const lateDirect = {
+      ask: "do" as const,
+      toKind: "user" as const,
+      ownerHandle: "me",
+      status: "open" as const,
+      effectiveStatus: "expired" as const,
+      dueAt: later(-6),
+      viewerState: { isOwner: true },
+    }
+    expect(ids(signal(lateDirect))).toEqual(["take", "done", "reason"])
+    expect(ids(signal({ ...lateDirect, status: "accepted" }))).toEqual(["done", "release"])
+  })
+
   test("open group work can still be taken after its date", () => {
     const late = { ask: "do", toKind: "group", status: "open", effectiveStatus: "expired" } as const
     expect(signalButtons(signal({ ...late, dueAt: later(-27) }), copy)).toEqual([
@@ -123,6 +144,9 @@ describe("signal answers", () => {
     expect(canAssignSignal(signal({ ...orphan, viewerState: { isAuthor: true } }))).toBe(true)
     expect(canCancelSignal(signal())).toBe(false)
     expect(canCancelSignal(signal({ viewerState: { isAuthor: true } }))).toBe(true)
+    expect(
+      canCancelSignal(signal({ effectiveStatus: "expired", viewerState: { isAuthor: true } })),
+    ).toBe(true)
   })
 
   test("the audience can cancel a signal the bot filed", () => {

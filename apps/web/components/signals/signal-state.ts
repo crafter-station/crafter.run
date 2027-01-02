@@ -186,11 +186,11 @@ export function viewerAnswer(signal: SignalSummary, copy: SignalsCopy) {
 /** The answers the viewer can give now, most likely one first. */
 export function signalButtons(signal: SignalSummary, copy: SignalsCopy): SignalButton[] {
   if (signal.ask === "update") return []
-  const active = isActiveSignal(signal)
+  const live = isLiveSignal(signal)
   const { isOwner, isInAudience, myResponse } = signal.viewerState
 
   if (signal.ask === "confirm") {
-    if (!isInAudience || !active) return []
+    if (!isInAudience || !live) return []
     return [
       {
         id: "ack",
@@ -210,7 +210,7 @@ export function signalButtons(signal: SignalSummary, copy: SignalsCopy): SignalB
   }
 
   if (signal.ask === "object") {
-    if (!isInAudience || !active) return []
+    if (!isInAudience || !live) return []
     return [
       {
         id: "object",
@@ -229,7 +229,7 @@ export function signalButtons(signal: SignalSummary, copy: SignalsCopy): SignalB
     ]
 
   // A signal sent to one person arrives with an owner, so ownership alone does not mean "taken".
-  if (isOwner && signal.toKind === "user" && signal.status === "open" && active)
+  if (isOwner && signal.toKind === "user" && signal.status === "open" && live)
     return [
       { id: "take", label: copy.actions.take, tone: "primary", run: "take" },
       { id: "done", label: copy.actions.done, tone: "quiet", run: "done" },
@@ -255,7 +255,7 @@ const SIGNALS_BOT_HANDLE = "kekito"
 export function canCancelSignal(signal: SignalSummary) {
   if (signal.authorHandle === SIGNALS_BOT_HANDLE && signal.viewerState.isInAudience)
     return isLiveSignal(signal)
-  return signal.viewerState.isAuthor && isActiveSignal(signal)
+  return signal.viewerState.isAuthor && isLiveSignal(signal)
 }
 
 export function canAssignSignal(signal: SignalSummary) {

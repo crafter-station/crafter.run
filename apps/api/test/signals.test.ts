@@ -674,6 +674,83 @@ describe("inbox projection", () => {
     expect(inbox.teToca.every((signal) => signal.viewerState.needsAction)).toBe(true)
   })
 
+  test("overdue personal work stays in teToca until someone closes it", () => {
+    const overdueDirect = {
+      signal: fixture({
+        id: "sig_latedir01",
+        dueAt: inHours(-3),
+        ownerId: "u_tarmeno",
+        toKind: "user",
+        toTarget: "tarmeno",
+      }),
+      events: events([50, "u_railly", "created"]).map((event) => ({
+        ...event,
+        signalId: "sig_latedir01",
+      })),
+    }
+    const overdueConfirm = {
+      signal: fixture({
+        id: "sig_latecfm01",
+        ask: "confirm",
+        toKind: "group",
+        toTarget: "hack0",
+        audienceIds: ["u_tarmeno", "u_nacho", "u_liz"],
+        ownerId: null,
+        dueAt: inHours(-5),
+      }),
+      events: [
+        ...events([51, "u_railly", "created"]).map((event) => ({
+          ...event,
+          signalId: "sig_latecfm01",
+        })),
+        ...events([52, "u_nacho", "ack"]).map((event) => ({
+          ...event,
+          signalId: "sig_latecfm01",
+        })),
+      ],
+    }
+    const overdueClaim = {
+      signal: fixture({
+        id: "sig_lateany01",
+        toKind: "group",
+        toTarget: "hack0",
+        audienceIds: ["u_tarmeno", "u_nacho", "u_liz"],
+        ownerId: null,
+        dueAt: inHours(-8),
+      }),
+      events: events([53, "u_railly", "created"]).map((event) => ({
+        ...event,
+        signalId: "sig_lateany01",
+      })),
+    }
+    const late = [overdueDirect, overdueConfirm, overdueClaim]
+    const recipient = projectInbox(tarmeno, late, members, "https://crafter.run", now)
+    expect(ids(recipient.teToca)).toEqual(["sig_latecfm01", "sig_latedir01"])
+    expect(recipient.teToca.every((signal) => signal.viewerState.needsAction)).toBe(true)
+    expect(ids(recipient.abiertos)).toEqual(["sig_lateany01"])
+    expect(recipient.cerradas).toEqual([])
+
+    const answered = projectInbox(
+      coreViewer("u_nacho"),
+      late,
+      members,
+      "https://crafter.run",
+      now,
+    )
+    expect(answered.teToca).toEqual([])
+    expect(ids(answered.abiertos)).toEqual(["sig_lateany01"])
+
+    const author = projectInbox(
+      coreViewer("u_railly"),
+      late,
+      members,
+      "https://crafter.run",
+      now,
+    )
+    expect(author.teToca).toEqual([])
+    expect(ids(author.esperando)).toEqual(["sig_lateany01", "sig_latecfm01", "sig_latedir01"])
+  })
+
   test("an anycast signal never creates psychological debt", () => {
     const inbox = projectInbox(tarmeno, entries, members, "https://crafter.run", now)
     expect(ids(inbox.teToca)).not.toContain("sig_anycast01")

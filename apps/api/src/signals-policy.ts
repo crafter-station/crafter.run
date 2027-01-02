@@ -279,9 +279,11 @@ function needsViewerAction(
   const isAuthor = id === signal.authorId
   const inAudience = signal.audienceIds.includes(id)
   if (signal.ask === "update") return false
-  if (isTerminalStatus(effectiveStatus) || effectiveStatus === "expired") return false
+  if (isTerminalStatus(effectiveStatus)) return false
   if (signal.ask === "do") {
     if (signal.toKind === "user") return !isAuthor && signal.ownerId === id
+    // A lapsed lease is expired and falls back to the group list, so it is not personal debt.
+    if (effectiveStatus === "expired") return false
     return signal.ownerId === id && signal.status === "accepted"
   }
   if (!inAudience) return false
