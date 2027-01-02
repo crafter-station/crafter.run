@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n"
 import type { AssetFieldError } from "@/lib/signals-inventory"
 import { launchesCopy } from "@/lib/signals-launches-copy"
+import { mailCopy } from "@/lib/signals-mail-copy"
 
 /** Copy for the agent setup, Launches, Meetings and Inventory. `signals-copy.ts` mounts it as `hub`. */
 const es = {
@@ -9,6 +10,7 @@ const es = {
   darkTheme: "Tema oscuro",
   closed: "Cerrada",
   launches: launchesCopy.es,
+  mail: mailCopy.es,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -155,6 +157,7 @@ const en: HubCopy = {
   darkTheme: "Dark theme",
   closed: "Closed",
   launches: launchesCopy.en,
+  mail: mailCopy.en,
   agent: {
     connect: "Connect agent",
     short: "Agent",
@@ -294,6 +297,7 @@ const pt: HubCopy = {
   darkTheme: "Tema escuro",
   closed: "Fechado",
   launches: launchesCopy.pt,
+  mail: mailCopy.pt,
   agent: {
     connect: "Conectar agente",
     short: "Agente",
@@ -434,6 +438,7 @@ const zh: HubCopy = {
   darkTheme: "深色主题",
   closed: "已关闭",
   launches: launchesCopy.zh,
+  mail: mailCopy.zh,
   agent: {
     connect: "连接智能体",
     short: "智能体",
@@ -570,6 +575,7 @@ const ja: HubCopy = {
   darkTheme: "ダークテーマ",
   closed: "完了",
   launches: launchesCopy.ja,
+  mail: mailCopy.ja,
   agent: {
     connect: "エージェント接続",
     short: "接続",
