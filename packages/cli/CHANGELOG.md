@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.15.0
+
+### Minor Changes
+
+- [#306](https://github.com/crafter-station/crafter.run/pull/306) [`c1bcf1d`](https://github.com/crafter-station/crafter.run/commit/c1bcf1dfc4cc119cec7b091db19193fd654cdf3f) Thanks [@Railly](https://github.com/Railly)! - Add `crafter signals mail` to draft, edit, preview, test and send the weekly launches email. Sending requires `--confirm` and the reviewed `--version`.
+
 ## 0.14.0
 
 ### Minor Changes
