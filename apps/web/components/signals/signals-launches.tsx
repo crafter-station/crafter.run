@@ -51,6 +51,11 @@ import {
 } from "@/components/signals/section-parts"
 import { SignalSheet } from "@/components/signals/signal-sheet"
 import { SignalsApiError, SignalsSessionError } from "@/components/signals/signals-api"
+import {
+  SignalsMailPanel,
+  SignalsMailSheet,
+  useSignalsMail,
+} from "@/components/signals/signals-mail"
 import { revealRow } from "@/components/signals/signals-meetings"
 import {
   type SectionHandle,
@@ -142,6 +147,9 @@ export function SignalsLaunches({
   const canEdit = Boolean(list.data?.canEdit) && viewer.role === "core"
   const formOpen = form.open && canEdit
   const settingsOpen = settingsSheetOpen && canEdit
+  const mail = useSignalsMail({ active, enabled: viewer.role === "core", call })
+  const { refresh: refreshMail, close: closeMail } = mail
+  const mailOpen = mail.open !== null
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -227,6 +235,7 @@ export function SignalsLaunches({
         const [ok] = await Promise.all([
           list.reload(),
           openSlug ? loadDetail(openSlug) : Promise.resolve(null),
+          refreshMail(),
         ])
         return ok
       },
@@ -241,14 +250,30 @@ export function SignalsLaunches({
       },
       focusSearch: () => search.current?.focus(),
       escape: () => {
-        if (formOpen) setForm({ open: false, launch: null })
+        if (mailOpen) closeMail()
+        else if (formOpen) setForm({ open: false, launch: null })
         else if (settingsOpen) setSettingsSheetOpen(false)
         else if (query) setQuery("")
         else if (!split && slug) onSlug(null)
       },
-      busy: () => formOpen || settingsOpen || (!split && Boolean(slug)),
+      busy: () => mailOpen || formOpen || settingsOpen || (!split && Boolean(slug)),
     }),
-    [choose, formOpen, items, list, loadDetail, onSlug, openSlug, query, settingsOpen, slug, split],
+    [
+      choose,
+      closeMail,
+      formOpen,
+      items,
+      list,
+      loadDetail,
+      mailOpen,
+      onSlug,
+      openSlug,
+      query,
+      refreshMail,
+      settingsOpen,
+      slug,
+      split,
+    ],
   )
 
   function patchList(updated: SignalLaunchSummary) {
@@ -497,6 +522,15 @@ export function SignalsLaunches({
             </SectionToolbar>
 
             <div className="sig-feed">
+              {query ? null : (
+                <SignalsMailPanel
+                  mail={mail}
+                  copy={copy}
+                  locale={locale}
+                  call={call}
+                  notify={notify}
+                />
+              )}
               {items.map((item) => {
                 const selected = split && item.slug === openSlug
                 const logo = safeRasterImageUrl(item.media.logoUrl)
@@ -587,6 +621,8 @@ export function SignalsLaunches({
       >
         {openSlug ? renderDetail(sheetLaunch) : null}
       </SignalSheet>
+
+      <SignalsMailSheet active={active} mail={mail} copy={copy} call={call} notify={notify} />
 
       <SignalSheet
         open={active && formOpen}

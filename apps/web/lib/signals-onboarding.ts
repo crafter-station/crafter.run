@@ -15,6 +15,9 @@ const WRITE_COMMANDS = [
   "cancel",
   "assign",
   "launches publish",
+  "mail send",
+  "mail cancel",
+  "mail resume",
   "meetings publish",
   "inventory verify",
 ]
