@@ -8,6 +8,7 @@ import { FormPageSkeleton } from "@/components/onboarding/form-page-skeleton"
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard"
 import { buildOnboardingPrefill } from "@/lib/github-profile"
 import { isLocale, type Locale } from "@/lib/i18n"
+import { pickLaunchesEmail } from "@/lib/launches-email"
 import { onboardingCopy } from "@/lib/onboarding-copy"
 
 // Signed-in tools: titled for the tab, kept out of search.
@@ -45,13 +46,15 @@ export default async function OnboardingPage({ params }: { params: Promise<{ lan
 }
 
 async function PrefilledWizard({ locale }: { locale: Locale }) {
-  const prefill = await buildOnboardingPrefill(await currentUser())
+  const user = await currentUser()
+  const prefill = await buildOnboardingPrefill(user)
   return (
     <OnboardingWizard
       locale={locale}
       initial={prefill.draft}
       source={prefill.source}
       avatarUrl={prefill.avatarUrl}
+      launchesEmail={pickLaunchesEmail(user)}
     />
   )
 }

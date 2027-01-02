@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 
 import { Container } from "@/components/grid-container"
+import { LaunchesSettingsCard } from "@/components/launches-settings-card"
 import { MemberProfileForm } from "@/components/member-profile-form"
 import { env } from "@/env"
 import { isLocale } from "@/lib/i18n"
@@ -54,6 +55,7 @@ export default async function ProfileSettingsPage({
           {copy.settingsLede}
         </p>
         <MemberProfileForm locale={lang} member={parsed.data.member} />
+        <LaunchesSettingsCard locale={lang} />
       </Container>
     </main>
   )

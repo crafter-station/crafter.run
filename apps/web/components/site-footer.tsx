@@ -4,6 +4,7 @@ import { SiteWordmark } from "@/components/site-wordmark"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import type { Locale } from "@/lib/i18n"
 import { COMMUNITY_CHAT_URL } from "@/lib/community"
+import { launchesCtaCopy } from "@/lib/launches-cta-copy"
 import { navCopy } from "@/lib/navigation-copy"
 import { navSections, siteConfig } from "@/lib/site"
 import { stationCopy } from "@/lib/station-copy"
@@ -26,6 +27,7 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
         { label: nav.events, href: "/events" },
         { label: nav.blog, href: "/blog" },
         { label: nav.changelog, href: "/changelog" },
+        { label: launchesCtaCopy[locale].footerLink, href: "/launches" },
       ],
     },
     ...navSections.map((section) => ({
