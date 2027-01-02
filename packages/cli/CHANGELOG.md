@@ -1,5 +1,11 @@
 # @crafter/cli
 
+## 0.17.0
+
+### Minor Changes
+
+- [#317](https://github.com/crafter-station/crafter.run/pull/317) [`fe7a4f3`](https://github.com/crafter-station/crafter.run/commit/fe7a4f3a11b07678643d208626ed41a9b3e34e1c) Thanks [@Railly](https://github.com/Railly)! - Add private file and image attachments to `crafter signals`: `attach`, `pull`, `detach`, and repeatable `--attach` on `send`, `ack`, `done`, and `take`, with SHA-256 verification and sensitive-file protection.
+
 ## 0.16.0
 
 ### Minor Changes
