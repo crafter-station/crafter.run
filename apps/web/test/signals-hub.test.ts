@@ -29,9 +29,11 @@ import {
 import { agentPrompt, TERMINAL_COMMAND } from "../lib/signals-onboarding"
 import {
   assetUrl,
+  bareSignalsEvent,
   hubTargetFromUrl,
   launchUrl,
   meetingUrl,
+  noFilters,
   readSignalsRoute,
   signalsHref,
 } from "../lib/signals-route"
@@ -112,6 +114,7 @@ describe("signals routes", () => {
       launch: null,
       meeting: "core-2026-12-23",
       asset: null,
+      ...noFilters,
     })
     expect(read("signal=sig_abc123").signal).toBe("sig_abc123")
     for (const bad of ["../x", "a", "A-b", "a--b", "-a", "a b", "x".repeat(121), "//evil.example"])
@@ -134,6 +137,37 @@ describe("signals routes", () => {
       expect(signalsHref("es", read(query))).toBe(`/es/signals${query}`)
     expect(signalsHref("es", read("section=meetings&meeting=https://evil.example"))).toBe(
       "/es/signals?section=meetings",
+    )
+  })
+
+  test("filters travel in the address, and only where they belong", () => {
+    for (const query of [
+      "?tab=updates&q=launch+card&signal=sig_abc123",
+      "?tab=closed",
+      "?section=launches&q=muelle&status=draft&scope=all&launch=muelle",
+      "?section=meetings&q=cierre&meeting=core-1",
+      "?section=inventory&kind=account&unverified=1&asset=figma",
+      "?section=treasury&q=stripe",
+    ])
+      expect(signalsHref("es", read(query))).toBe(`/es/signals${query}`)
+    for (const query of [
+      "?tab=teToca&q=++&status=draft&kind=tool&unverified=1",
+      "?tab=<script>&scope=all",
+    ])
+      expect(signalsHref("es", read(query)), query).toBe("/es/signals")
+    expect(signalsHref("es", read("section=launches&status=gone&kind=tool&tab=open"))).toBe(
+      "/es/signals?section=launches",
+    )
+    expect(read(`q=${"x".repeat(500)}`).q).toHaveLength(120)
+  })
+
+  test("analytics never learns what was searched or opened", () => {
+    const sent = (url: string) => bareSignalsEvent({ type: "pageview", url }).url
+    expect(sent("https://crafter.run/es/signals?q=sueldo&signal=sig_abc123")).toBe(
+      "https://crafter.run/es/signals",
+    )
+    expect(sent("https://crafter.run/es/launches?ref=muelle")).toBe(
+      "https://crafter.run/es/launches?ref=muelle",
     )
   })
 
@@ -270,6 +304,7 @@ describe("launches routes and form", () => {
       launch: "petdex",
       meeting: null,
       asset: null,
+      ...noFilters,
     })
     expect(hubTargetFromUrl(launchUrl("es", "petdex"), "https://crafter.run")).toEqual({
       section: "launches",

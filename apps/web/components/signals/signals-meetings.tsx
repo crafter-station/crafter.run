@@ -38,6 +38,7 @@ import {
   useSectionResource,
 } from "@/components/signals/use-section-resource"
 import type { SignalsCopy } from "@/lib/signals-copy"
+import type { SectionFilters } from "@/lib/signals-route"
 import { dateParts, longDay, shortDay } from "@/lib/signals-time"
 
 type View = "summary" | "transcript"
@@ -54,6 +55,8 @@ export function SignalsMeetings({
   split,
   slug,
   onSlug,
+  filters,
+  onFilters,
   copy,
   locale,
   viewer,
@@ -71,6 +74,8 @@ export function SignalsMeetings({
   /** The meeting someone chose, or the one a link names. The first row stands in for none. */
   slug: string | null
   onSlug: (slug: string | null) => void
+  filters: SectionFilters
+  onFilters: (change: Partial<SectionFilters>) => void
   copy: SignalsCopy
   locale: string
   viewer: SignalViewer
@@ -89,7 +94,7 @@ export function SignalsMeetings({
     active,
     call,
   })
-  const [query, setQuery] = useState("")
+  const query = filters.q
   const [details, setDetails] = useState<Record<string, SignalMeetingDetail>>({})
   /** `gone` is a 404: deleted, or no longer ours to read. Nothing of it stays on screen. */
   const [errors, setErrors] = useState<Record<string, { text: string; gone: boolean }>>({})
@@ -259,7 +264,7 @@ export function SignalsMeetings({
               label={t.search}
               copy={copy}
               query={query}
-              onQuery={setQuery}
+              onQuery={(q) => onFilters({ q })}
               searchable={Boolean(meetings?.length)}
             />
             <div className="sig-feed">

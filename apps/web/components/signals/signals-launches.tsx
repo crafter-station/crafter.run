@@ -16,7 +16,6 @@ import {
   LAUNCH_DEFAULT_TEASER_DAYS,
   type CreateSignalLaunchRequest,
   type LaunchSettings,
-  type LaunchStatus,
   type LaunchSyncResponse,
   type SignalLaunchDetailResponse,
   type SignalLaunchListResponse,
@@ -71,9 +70,15 @@ import {
   safeHttpsUrl,
   safeRasterImageUrl,
 } from "@/lib/signals-launches"
+import type { SectionFilters } from "@/lib/signals-route"
 
-type StatusFilter = LaunchStatus | "all"
-const statusFilters: readonly StatusFilter[] = ["all", "published", "draft", "paused", "dropped"]
+const statusFilters: readonly SectionFilters["status"][] = [
+  "all",
+  "published",
+  "draft",
+  "paused",
+  "dropped",
+]
 
 export function SignalsLaunches({
   ref,
@@ -81,6 +86,8 @@ export function SignalsLaunches({
   split,
   slug,
   onSlug,
+  filters,
+  onFilters,
   copy,
   locale,
   viewer,
@@ -96,6 +103,8 @@ export function SignalsLaunches({
   split: boolean
   slug: string | null
   onSlug: (slug: string | null) => void
+  filters: SectionFilters
+  onFilters: (change: Partial<SectionFilters>) => void
   copy: SignalsCopy
   locale: string
   viewer: SignalViewer
@@ -107,14 +116,12 @@ export function SignalsLaunches({
   rail: (facts: ReactNode) => ReactNode
 }) {
   const t = copy.hub.launches
-  const [scope, setScope] = useState<"upcoming" | "all">("upcoming")
+  const { q: query, scope } = filters
   const list = useSectionResource<SignalLaunchListResponse>({
     path: `/v1/signals/launches?scope=${scope}`,
     active,
     call,
   })
-  const [query, setQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
   const [lastSlug, setLastSlug] = useState(slug)
   const [details, setDetails] = useState<Record<string, SignalLaunchDetailResponse>>({})
   const [missingSlugs, setMissingSlugs] = useState<Record<string, boolean>>({})
@@ -145,6 +152,9 @@ export function SignalsLaunches({
   const launchSettings = list.data?.settings ?? null
   const defaultTeaserDays = launchSettings?.defaultTeaserDays ?? LAUNCH_DEFAULT_TEASER_DAYS
   const canEdit = Boolean(list.data?.canEdit) && viewer.role === "core"
+  const visibleFilters = canEdit ? statusFilters : (["all", "published"] as const)
+  // A shared link can name a filter this viewer has no button for.
+  const statusFilter = visibleFilters.find((value) => value === filters.status) ?? "all"
   const formOpen = form.open && canEdit
   const settingsOpen = settingsSheetOpen && canEdit
   const mail = useSignalsMail({ active, enabled: viewer.role === "core", call })
@@ -253,7 +263,7 @@ export function SignalsLaunches({
         if (mailOpen) closeMail()
         else if (formOpen) setForm({ open: false, launch: null })
         else if (settingsOpen) setSettingsSheetOpen(false)
-        else if (query) setQuery("")
+        else if (query) onFilters({ q: "" })
         else if (!split && slug) onSlug(null)
       },
       busy: () => mailOpen || formOpen || settingsOpen || (!split && Boolean(slug)),
@@ -266,6 +276,7 @@ export function SignalsLaunches({
       list,
       loadDetail,
       mailOpen,
+      onFilters,
       onSlug,
       openSlug,
       query,
@@ -392,7 +403,6 @@ export function SignalsLaunches({
   }
 
   const publishedCount = (launches ?? []).filter((item) => item.status === "published").length
-  const visibleFilters = canEdit ? statusFilters : (["all", "published"] as const)
 
   const renderDetail = (target: SignalLaunchSummary | null) =>
     target ? (
@@ -445,7 +455,7 @@ export function SignalsLaunches({
                 type="button"
                 className="sig-fact sig-fact-button"
                 aria-pressed={scope === "all"}
-                onClick={() => setScope((prev) => (prev === "all" ? "upcoming" : "all"))}
+                onClick={() => onFilters({ scope: scope === "all" ? "upcoming" : "all" })}
               >
                 {t.showAll}
               </button>
@@ -468,7 +478,7 @@ export function SignalsLaunches({
               label={t.search}
               copy={copy}
               query={query}
-              onQuery={setQuery}
+              onQuery={(q) => onFilters({ q })}
               searchable={Boolean(launches?.length)}
               tabs={
                 <div className="sig-tabs sig-kinds" role="group" aria-label={t.filters}>
@@ -478,7 +488,7 @@ export function SignalsLaunches({
                       type="button"
                       className="sig-tab"
                       aria-pressed={statusFilter === value}
-                      onClick={() => setStatusFilter(value)}
+                      onClick={() => onFilters({ status: value })}
                     >
                       {value === "all" ? t.all : t.statuses[value]}
                       <span className="sig-tab-count sig-num">

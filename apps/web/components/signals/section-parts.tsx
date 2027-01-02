@@ -34,7 +34,7 @@ export function SectionToolbar({
   tabs?: ReactNode
   children?: ReactNode
 }) {
-  const [searching, setSearching] = useState(false)
+  const [searching, setSearching] = useState(Boolean(query))
   const field = useRef<HTMLInputElement>(null)
 
   function focus() {
