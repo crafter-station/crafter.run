@@ -38,7 +38,7 @@ const es = {
     updates: "Novedades del equipo sin acción requerida.",
     abiertos: "Abiertas para quien las tome.",
     esperando: "Tuyas, pendientes de otras personas.",
-    cerradas: "Resueltas, canceladas o vencidas.",
+    cerradas: "Resueltas o canceladas.",
   } satisfies Record<SignalTab, string>,
   empty: {
     teToca: {
@@ -59,7 +59,7 @@ const es = {
     },
     cerradas: {
       title: "Todavía no hay nada cerrado",
-      body: "Lo resuelto, cancelado o vencido queda aquí.",
+      body: "Lo resuelto o cancelado queda aquí.",
     },
   } satisfies Record<SignalTab, { title: string; body: string }>,
   updatesStrip: {
@@ -428,7 +428,7 @@ const en: typeof es = {
     updates: "Team announcements with no action needed.",
     abiertos: "Open for whoever takes them.",
     esperando: "Yours, waiting on other people.",
-    cerradas: "Resolved, cancelled or expired.",
+    cerradas: "Resolved or cancelled.",
   },
   empty: {
     teToca: {
@@ -449,7 +449,7 @@ const en: typeof es = {
     },
     cerradas: {
       title: "Nothing closed yet",
-      body: "What is resolved, cancelled or expired stays here.",
+      body: "What is resolved or cancelled stays here.",
     },
   },
   updatesStrip: {
@@ -795,7 +795,7 @@ const pt: typeof es = {
     updates: "Novidades da equipe sem ação necessária.",
     abiertos: "Abertos para quem quiser assumir.",
     esperando: "Seus, à espera de outras pessoas.",
-    cerradas: "Resolvidos, cancelados ou vencidos.",
+    cerradas: "Resolvidos ou cancelados.",
   },
   empty: {
     teToca: {
@@ -816,7 +816,7 @@ const pt: typeof es = {
     },
     cerradas: {
       title: "Ainda não há nada fechado",
-      body: "O que for resolvido, cancelado ou vencer fica aqui.",
+      body: "O que for resolvido ou cancelado fica aqui.",
     },
   },
   updatesStrip: {
@@ -1163,7 +1163,7 @@ const zh: typeof es = {
     updates: "团队公告，无需操作。",
     abiertos: "任何人都可以认领。",
     esperando: "你发出的，正在等别人。",
-    cerradas: "已解决、已取消或已过期。",
+    cerradas: "已解决或已取消。",
   },
   empty: {
     teToca: {
@@ -1184,7 +1184,7 @@ const zh: typeof es = {
     },
     cerradas: {
       title: "还没有已关闭的信号",
-      body: "已解决、已取消或已过期的信号会留在这里。",
+      body: "已解决或已取消的信号会留在这里。",
     },
   },
   updatesStrip: {
@@ -1528,7 +1528,7 @@ const ja: typeof es = {
     updates: "返答不要のチーム向けお知らせ。",
     abiertos: "誰でも引き受けられるもの。",
     esperando: "あなたが送り、相手を待っているもの。",
-    cerradas: "解決、キャンセル、期限切れのもの。",
+    cerradas: "解決またはキャンセルしたもの。",
   },
   empty: {
     teToca: {
@@ -1549,7 +1549,7 @@ const ja: typeof es = {
     },
     cerradas: {
       title: "完了したものはまだありません",
-      body: "解決、キャンセル、期限切れのものがここに残ります。",
+      body: "解決またはキャンセルしたものがここに残ります。",
     },
   },
   updatesStrip: {
