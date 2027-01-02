@@ -26,12 +26,15 @@ import {
 import { createDatabase, type Database } from "@crafter/db"
 import {
   launchSignals,
+  signalAttachments,
   signalEvents,
   signalPushSubscriptions,
   signals,
   teamMemberships,
 } from "@crafter/db/schema"
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm"
+
+import { projectSignalAttachment } from "./signals-attachments-policy"
 
 import {
   buildPushPayload,
@@ -131,7 +134,7 @@ export const SIGNAL_GROUPS: Readonly<Record<string, SignalScope>> = {
 
 export class SignalRequestError extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 422 | 429,
+    readonly status: 400 | 403 | 404 | 409 | 413 | 422 | 429 | 503,
     readonly code: string,
     message: string,
   ) {
@@ -252,7 +255,7 @@ export function toSignalViewer(viewer: SignalViewerRecord): SignalViewer {
   }
 }
 
-function policyViewer(viewer: SignalViewerRecord): PolicyViewer {
+export function policyViewer(viewer: SignalViewerRecord): PolicyViewer {
   return {
     clerkUserId: viewer.clerkUserId,
     active: viewer.active,
@@ -516,7 +519,7 @@ async function backfillViewerEmail(
   }
 }
 
-function toPolicySignal(row: SignalRow): PolicySignal {
+export function toPolicySignal(row: SignalRow): PolicySignal {
   return {
     id: row.id,
     authorId: row.authorId,
@@ -610,12 +613,46 @@ export const signalsBotViewer: SignalViewerRecord = {
   lastCursorSeq: 0,
 }
 
-function refuseSignalsBot(viewer: Pick<SignalViewerRecord, "clerkUserId">) {
+export function refuseSignalsBot(viewer: Pick<SignalViewerRecord, "clerkUserId">) {
   if (isSignalsBot(viewer.clerkUserId))
     throw new SignalRequestError(403, "forbidden", "This action is not available to the bot.")
 }
 
-async function loadMembers(db: Database, ids: readonly string[]): Promise<Map<string, MemberInfo>> {
+async function loadAttachmentCounts(
+  db: Database,
+  signalIds: readonly string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  if (signalIds.length === 0) return counts
+  const rows = await db
+    .select({
+      signalId: signalAttachments.signalId,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(signalAttachments)
+    .where(
+      and(
+        inArray(signalAttachments.signalId, [...signalIds]),
+        eq(signalAttachments.status, "ready"),
+      ),
+    )
+    .groupBy(signalAttachments.signalId)
+  for (const row of rows) counts.set(row.signalId, row.total)
+  return counts
+}
+
+async function loadReadyAttachmentRows(db: Database, signalId: string) {
+  return db
+    .select()
+    .from(signalAttachments)
+    .where(and(eq(signalAttachments.signalId, signalId), eq(signalAttachments.status, "ready")))
+    .orderBy(asc(signalAttachments.createdAt))
+}
+
+export async function loadMembers(
+  db: Database,
+  ids: readonly string[],
+): Promise<Map<string, MemberInfo>> {
   const unique = [...new Set(ids)].filter(Boolean)
   if (unique.length === 0) return new Map()
   const dbIds = unique.filter((id) => !(id in SYSTEM_MEMBERS))
@@ -849,10 +886,18 @@ export async function buildInbox(viewer: SignalViewerRecord): Promise<SignalInbo
     db,
     visible.map((signal) => signal.id),
   )
-  const stillVisible = isSignalsBot(viewer.clerkUserId)
-    ? await recheckSignalsBotVisibility(db, policy, visible)
-    : visible
-  const loaded = stillVisible.map((signal) => ({ signal, events: events.get(signal.id) ?? [] }))
+  const forBot = isSignalsBot(viewer.clerkUserId)
+  const stillVisible = forBot ? await recheckSignalsBotVisibility(db, policy, visible) : visible
+  const attachmentCounts = forBot
+    ? new Map<string, number>()
+    : await loadAttachmentCounts(
+        db,
+        stillVisible.map((signal) => signal.id),
+      )
+  const loaded = stillVisible.map((signal) => ({
+    signal: { ...signal, attachmentCount: attachmentCounts.get(signal.id) ?? 0 },
+    events: events.get(signal.id) ?? [],
+  }))
   const members = await loadMembers(db, signalMemberIds(loaded))
   const now = new Date()
 
@@ -871,15 +916,17 @@ export async function getSignalDetail(
   const [row] = await db.select().from(signals).where(eq(signals.id, signalId)).limit(1)
   if (!row) return null
   const signal = toPolicySignal(row)
-  if (!canSeeSignal(policyViewer(viewer), signal)) return null
+  const policy = policyViewer(viewer)
+  if (!canSeeSignal(policy, signal)) return null
   const events = (await loadSignalEvents(db, [signal.id])).get(signal.id) ?? []
   const forBot = isSignalsBot(viewer.clerkUserId)
-  if (
-    forBot &&
-    (await recheckSignalsBotVisibility(db, policyViewer(viewer), [signal])).length === 0
-  )
-    return null
-  const members = await loadMembers(db, signalMemberIds([{ signal, events }]))
+  if (forBot && (await recheckSignalsBotVisibility(db, policy, [signal])).length === 0) return null
+  const attachmentRows = forBot ? [] : await loadReadyAttachmentRows(db, signal.id)
+  const memberIds = [
+    ...signalMemberIds([{ signal, events }]),
+    ...attachmentRows.map((att) => att.uploaderId),
+  ]
+  const members = await loadMembers(db, memberIds)
   const now = new Date()
   const url = signalWebUrl(webBaseUrl(), signal.id)
 
@@ -900,8 +947,8 @@ export async function getSignalDetail(
 
   return {
     signal: projectSignalSummary(
-      policyViewer(viewer),
-      signal,
+      policy,
+      { ...signal, attachmentCount: attachmentRows.length },
       events,
       memberRecord(members),
       webBaseUrl(),
@@ -911,7 +958,7 @@ export async function getSignalDetail(
       toSignalEvent(forBot ? { ...event, metadata: null } : event, members),
     ),
     participants,
-    attachments: [],
+    attachments: attachmentRows.map((att) => projectSignalAttachment(att, policy, signal, members)),
     untrustedContent: true,
   }
 }
@@ -952,11 +999,16 @@ async function findByIdempotencyKey(db: Database, authorId: string, key: string)
 
 async function summarize(db: Database, viewer: SignalViewerRecord, row: SignalRow) {
   const signal = toPolicySignal(row)
-  const events = (await loadSignalEvents(db, [signal.id])).get(signal.id) ?? []
+  const forBot = isSignalsBot(viewer.clerkUserId)
+  const [eventsMap, countsMap] = await Promise.all([
+    loadSignalEvents(db, [signal.id]),
+    forBot ? Promise.resolve(new Map<string, number>()) : loadAttachmentCounts(db, [signal.id]),
+  ])
+  const events = eventsMap.get(signal.id) ?? []
   const members = await loadMembers(db, signalMemberIds([{ signal, events }]))
   const summary = projectSignalSummary(
     policyViewer(viewer),
-    signal,
+    { ...signal, attachmentCount: countsMap.get(signal.id) ?? 0 },
     events,
     memberRecord(members),
     webBaseUrl(),
@@ -978,11 +1030,16 @@ export async function summarizeSignals(
   const policy = policyViewer(viewer)
   const visible = rows.map(toPolicySignal).filter((signal) => canSeeSignal(policy, signal))
   if (visible.length === 0) return []
-  const events = await loadSignalEvents(
-    db,
-    visible.map((signal) => signal.id),
-  )
-  const loaded = visible.map((signal) => ({ signal, events: events.get(signal.id) ?? [] }))
+  const visibleIds = visible.map((signal) => signal.id)
+  const forBot = isSignalsBot(viewer.clerkUserId)
+  const [events, counts] = await Promise.all([
+    loadSignalEvents(db, visibleIds),
+    forBot ? Promise.resolve(new Map<string, number>()) : loadAttachmentCounts(db, visibleIds),
+  ])
+  const loaded = visible.map((signal) => ({
+    signal: { ...signal, attachmentCount: counts.get(signal.id) ?? 0 },
+    events: events.get(signal.id) ?? [],
+  }))
   const members = await loadMembers(db, signalMemberIds(loaded))
   const now = new Date()
   return loaded.map(({ signal, events: signalEvents }) =>
@@ -1317,14 +1374,18 @@ export async function respondToSignal(
   const [nextRow] = await db.select().from(signals).where(eq(signals.id, signal.id)).limit(1)
   if (!nextRow) throw new Error("Signal was not stored")
   const next = toPolicySignal(nextRow)
-  const nextEvents = (await loadSignalEvents(db, [next.id])).get(next.id) ?? []
+  const [nextEventsMap, attachmentCounts] = await Promise.all([
+    loadSignalEvents(db, [next.id]),
+    loadAttachmentCounts(db, [next.id]),
+  ])
+  const nextEvents = nextEventsMap.get(next.id) ?? []
   const event = nextEvents.find((candidate) => candidate.id === eventId)
   if (!event) throw new Error("Signal event was not stored")
   const members = await loadMembers(db, signalMemberIds([{ signal: next, events: nextEvents }]))
   const result = {
     signal: projectSignalSummary(
       policyViewer(viewer),
-      next,
+      { ...next, attachmentCount: attachmentCounts.get(next.id) ?? 0 },
       nextEvents,
       memberRecord(members),
       webBaseUrl(),
