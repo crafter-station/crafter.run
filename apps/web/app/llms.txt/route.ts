@@ -17,6 +17,7 @@ export function GET() {
     `- Meetups: [Hot Reload](https://hotreload.crafter.run/en) and [DevDay Lima](${baseUrl}/en/events/devday-lima).`,
     `- Bounties: numbered challenges where community members build something and win prizes, at [crafter.run/bounties](${baseUrl}/en/bounties).`,
     `- Ships: projects built by community members, published at [crafter.run/ships](${baseUrl}/en/ships).`,
+    `- Launches: one email a week about upcoming Crafter launches, at [crafter.run/launches](${baseUrl}/en/launches).`,
     `- Open source: more than 200 public repositories at [github.com/crafter-station](https://github.com/crafter-station), listed at [crafter.run/oss](${baseUrl}/en/oss).`,
     `- Jobs: companies hire LATAM builders who already ship, at [crafter.run/jobs](${baseUrl}/en/jobs).`,
     "",

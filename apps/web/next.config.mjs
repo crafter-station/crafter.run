@@ -111,6 +111,17 @@ const nextConfig = {
       { source: "/:lang(en|es|pt|zh|ja)/ships/atom.xml", destination: "/:lang/ships/rss.xml" },
     ]
   },
+  async headers() {
+    return [
+      {
+        source: "/:lang(en|es|pt|zh|ja)/launches/confirm",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ]
+  },
   async redirects() {
     // Keep the remaining shared links working after the October 2026
     // consolidation. The retired tool boards and /research have no successor.
