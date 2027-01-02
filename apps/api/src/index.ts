@@ -563,6 +563,7 @@ app.post(
       {
         access: "public",
         addRandomSuffix: false,
+        token: process.env.BLOB_READ_WRITE_TOKEN,
       },
     )
     return Response.json({ url: blob.url }, { status: 201 })
@@ -583,6 +584,7 @@ async function captureShipImage(ship: Awaited<ReturnType<typeof getOwnedShip>>) 
     access: "public",
     addRandomSuffix: false,
     contentType: "image/png",
+    token: process.env.BLOB_READ_WRITE_TOKEN,
   })
   return blob.url
 }
